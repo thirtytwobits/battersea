@@ -23,6 +23,7 @@ battersea-flow = { path = "../../crates/battersea-flow" }
 battersea-model = { path = "../../crates/battersea-model" }
 battersea-ops = { path = "../../crates/battersea-ops" }
 battersea-runtime = { path = "../../crates/battersea-runtime" }
+battersea-config = { path = "../../crates/battersea-config" }
 battersea-providers = { path = "../../crates/battersea-providers", default-features = false, features = ["mock"] }
 battersea-tools = { path = "../../crates/battersea-tools" }
 clapham.workspace = true

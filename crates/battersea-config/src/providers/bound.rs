@@ -134,7 +134,7 @@ impl Context {
 fn context(backend: &EngineBackendConfig) -> Context {
     Context {
         binding: backend.binding.clone().expect("configured binding"),
-        secret: backend.auth.api_key.clone(),
+        secret: backend.credential.clone(),
     }
 }
 pub(super) fn chat(
@@ -365,7 +365,7 @@ pub(super) fn media(
 ) -> Arc<dyn MediaGenerationAdapter> {
     let context = Context {
         binding: backend.binding.clone().unwrap(),
-        secret: backend.auth.api_key.clone(),
+        secret: backend.credential.clone(),
     };
     let mut registry = ProviderRegistry::default();
     registry

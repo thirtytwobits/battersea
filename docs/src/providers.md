@@ -99,17 +99,9 @@ the same binding. Remote media jobs retain their binding for polling, cancellati
 For authenticated output downloads on another origin, list that HTTPS origin in
 `deliveryOrigins`; each redirect checks the destination again.
 
-## Legacy conversion
+## Stored provider content
 
-The legacy `ProviderRegistry`, `register_builtin_providers` and backend readers remain available.
-The version 1 provider block rejects backend-level endpoint and authentication overrides.
-
-`upgrade_legacy_providers` copies existing backends using a complete map of
-`chat/<backend>` and `media/<backend>` assignments. Each assignment names the intended service
-and supplies its protocol, API-directory base URL and credential reference. This makes endpoint
-interpretation and account ownership explicit, including proxies. Conflicting assignments fail.
-
-`upgrade_provider_content` copies legacy native/reasoning blocks using the host's retained provider
-assignment and accepted binding origin. Supply that origin only when retained records establish
-ownership. Hosts persist converted documents and preserve accepted-run records. Reading a document
-does not invoke either conversion.
+`upgrade_provider_content` copies native and reasoning blocks that name only a provider, using the
+host's retained provider assignment and accepted binding origin. Supply that origin only when
+retained records establish ownership. Hosts persist converted documents and preserve accepted-run
+records. Reading a document does not invoke the conversion.

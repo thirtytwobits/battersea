@@ -1,14 +1,14 @@
 use super::{
-    normalize_base_url, read_bool_option, read_string_option_opt, read_u64_option_opt,
-    MediaBackendConfig, MediaGenerationActivityReporter, MediaGenerationActivityUpdate,
-    MediaGenerationAdapter, MediaRenderRequest, MediaTimingRecorder,
+    read_string_option_opt, read_u64_option_opt, MediaBackendConfig,
+    MediaGenerationActivityReporter, MediaGenerationActivityUpdate, MediaGenerationAdapter,
+    MediaRenderRequest, MediaTimingRecorder,
 };
 use crate::adapter::error::Failure;
 use crate::http_payload::BoundedResponse as _;
 use async_trait::async_trait;
 use battersea_model::media::ControllerActivityState;
 use battersea_model::media::{MediaAsset, MediaKind, MediaReference, MediaRenderType};
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue, AUTHORIZATION, CONTENT_TYPE};
+use reqwest::header::HeaderMap;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
@@ -42,9 +42,10 @@ pub(crate) fn create_runway_media_generator(
     Ok(Arc::new(RunwayMediaGenerator {
         client,
         clock,
-        base_url: crate::connection::base(backend.binding.as_ref(), || {
-            derive_base_url(&backend.endpoint)
-        }),
+        base_url: crate::connection::base(crate::connection::required(
+            &backend.provider,
+            backend.binding.as_ref(),
+        )?),
         backend,
     }))
 }
@@ -140,8 +141,8 @@ impl MediaGenerationAdapter for RunwayMediaGenerator {
         let submit_request = crate::connection::authenticate(
             self.client
                 .post(format!("{}/{}", self.base_url, submit_path)),
-            self.backend.binding.as_ref(),
-            &self.backend.auth,
+            crate::connection::required(&self.backend.provider, self.backend.binding.as_ref())?,
+            self.backend.credential.as_ref(),
         )?
         .json(&submit_body);
         let submit = super::within_request_deadline(&self.backend, self.clock.as_ref(), async {
@@ -192,8 +193,8 @@ impl MediaGenerationAdapter for RunwayMediaGenerator {
         let request = crate::connection::authenticate(
             self.client
                 .delete(format!("{}/tasks/{}", self.base_url, provider_job_id)),
-            self.backend.binding.as_ref(),
-            &self.backend.auth,
+            crate::connection::required(&self.backend.provider, self.backend.binding.as_ref())?,
+            self.backend.credential.as_ref(),
         )?;
         let response = super::within_request_deadline(&self.backend, self.clock.as_ref(), async {
             request
@@ -505,67 +506,12 @@ fn reference_to_runway(reference: &MediaReference) -> Value {
     })
 }
 
-/// Reduces a configured Runway endpoint to a reusable base URL by trimming known task-path suffixes.
-fn derive_base_url(endpoint: &str) -> String {
-    let trimmed = normalize_base_url(endpoint);
-    for suffix in [
-        "/text_to_image",
-        "/text_to_video",
-        "/image_to_video",
-        "/tasks",
-    ] {
-        if trimmed.ends_with(suffix) {
-            return trimmed.trim_end_matches(suffix).to_string();
-        }
-    }
-    trimmed
-}
-
-/// Builds the default Runway request headers, applying provider defaults for the version header and
-/// optional trace diagnostics.
+/// The headers every Runway request carries: the binding's, and its credential.
 fn build_headers(backend: &MediaBackendConfig) -> Result<HeaderMap, Failure> {
-    if let Some(binding) = &backend.binding {
-        return crate::connection::headers(binding, &backend.auth);
-    }
-    let mut headers = HeaderMap::new();
-    let api_key = backend.auth.api_key.as_deref().unwrap_or("");
-    headers.insert(
-        AUTHORIZATION,
-        HeaderValue::from_str(&format!("Bearer {api_key}")).map_err(|error| {
-            Failure::transport("runway", "Invalid authorisation header value.").caused_by(&error)
-        })?,
-    );
-
-    let version_header = backend.auth.version_header.clone().ok_or_else(|| {
-        Failure::new(
-            "runway",
-            "Runway backend must configure auth.versionHeader.",
-            "invalid_request",
-        )
-    })?;
-    let version = backend.auth.version.clone().ok_or_else(|| {
-        Failure::new(
-            "runway",
-            "Runway backend must configure auth.version.",
-            "invalid_request",
-        )
-    })?;
-    headers.insert(
-        HeaderName::from_bytes(version_header.as_bytes()).map_err(|error| {
-            Failure::transport("runway", "Invalid header name.").caused_by(&error)
-        })?,
-        HeaderValue::from_str(&version).map_err(|error| {
-            Failure::transport("runway", "Invalid header value.").caused_by(&error)
-        })?,
-    );
-    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    if read_bool_option(&backend.options.extra, "trace", false) {
-        headers.insert(
-            HeaderName::from_static("x-battersea-trace"),
-            HeaderValue::from_static("true"),
-        );
-    }
-    Ok(headers)
+    crate::connection::headers(
+        crate::connection::required(&backend.provider, backend.binding.as_ref())?,
+        backend.credential.as_ref(),
+    )
 }
 
 /// Classifies Runway HTTP statuses into the shared adapter error categories.
@@ -603,8 +549,11 @@ impl super::jobs::JobTransport for RunwayTransport {
             self.adapter
                 .client
                 .get(format!("{}/tasks/{}", self.adapter.base_url, id)),
-            self.adapter.backend.binding.as_ref(),
-            &self.adapter.backend.auth,
+            crate::connection::required(
+                &self.adapter.backend.provider,
+                self.adapter.backend.binding.as_ref(),
+            )?,
+            self.adapter.backend.credential.as_ref(),
         )?;
         let clock = self.adapter.clock.as_ref();
         let raw = super::within_request_deadline(&self.adapter.backend, clock, async {
@@ -696,26 +645,27 @@ fn decode_task(
 mod tests {
     use super::{
         build_headers, build_submit_body, build_submit_path, create_runway_media_generator,
-        derive_base_url, has_reference_image, normalize_runway_image_ratio, reference_to_runway,
+        has_reference_image, normalize_runway_image_ratio, reference_to_runway,
     };
-    use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+    use crate::adapter::EngineBackendOptions;
     use crate::media::{MediaBackendConfig, MediaRenderRequest};
     use battersea_model::media::{
         MediaBackendCapabilities, MediaCapability, MediaGenerationHints, MediaKind, MediaReference,
         MediaReferenceRole,
     };
     use serde_json::json;
-    use std::collections::BTreeMap;
 
     fn sample_backend() -> MediaBackendConfig {
         MediaBackendConfig {
-            binding: None,
+            binding: Some(crate::test_binding::media(
+                "runway",
+                "https://api.runwayml.com/v1",
+            )),
             id: "runway-1".to_string(),
             provider: "runway".to_string(),
             capability: MediaCapability::ImageGeneration,
             label: "Runway".to_string(),
             enabled: true,
-            endpoint: "https://api.runwayml.com/v1/text_to_image".to_string(),
             model: "gen4".to_string(),
             capabilities: MediaBackendCapabilities {
                 supported_media_parameters: vec![
@@ -753,15 +703,7 @@ mod tests {
                 timeout_ms: Some(600_000),
                 ..EngineBackendOptions::default()
             },
-            auth: EngineAuthConfig {
-                auth_type: "bearer".to_string(),
-                api_key_env: "RUNWAY_API_KEY".to_string(),
-                header: None,
-                version_header: Some("X-Runway-Version".to_string()),
-                version: Some("2024-11-06".to_string()),
-                has_api_key: true,
-                api_key: Some("secret".into()),
-            },
+            credential: Some("secret".into()),
             short_description: String::new(),
             long_description: String::new(),
         }
@@ -823,19 +765,17 @@ mod tests {
     }
 
     #[test]
-    fn constructor_derives_trimmed_base_url_and_rejects_invalid_headers() {
-        let mut backend = sample_backend();
-        backend.endpoint = "https://api.runwayml.com/v1/tasks".to_string();
-        assert!(create_runway_media_generator(backend, crate::test_clock()).is_ok());
+    fn constructor_takes_a_bound_backend_and_refuses_an_unbound_one() {
+        assert!(create_runway_media_generator(sample_backend(), crate::test_clock()).is_ok());
 
-        let mut invalid = sample_backend();
-        invalid.auth.version_header = Some("bad header".to_string());
-        let error = match create_runway_media_generator(invalid, crate::test_clock()) {
-            Ok(_) => panic!("invalid header should fail"),
+        let mut unbound = sample_backend();
+        unbound.binding = None;
+        let error = match create_runway_media_generator(unbound, crate::test_clock()) {
+            Ok(_) => panic!("an unbound backend should be refused"),
             Err(error) => error,
         };
         assert_eq!(error.origin.provider.as_deref(), Some("runway"));
-        assert_eq!(error.kind.as_str(), "transport");
+        assert_eq!(error.kind.as_str(), "invalid_request");
     }
 
     #[test]
@@ -1047,50 +987,23 @@ mod tests {
     }
 
     #[test]
-    fn derive_base_url_and_build_headers_apply_provider_defaults() {
+    fn build_headers_carries_the_bindings_headers_and_credential_and_refuses_invalid_values() {
+        let backend = sample_backend();
+        let headers = build_headers(&backend).expect("headers");
         assert_eq!(
-            derive_base_url("https://api.runwayml.com/v1/text_to_image"),
-            "https://api.runwayml.com/v1"
+            headers.get("authorization").expect("authorization"),
+            &format!("Bearer {}", backend.credential.as_ref().unwrap().expose())
         );
-        assert_eq!(
-            derive_base_url("https://api.runwayml.com/v1/image_to_video"),
-            "https://api.runwayml.com/v1"
-        );
-        assert_eq!(
-            derive_base_url("https://api.runwayml.com/v1/tasks"),
-            "https://api.runwayml.com/v1"
-        );
-
-        let default_headers = build_headers(&sample_backend()).expect("headers");
-        assert_eq!(
-            default_headers.get("authorization").expect("authorization"),
-            "Bearer secret"
-        );
-        assert_eq!(
-            default_headers
-                .get("x-runway-version")
-                .expect("default version"),
-            "2024-11-06"
-        );
-
-        let mut traced = sample_backend();
-        traced.options.extra = BTreeMap::from([("trace".to_string(), json!(true))]);
-        let traced_headers = build_headers(&traced).expect("traced headers");
-        assert_eq!(
-            traced_headers
-                .get("x-battersea-trace")
-                .expect("trace header"),
-            "true"
-        );
+        assert!(headers.get("x-runway-version").is_some());
 
         let mut invalid_value = sample_backend();
-        invalid_value.auth.version = Some("bad\nvalue".to_string());
+        invalid_value.credential = Some("bad\nvalue".into());
         assert_eq!(
             build_headers(&invalid_value)
                 .expect_err("invalid value")
                 .kind
                 .as_str(),
-            "transport"
+            "invalid_request"
         );
     }
 }

@@ -201,7 +201,7 @@ pub enum ControllerActivityEvent {
     Success,
 }
 
-use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+use crate::adapter::EngineBackendOptions;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MediaBackendConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -211,11 +211,12 @@ pub struct MediaBackendConfig {
     pub capability: MediaCapability,
     pub label: String,
     pub enabled: bool,
-    pub endpoint: String,
     pub model: String,
     pub capabilities: MediaBackendCapabilities,
     pub options: EngineBackendOptions,
-    pub auth: EngineAuthConfig,
+    /// The credential the binding's service resolved for the backend.
+    #[serde(skip_serializing, default)]
+    pub credential: Option<crate::SecretString>,
     /// Single-line summary, ≤100 characters. Same role as
     /// `EngineBackendConfig::short_description`.
     #[serde(default, skip_serializing_if = "String::is_empty")]

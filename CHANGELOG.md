@@ -21,6 +21,21 @@
   it can. A backend whose service's credential does not resolve, or whose adapter cannot be
   made, has no adapter, and `ConfiguredProviders::chat_refusal` or `media_refusal` gives the
   refusal that `bind` returned as its error.
+- A backend names its service and states no address or credential of its own.
+  `EngineBackendConfigFile` and `MediaBackendConfigFile` have no `endpoint` or `auth`, and the
+  schema's `backend` and `mediaBackend` have neither; `configuredChatBackend`,
+  `configuredMediaBackend`, `auth` and `EngineAuthConfigFile` are removed.
+- An adapter is made only for a backend bound to its service. `EngineBackendConfig` and
+  `MediaBackendConfig` have no `endpoint` or `auth`; `credential` holds the credential the
+  binding's service resolved. `EngineAuthConfig` is removed.
+- `builtin_registry`, `register_builtin_providers`, `normalize_backends`,
+  `normalize_media_backends`, `make_auth`, `upgrade_legacy_providers`,
+  `LegacyProviderAssignment`, `media::prepare_media_request`, `media::accepts_aspect_ratio`,
+  `media::accepts_size` and `ProviderCode::UpgradeRequired` are removed. A host registers
+  adapters with `register_builtin_adapters` and binds a `ProviderConfiguration`.
+- A Google image request's prepared path is `/interactions`, beneath the binding's base URL.
+- A Replicate output on another origin is fetched with the credential only where the binding
+  lists that origin in `deliveryOrigins`.
 
 ### Added
 

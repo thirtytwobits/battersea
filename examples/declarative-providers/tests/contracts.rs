@@ -1134,13 +1134,6 @@ fn invalid_declarations_fail_before_credentials_or_factories() {
             ProviderCode::UnsupportedVersion,
             Box::new(|c| c.version = 999),
         ),
-        (
-            ProviderCode::UpgradeRequired,
-            Box::new(|c| {
-                c.backends.get_mut("office-chat").unwrap().endpoint =
-                    Some("https://example.com/".into())
-            }),
-        ),
     ];
     for (code, change) in cases {
         let mut config = baseline.clone();
@@ -1156,24 +1149,25 @@ fn invalid_declarations_fail_before_credentials_or_factories() {
 }
 
 #[test]
-fn explicit_upgrades_preserve_source_and_require_complete_assignments() {
-    let mut old = configuration("openai-responses", "https://example.com/v1/");
-    old.backends.get_mut("office-chat").unwrap().endpoint =
-        Some("https://example.com/v1/responses".into());
-    let before = serde_json::to_value(&old).unwrap();
-    assert!(upgrade_legacy_providers(&old.backends, &BTreeMap::new(), &BTreeMap::new()).is_err());
-    let assignment = LegacyProviderAssignment {
-        provider: "office".into(),
-        binding: old.providers["office"].chat.clone().unwrap(),
-    };
-    let upgraded = upgrade_legacy_providers(
-        &old.backends,
-        &BTreeMap::new(),
-        &BTreeMap::from([("chat/office-chat".into(), assignment)]),
-    )
-    .unwrap();
-    upgraded.validate(&protocols()).unwrap();
-    assert_eq!(serde_json::to_value(&old).unwrap(), before);
+fn a_backend_states_no_address_or_credential_of_its_own() {
+    let declared = include_str!("../providers.yaml");
+    assert!(parse_provider_configuration(declared).is_ok());
+    for stated in [
+        "    endpoint: https://chat.example/v1/responses\n",
+        "    auth: {type: bearer, apiKeyEnv: OFFICE_API_KEY}\n",
+    ] {
+        let with_field =
+            declared.replacen("  office-chat:\n", &format!("  office-chat:\n{stated}"), 1);
+        assert_ne!(with_field, declared, "the example declares office-chat");
+        assert!(
+            parse_provider_configuration(&with_field).is_err(),
+            "{stated:?} on a backend is refused"
+        );
+    }
+}
+
+#[test]
+fn explicit_content_upgrade_preserves_its_source() {
     let origin = ProviderContentOrigin {
         provider: "office".into(),
         adapter: "openai-responses".into(),

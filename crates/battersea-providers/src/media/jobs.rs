@@ -26,9 +26,6 @@ pub(crate) trait JobTransport: Send + Sync {
     fn decode(&self, raw: Value, submission: bool) -> Result<RemoteUpdate, Failure>;
     async fn poll(&self, id: &str) -> Result<RemoteUpdate, Failure>;
     async fn cancel(&self, id: &str) -> Result<MediaJobStatus, Failure>;
-    fn asset_auth(&self, _url: &Url) -> Option<&str> {
-        None
-    }
     fn webhook(
         &self,
         _webhook: MediaWebhook<'_>,
@@ -294,23 +291,23 @@ impl RemoteJob {
                         ));
                     }
                     let mut request = client.get(url.clone());
-                    if let Some(binding) = &self.transport.backend().binding {
-                        let base = reqwest::Url::parse(&binding.connection.base_url)
-                            .expect("validated base");
-                        if url.origin() == base.origin()
-                            || binding
-                                .connection
-                                .delivery_origins
-                                .contains(&url.origin().ascii_serialization())
-                        {
-                            request = crate::connection::authenticate(
-                                request,
-                                Some(binding),
-                                &self.transport.backend().auth,
-                            )?;
-                        }
-                    } else if let Some(key) = self.transport.asset_auth(&url) {
-                        request = request.bearer_auth(key);
+                    let binding = crate::connection::required(
+                        self.transport.provider(),
+                        self.transport.backend().binding.as_ref(),
+                    )?;
+                    let base =
+                        reqwest::Url::parse(&binding.connection.base_url).expect("validated base");
+                    if url.origin() == base.origin()
+                        || binding
+                            .connection
+                            .delivery_origins
+                            .contains(&url.origin().ascii_serialization())
+                    {
+                        request = crate::connection::authenticate(
+                            request,
+                            binding,
+                            self.transport.backend().credential.as_ref(),
+                        )?;
                     }
                     let response = request.send().await.map_err(|error| {
                         self.error(ErrorKind::Retrieval, "Media output request failed.")

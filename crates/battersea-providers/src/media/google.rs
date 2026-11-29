@@ -29,9 +29,11 @@ pub(crate) fn create_google_media_generator(
         .options
         .timeout_ms
         .ok_or_else(|| missing_google_media("options.timeoutMs"))?;
-    if backend.endpoint.trim().is_empty() {
-        return Err(missing_google_media("endpoint"));
-    }
+    let interactions_url =
+        crate::connection::required(&backend.provider, backend.binding.as_ref())?
+            .connection
+            .route("interactions")?
+            .to_string();
     let client = reqwest::Client::builder()
         .retry(reqwest::retry::never())
         .redirect(reqwest::redirect::Policy::none())
@@ -40,12 +42,7 @@ pub(crate) fn create_google_media_generator(
     Ok(Arc::new(GoogleMediaGenerator {
         client,
         clock,
-        base_url: resolve_google_base_url(&backend.endpoint),
-        api_key: if backend.binding.is_some() {
-            String::new()
-        } else {
-            resolve_google_api_key(&backend)?
-        },
+        interactions_url,
         backend,
     }))
 }
@@ -53,8 +50,8 @@ pub(crate) fn create_google_media_generator(
 struct GoogleMediaGenerator {
     client: reqwest::Client,
     clock: Arc<dyn battersea_model::Clock>,
-    base_url: String,
-    api_key: String,
+    /// Where an interaction is created.
+    interactions_url: String,
     backend: MediaBackendConfig,
 }
 
@@ -136,16 +133,14 @@ impl GoogleMediaGenerator {
             cancellation.clone(),
             self.clock.as_ref(),
             super::within_request_deadline(&self.backend, self.clock.as_ref(), async {
-                let request = self.client.post(self.build_interaction_url()).json(&body);
-                let request = if self.backend.binding.is_some() {
-                    crate::connection::authenticate(
-                        request,
+                let request = crate::connection::authenticate(
+                    self.client.post(&self.interactions_url).json(&body),
+                    crate::connection::required(
+                        &self.backend.provider,
                         self.backend.binding.as_ref(),
-                        &self.backend.auth,
-                    )?
-                } else {
-                    request.header("x-goog-api-key", &self.api_key)
-                };
+                    )?,
+                    self.backend.credential.as_ref(),
+                )?;
                 let response = request
                     .send()
                     .await
@@ -175,20 +170,6 @@ impl GoogleMediaGenerator {
             provider_response: serde_json::to_value(payload).ok(),
             timing: Some(timing.finish_client_estimate()),
         })
-    }
-}
-
-impl GoogleMediaGenerator {
-    fn build_interaction_url(&self) -> String {
-        if let Some(binding) = &self.backend.binding {
-            binding
-                .connection
-                .route("interactions")
-                .expect("validated route")
-                .to_string()
-        } else {
-            format!("{}/v1beta/interactions", self.base_url)
-        }
     }
 }
 
@@ -262,42 +243,6 @@ fn normalize_image_size(value: &str) -> Option<&'static str> {
     }
 }
 
-fn resolve_google_base_url(endpoint: &str) -> String {
-    endpoint.trim().trim_end_matches('/').to_string()
-}
-
-fn resolve_google_api_key(backend: &MediaBackendConfig) -> Result<String, Failure> {
-    let env_var = backend.auth.api_key_env.as_str();
-    if !env_var.is_empty() {
-        if let Ok(value) = std::env::var(env_var) {
-            if !value.trim().is_empty() {
-                return Ok(value.trim().to_string());
-            }
-        }
-    }
-    if let Some(value) = backend
-        .auth
-        .api_key
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        return Ok(value.trim().to_string());
-    }
-    Err(Failure::transport(
-        PROVIDER,
-        "Gemini media backend has no API key: set the named variable or configure auth.apiKey.",
-    )
-    .with_context("backend", backend.id.as_str())
-    .with_context(
-        "variable",
-        if env_var.is_empty() {
-            "GOOGLE_API_KEY"
-        } else {
-            env_var
-        },
-    ))
-}
-
 /// An image request the provider rejected, with the provider's body as native detail.
 fn normalize_google_http_error(status: u16, body: String) -> Failure {
     let mut error = Failure::transport(PROVIDER, "Gemini rejected the image request.");
@@ -347,18 +292,20 @@ fn interaction_to_asset(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+    use crate::adapter::EngineBackendOptions;
     use battersea_model::media::{MediaBackendCapabilities, MediaCapability, MediaGenerationHints};
 
     fn backend() -> MediaBackendConfig {
         MediaBackendConfig {
-            binding: None,
+            binding: Some(crate::test_binding::media(
+                PROVIDER,
+                "https://generativelanguage.googleapis.com/v1beta",
+            )),
             id: "google-image".to_string(),
             provider: PROVIDER.to_string(),
             capability: MediaCapability::ImageGeneration,
             label: "Gemini".to_string(),
             enabled: true,
-            endpoint: "https://generativelanguage.googleapis.com".to_string(),
             model: "gemini-3.1-flash-image".to_string(),
             capabilities: MediaBackendCapabilities {
                 supported_media_parameters: vec!["backend".into(), "aspect_ratio".into()],
@@ -373,15 +320,7 @@ mod tests {
                 ]),
                 ..EngineBackendOptions::default()
             },
-            auth: EngineAuthConfig {
-                auth_type: "api-key".to_string(),
-                api_key_env: "NO_TEST_KEY".to_string(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: true,
-                api_key: Some("test-key".into()),
-            },
+            credential: Some("test-key".into()),
             short_description: String::new(),
             long_description: String::new(),
         }
@@ -425,11 +364,11 @@ mod tests {
     }
 
     #[test]
-    fn native_adapter_requires_an_available_key() {
-        let mut configured = backend();
-        configured.auth.api_key = None;
-        let error = match create_google_media_generator(configured, crate::test_clock()) {
-            Ok(_) => panic!("missing key should fail"),
+    fn the_adapter_requires_a_binding() {
+        let mut unbound = backend();
+        unbound.binding = None;
+        let error = match create_google_media_generator(unbound, crate::test_clock()) {
+            Ok(_) => panic!("an unbound backend should be refused"),
             Err(error) => error,
         };
         assert_eq!(error.origin.provider.as_deref(), Some(PROVIDER));

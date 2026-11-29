@@ -18,7 +18,7 @@ use battersea_model::engine::{
 use battersea_model::Clock;
 use eventsource_stream::Eventsource;
 use futures_util::{stream, StreamExt};
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::HeaderMap;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -114,9 +114,10 @@ pub(crate) fn create_openai_adapter(
             battersea_model::ErrorKind::InvalidRequest,
         ));
     }
-    let base_url = crate::connection::base(backend.binding.as_ref(), || {
-        resolve_openai_base_url(&backend.endpoint)
-    });
+    let base_url = crate::connection::base(crate::connection::required(
+        &backend.provider,
+        backend.binding.as_ref(),
+    )?);
     let backend_id = backend.id.clone();
     let provider_id = backend.provider.clone();
     let model = backend.model.clone();
@@ -1184,13 +1185,17 @@ async fn cancel_background_response(
     clock: &dyn Clock,
 ) {
     let id = crate::connection::segment(id);
-    if let Ok(request) = crate::connection::authenticate(
-        http_client
-            .post(format!("{base_url}/responses/{id}/cancel"))
-            .headers(headers.clone()),
-        backend.binding.as_ref(),
-        &backend.auth,
-    ) {
+    if let Ok(request) = crate::connection::required(&backend.provider, backend.binding.as_ref())
+        .and_then(|binding| {
+            crate::connection::authenticate(
+                http_client
+                    .post(format!("{base_url}/responses/{id}/cancel"))
+                    .headers(headers.clone()),
+                binding,
+                backend.credential.as_ref(),
+            )
+        })
+    {
         let _ = battersea_model::clock::timeout(
             clock,
             std::time::Duration::from_secs(5),
@@ -1906,28 +1911,10 @@ fn build_input_token_count_body(
 }
 
 fn build_openai_headers(backend: &EngineBackendConfig) -> Result<HeaderMap, Failure> {
-    if let Some(binding) = &backend.binding {
-        return crate::connection::headers(binding, &backend.auth);
-    }
-    let mut headers = HeaderMap::new();
-    let header_name = backend
-        .auth
-        .header
-        .as_deref()
-        .ok_or_else(|| missing_backend_option("openai", "auth.header"))?;
-    headers.insert(
-        HeaderName::from_bytes(header_name.as_bytes()).map_err(|error| {
-            Failure::transport("openai", "Invalid authorisation header name.").caused_by(&error)
-        })?,
-        HeaderValue::from_str(&format!(
-            "Bearer {}",
-            backend.auth.api_key.as_deref().unwrap_or("")
-        ))
-        .map_err(|error| {
-            Failure::transport("openai", "Invalid authorisation header value.").caused_by(&error)
-        })?,
-    );
-    Ok(headers)
+    crate::connection::headers(
+        crate::connection::required(&backend.provider, backend.binding.as_ref())?,
+        backend.credential.as_ref(),
+    )
 }
 
 fn extract_token_usage(value: &Value) -> Option<EngineTokenUsage> {
@@ -2069,25 +2056,6 @@ fn classify_openai_message(error_type: Option<&str>, code: Option<&str>) -> &'st
     }
 }
 
-/// Reduces an OpenAI responses endpoint to a reusable base URL by trimming `/responses` and
-/// clearing query and fragment data when parsing succeeds.
-fn resolve_openai_base_url(endpoint: &str) -> String {
-    if let Ok(mut url) = reqwest::Url::parse(endpoint) {
-        let maybe_path = url.path().strip_suffix("/responses").map(str::to_string);
-        if let Some(path) = maybe_path {
-            url.set_path(if path.is_empty() { "/" } else { &path });
-        }
-        url.set_query(None);
-        url.set_fragment(None);
-        return url.to_string().trim_end_matches('/').to_string();
-    }
-
-    endpoint
-        .trim_end_matches("/responses")
-        .trim_end_matches('/')
-        .to_string()
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
@@ -2096,13 +2064,11 @@ mod tests {
         create_openai_adapter, drive_background_stream, emit_background_terminal_response,
         extract_token_usage, finalize_background_response, is_terminal_background_status,
         openai_missing_output_text_error, openai_text_stream_events, read_openai_output_text,
-        resolve_openai_base_url, to_background_body, to_background_stream_body,
-        undecodable_openai_body,
+        to_background_body, to_background_stream_body, undecodable_openai_body,
     };
     use crate::adapter::{
-        EngineAdapterDebugContext, EngineAdapterRequest, EngineAuthConfig, EngineBackendConfig,
-        EngineBackendOptions, EngineLocalToolDefinition, EngineOperation, EngineTextStreamEvent,
-        EngineTextStreamRequest,
+        EngineAdapterDebugContext, EngineAdapterRequest, EngineBackendConfig, EngineBackendOptions,
+        EngineLocalToolDefinition, EngineOperation, EngineTextStreamEvent, EngineTextStreamRequest,
     };
     use async_openai::types::responses::{
         ResponseRefusalDoneEvent, ResponseStreamEvent, ResponseTextDeltaEvent,
@@ -2173,7 +2139,12 @@ mod tests {
     ) -> EngineBackendCapabilities {
         EngineBackendCapabilities {
             content: battersea_model::ContentCapabilities::text(),
-            supported_chat_parameters: Vec::new(),
+            // Every parameter the adapter implements, so a request may state any of them.
+            supported_chat_parameters: crate::builtin_registry()
+                .chat_provider("openai")
+                .expect("the OpenAI provider")
+                .parameters
+                .clone(),
             supported_tool_execution_modes: vec!["engine-orchestrated".to_string()],
             supported_tool_choices: battersea_model::engine::EngineBackendCapabilities::mock()
                 .supported_tool_choices,
@@ -2188,12 +2159,15 @@ mod tests {
 
     fn sample_backend() -> EngineBackendConfig {
         EngineBackendConfig {
-            binding: None,
+            binding: Some(crate::test_binding::bearer(
+                "openai",
+                "openai-responses",
+                "https://api.openai.com/v1",
+            )),
             id: "openai-backend".to_string(),
             provider: "openai".to_string(),
             label: "OpenAI".to_string(),
             enabled: true,
-            endpoint: "https://api.openai.com/v1/responses".to_string(),
             model: SAMPLE_MODEL.to_string(),
             display_order: None,
             chat: EngineChatParameters {
@@ -2212,15 +2186,7 @@ mod tests {
                 stream_idle_timeout_ms: Some(180_000),
                 ..EngineBackendOptions::default()
             },
-            auth: EngineAuthConfig {
-                auth_type: "bearer".to_string(),
-                api_key_env: "OPENAI_API_KEY".to_string(),
-                header: Some("Authorization".to_string()),
-                version_header: None,
-                version: None,
-                has_api_key: true,
-                api_key: Some("secret".into()),
-            },
+            credential: Some("secret".into()),
             short_description: String::new(),
             long_description: String::new(),
         }
@@ -2341,7 +2307,7 @@ mod tests {
                 .expect("write response");
             stream.flush().expect("flush response");
         });
-        (format!("http://{address}/responses"), handle)
+        (format!("http://{address}"), handle)
     }
 
     #[test]
@@ -2365,19 +2331,38 @@ mod tests {
     }
 
     #[test]
-    fn create_openai_adapter_accepts_custom_non_authorization_header_and_rejects_invalid_names() {
+    fn create_openai_adapter_takes_the_bindings_header_and_refuses_an_invalid_name_or_no_binding() {
         let mut custom = sample_backend();
-        custom.auth.header = Some("x-openai-key".to_string());
+        custom.binding = Some(crate::test_binding::header(
+            "openai",
+            "openai-responses",
+            "https://api.openai.com/v1",
+            "x-openai-key",
+            &[],
+        ));
         assert!(create_openai_adapter(custom, None, crate::test_clock()).is_ok());
 
         let mut invalid = sample_backend();
-        invalid.auth.header = Some("bad header".to_string());
-        let error = match create_openai_adapter(invalid, None, crate::test_clock()) {
-            Ok(_) => panic!("invalid header name should fail"),
-            Err(error) => error,
+        let battersea_model::Authentication::Bearer { credential } =
+            invalid.binding.as_ref().unwrap().connection.auth.clone()
+        else {
+            panic!("the sample binding carries a bearer credential")
         };
-        assert_eq!(error.origin.provider.as_deref(), Some("openai"));
-        assert_eq!(error.kind.as_str(), "transport");
+        invalid.binding.as_mut().unwrap().connection.auth =
+            battersea_model::Authentication::Header {
+                header: "bad header".to_string(),
+                credential,
+            };
+        let mut unbound = sample_backend();
+        unbound.binding = None;
+        for refused in [invalid, unbound] {
+            let error = match create_openai_adapter(refused, None, crate::test_clock()) {
+                Ok(_) => panic!("the backend should be refused"),
+                Err(error) => error,
+            };
+            assert_eq!(error.origin.provider.as_deref(), Some("openai"));
+            assert_eq!(error.kind.as_str(), "invalid_request");
+        }
     }
 
     #[test]
@@ -2492,7 +2477,7 @@ mod tests {
     async fn count_text_stream_input_tokens_calls_responses_input_tokens_endpoint() {
         let (url, handle) = spawn_input_token_count_server();
         let mut backend = sample_backend();
-        backend.endpoint = url;
+        crate::test_binding::rebase(&mut backend.binding, &url);
         let adapter = create_openai_adapter(backend, None, crate::test_clock()).expect("adapter");
 
         let count = adapter
@@ -2621,7 +2606,7 @@ mod tests {
     }
 
     #[test]
-    fn classify_helpers_and_base_url_resolution_cover_known_cases() {
+    fn classify_helpers_cover_known_cases() {
         assert_eq!(
             classify_openai_message(Some("authentication_error"), None),
             "auth"
@@ -2639,12 +2624,6 @@ mod tests {
             "rate_limit"
         );
         assert_eq!(classify_openai_message(Some("other"), None), "request");
-
-        assert_eq!(
-            resolve_openai_base_url("https://api.openai.com/v1/responses?foo=1#frag"),
-            "https://api.openai.com/v1"
-        );
-        assert_eq!(resolve_openai_base_url("custom/responses"), "custom");
     }
 
     #[test]
@@ -3001,10 +2980,8 @@ mod tests {
     async fn a_reconnect_limit_failure_carries_the_read_error_that_interrupted_the_stream() {
         let (base, _req_rx, handle) = spawn_background_reconnect_server(true);
         let mut backend = background_backend();
-        backend.endpoint = format!("{base}/responses");
-        let base_url = crate::connection::base(backend.binding.as_ref(), || {
-            resolve_openai_base_url(&backend.endpoint)
-        });
+        crate::test_binding::rebase(&mut backend.binding, &base);
+        let base_url = crate::connection::base(backend.binding.as_ref().unwrap());
         let body =
             json!({ "model": backend.model, "stream": true, "background": true, "input": [] });
         let (tx, _rx) = tokio::sync::mpsc::channel(64);
@@ -3036,10 +3013,8 @@ mod tests {
     async fn background_stream_reconnects_from_cursor_and_honours_max_reconnects() {
         let (base, req_rx, handle) = spawn_background_reconnect_server(false);
         let mut backend = background_backend();
-        backend.endpoint = format!("{base}/responses");
-        let base_url = crate::connection::base(backend.binding.as_ref(), || {
-            resolve_openai_base_url(&backend.endpoint)
-        });
+        crate::test_binding::rebase(&mut backend.binding, &base);
+        let base_url = crate::connection::base(backend.binding.as_ref().unwrap());
         let http = reqwest::Client::new();
         let body =
             json!({ "model": backend.model, "stream": true, "background": true, "input": [] });

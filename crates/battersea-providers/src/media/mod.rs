@@ -23,7 +23,7 @@ pub(crate) mod runway;
 
 use crate::adapter::error::Failure;
 #[cfg(test)]
-use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+use crate::adapter::EngineBackendOptions;
 
 use battersea_model::{
     clock::{rfc3339, utc_now},
@@ -141,26 +141,6 @@ pub fn duration_ms(duration: std::time::Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
-/// Returns true when the resolved (provider, model) adapter accepts
-/// `value` as an `aspect_ratio` hint at dispatch time. Used by
-/// engine-core's media-parameters vocabulary parity tests so the
-/// option lists exposed to the UI can never drift from what the
-/// adapter actually parses.
-pub fn accepts_aspect_ratio(provider: &str, model: &str, value: &str) -> bool {
-    crate::builtin_registry()
-        .media_provider(provider)
-        .is_ok_and(|p| (p.accepts_aspect_ratio)(model, value))
-}
-
-/// Returns true when the resolved (provider, model) adapter accepts
-/// `value` as an explicit `size` hint. Same role as
-/// `accepts_aspect_ratio`.
-pub fn accepts_size(provider: &str, model: &str, value: &str) -> bool {
-    crate::builtin_registry()
-        .media_provider(provider)
-        .is_ok_and(|p| (p.accepts_size)(model, value))
-}
-
 /// Runs estimate-backed progress for the lifetime of a media request. Reporter
 /// failure interrupts the request; completion drops any pending progress send.
 /// Runs `work` while reporting estimated progress at intervals of `clock`.
@@ -226,41 +206,6 @@ pub(crate) async fn within_request_deadline<T>(
                 battersea_model::ErrorKind::Timeout,
             ))
         })
-}
-
-/// Normalises a configured base URL before provider-specific suffix trimming.
-///
-/// This helper strips only trailing `/` characters and otherwise preserves the input verbatim.
-#[cfg(any(test, feature = "openai", feature = "runway"))]
-pub(crate) fn normalize_base_url(value: &str) -> String {
-    value.trim_end_matches('/').to_string()
-}
-
-/// Reduces OpenAI-style endpoint URLs to a reusable API base URL.
-///
-/// For parseable URLs this removes `/responses`, `/images/generations`, or `/images` suffixes and
-/// clears query and fragment data. Unparseable inputs fall back to plain suffix trimming.
-#[cfg(any(test, feature = "openai"))]
-pub(crate) fn resolve_openai_base_url(endpoint: &str) -> String {
-    if let Ok(mut url) = reqwest::Url::parse(endpoint) {
-        for suffix in ["/responses", "/images/generations", "/images"] {
-            if url.path().ends_with(suffix) {
-                let next = url.path().trim_end_matches(suffix).to_string();
-                url.set_path(if next.is_empty() { "/" } else { &next });
-                break;
-            }
-        }
-        url.set_query(None);
-        url.set_fragment(None);
-        return normalize_base_url(url.as_str());
-    }
-
-    normalize_base_url(
-        endpoint
-            .trim_end_matches("/responses")
-            .trim_end_matches("/images/generations")
-            .trim_end_matches("/images"),
-    )
 }
 
 /// Reads a string option from the backend options map while honouring a fallback value.
@@ -382,26 +327,8 @@ async fn emit_estimated_generation_progress_ticks(
     Ok(())
 }
 
-/// Reads a boolean option from the backend options map, accepting boolean scalars and boolean
-/// strings before falling back.
-#[cfg(any(test, feature = "runway"))]
-pub(crate) fn read_bool_option(
-    options: &BTreeMap<String, Value>,
-    key: &str,
-    fallback: bool,
-) -> bool {
-    options
-        .get(key)
-        .and_then(|value| {
-            value
-                .as_bool()
-                .or_else(|| value.as_str().and_then(|inner| inner.parse::<bool>().ok()))
-        })
-        .unwrap_or(fallback)
-}
-
 /// Prepares a submit body without credentials, clients, activity or I/O.
-pub fn prepare_media_request(
+pub(crate) fn prepare_media_request(
     backend: &MediaBackendConfig,
     request: MediaRenderRequest,
 ) -> Result<PreparedMediaRequest, Failure> {
@@ -411,8 +338,7 @@ pub fn prepare_media_request(
 #[cfg(test)]
 mod tests {
     use super::{
-        normalize_base_url, read_bool_option, read_string_option, read_u64_option,
-        resolve_estimated_generation_ms, resolve_openai_base_url,
+        read_string_option, read_u64_option, resolve_estimated_generation_ms,
         with_estimated_generation_progress, MediaBackendConfig, MediaGenerationActivityReporter,
         MediaGenerationActivityUpdate, MediaTimingRecorder,
     };
@@ -423,46 +349,6 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
     use tokio_util::sync::CancellationToken;
-
-    #[test]
-    fn normalize_base_url_trims_only_trailing_slashes() {
-        assert_eq!(
-            normalize_base_url("https://example.test/api///"),
-            "https://example.test/api"
-        );
-        assert_eq!(
-            normalize_base_url(" https://example.test/api "),
-            " https://example.test/api "
-        );
-    }
-
-    #[test]
-    fn resolve_openai_base_url_preserves_v1_for_image_endpoints() {
-        assert_eq!(
-            resolve_openai_base_url("https://api.openai.com/v1"),
-            "https://api.openai.com/v1"
-        );
-        assert_eq!(
-            resolve_openai_base_url("https://api.openai.com/v1/images/generations"),
-            "https://api.openai.com/v1"
-        );
-        assert_eq!(
-            resolve_openai_base_url("https://api.openai.com/v1/images"),
-            "https://api.openai.com/v1"
-        );
-    }
-
-    #[test]
-    fn resolve_openai_base_url_strips_provider_suffixes_and_query_data() {
-        assert_eq!(
-            resolve_openai_base_url("https://api.openai.com/v1/responses?foo=1#frag"),
-            "https://api.openai.com/v1"
-        );
-        assert_eq!(
-            resolve_openai_base_url("custom-endpoint/responses"),
-            "custom-endpoint"
-        );
-    }
 
     #[test]
     fn read_string_option_trims_strings_and_falls_back_otherwise() {
@@ -504,35 +390,9 @@ mod tests {
     }
 
     #[test]
-    fn read_bool_option_accepts_bool_scalars_and_strings_then_falls_back() {
-        let mut options = BTreeMap::new();
-        options.insert("bool".to_string(), json!(true));
-        options.insert("string".to_string(), json!("false"));
-        options.insert("wrong".to_string(), json!("maybe"));
-
-        assert!(read_bool_option(&options, "bool", false));
-        assert!(!read_bool_option(&options, "string", true));
-        assert!(read_bool_option(&options, "wrong", true));
-        assert!(!read_bool_option(&options, "missing", false));
-    }
-
-    #[test]
     fn estimated_generation_resolver_uses_configured_backend_capability() {
-        #[cfg(test)]
-        use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+        use crate::adapter::EngineBackendOptions;
         use battersea_model::media::{MediaBackendCapabilities, MediaCapability};
-
-        fn blank_auth() -> EngineAuthConfig {
-            EngineAuthConfig {
-                auth_type: String::new(),
-                api_key_env: String::new(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: false,
-                api_key: None,
-            }
-        }
 
         fn backend_with(estimated_generation_seconds: f64) -> MediaBackendConfig {
             MediaBackendConfig {
@@ -542,7 +402,6 @@ mod tests {
                 capability: MediaCapability::ImageGeneration,
                 label: "Test".to_string(),
                 enabled: true,
-                endpoint: "https://example.invalid".to_string(),
                 model: "synthetic-media-model".to_string(),
                 capabilities: MediaBackendCapabilities {
                     supported_media_parameters: Vec::new(),
@@ -552,7 +411,7 @@ mod tests {
                     estimated_generation_seconds,
                 },
                 options: EngineBackendOptions::default(),
-                auth: blank_auth(),
+                credential: None,
                 short_description: String::new(),
                 long_description: String::new(),
             }
@@ -564,7 +423,7 @@ mod tests {
     }
 
     fn progress_test_backend() -> MediaBackendConfig {
-        use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+        use crate::adapter::EngineBackendOptions;
         use battersea_model::media::{MediaBackendCapabilities, MediaCapability};
         let mut options = EngineBackendOptions::default();
         options.extra.insert(
@@ -578,7 +437,6 @@ mod tests {
             capability: MediaCapability::ImageGeneration,
             label: "Google image".to_string(),
             enabled: true,
-            endpoint: "https://example.invalid".to_string(),
             model: "synthetic-media-model".to_string(),
             capabilities: MediaBackendCapabilities {
                 supported_media_parameters: Vec::new(),
@@ -588,15 +446,7 @@ mod tests {
                 estimated_generation_seconds: 0.02,
             },
             options,
-            auth: EngineAuthConfig {
-                auth_type: String::new(),
-                api_key_env: String::new(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: false,
-                api_key: None,
-            },
+            credential: None,
             short_description: String::new(),
             long_description: String::new(),
         }

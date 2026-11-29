@@ -150,8 +150,8 @@ pub(crate) async fn send(
 ) -> Result<Response, Failure> {
     validate(backend)?;
     // Building before sending separates malformed requests from ambiguous transport failures.
-    let request =
-        crate::connection::authenticate(request, backend.binding.as_ref(), &backend.auth)?;
+    let binding = crate::connection::required(&backend.provider, backend.binding.as_ref())?;
+    let request = crate::connection::authenticate(request, binding, backend.credential.as_ref())?;
     let (client, prepared) = request.build_split();
     let prepared = prepared.map_err(|e| {
         Failure::new(

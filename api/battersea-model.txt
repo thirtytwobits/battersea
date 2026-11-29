@@ -1704,74 +1704,14 @@ impl<T> serde_core::de::DeserializeOwned for battersea_model::EngineAdapterStrea
 impl<T> typenum::type_operators::Same for battersea_model::EngineAdapterStreamLog
 pub type battersea_model::EngineAdapterStreamLog::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EngineAdapterStreamLog where T: ?core::marker::Sized
-pub struct battersea_model::adapter::EngineAuthConfig
-pub battersea_model::adapter::EngineAuthConfig::api_key: core::option::Option<battersea_model::SecretString>
-pub battersea_model::adapter::EngineAuthConfig::api_key_env: alloc::string::String
-pub battersea_model::adapter::EngineAuthConfig::auth_type: alloc::string::String
-pub battersea_model::adapter::EngineAuthConfig::has_api_key: bool
-pub battersea_model::adapter::EngineAuthConfig::header: core::option::Option<alloc::string::String>
-pub battersea_model::adapter::EngineAuthConfig::version: core::option::Option<alloc::string::String>
-pub battersea_model::adapter::EngineAuthConfig::version_header: core::option::Option<alloc::string::String>
-impl core::clone::Clone for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::clone(&self) -> Self
-impl core::cmp::Eq for battersea_model::EngineAuthConfig
-impl core::cmp::PartialEq for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_model::EngineAuthConfig
-impl serde_core::ser::Serialize for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_model::EngineAuthConfig
-impl core::marker::Send for battersea_model::EngineAuthConfig
-impl core::marker::Sync for battersea_model::EngineAuthConfig
-impl core::marker::Unpin for battersea_model::EngineAuthConfig
-impl core::marker::UnsafeUnpin for battersea_model::EngineAuthConfig
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_model::EngineAuthConfig
-impl core::panic::unwind_safe::UnwindSafe for battersea_model::EngineAuthConfig
-impl<Q, K> equivalent::Equivalent<K> for battersea_model::EngineAuthConfig where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_model::EngineAuthConfig where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_model::EngineAuthConfig where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_model::EngineAuthConfig where U: core::convert::From<T>
-pub fn battersea_model::EngineAuthConfig::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_model::EngineAuthConfig where U: core::convert::Into<T>
-pub type battersea_model::EngineAuthConfig::Error = never
-pub fn battersea_model::EngineAuthConfig::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_model::EngineAuthConfig where U: core::convert::TryFrom<T>
-pub type battersea_model::EngineAuthConfig::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_model::EngineAuthConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_model::EngineAuthConfig where T: core::clone::Clone
-pub type battersea_model::EngineAuthConfig::Owned = T
-pub fn battersea_model::EngineAuthConfig::clone_into(&self, &mut T)
-pub fn battersea_model::EngineAuthConfig::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_model::EngineAuthConfig where T: 'static + ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_model::EngineAuthConfig where T: ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_model::EngineAuthConfig where T: ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_model::EngineAuthConfig where T: core::clone::Clone
-pub unsafe fn battersea_model::EngineAuthConfig::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_model::EngineAuthConfig where T: core::clone::Clone
-pub fn battersea_model::EngineAuthConfig::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_model::EngineAuthConfig where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_model::EngineAuthConfig
-pub type battersea_model::EngineAuthConfig::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EngineAuthConfig where T: ?core::marker::Sized
 pub struct battersea_model::adapter::EngineBackendConfig
-pub battersea_model::adapter::EngineBackendConfig::auth: battersea_model::EngineAuthConfig
 pub battersea_model::adapter::EngineBackendConfig::binding: core::option::Option<battersea_model::ProviderBinding>
 pub battersea_model::adapter::EngineBackendConfig::capabilities: battersea_model::engine::EngineBackendCapabilities
 pub battersea_model::adapter::EngineBackendConfig::chat: battersea_model::engine::EngineChatParameters
 pub battersea_model::adapter::EngineBackendConfig::context_window_tokens: u64
+pub battersea_model::adapter::EngineBackendConfig::credential: core::option::Option<battersea_model::SecretString>
 pub battersea_model::adapter::EngineBackendConfig::display_order: core::option::Option<u32>
 pub battersea_model::adapter::EngineBackendConfig::enabled: bool
-pub battersea_model::adapter::EngineBackendConfig::endpoint: alloc::string::String
 pub battersea_model::adapter::EngineBackendConfig::id: alloc::string::String
 pub battersea_model::adapter::EngineBackendConfig::label: alloc::string::String
 pub battersea_model::adapter::EngineBackendConfig::long_description: alloc::string::String
@@ -4647,12 +4587,11 @@ impl<T> typenum::type_operators::Same for battersea_model::media::MediaBackendCa
 pub type battersea_model::media::MediaBackendCapabilities::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::media::MediaBackendCapabilities where T: ?core::marker::Sized
 pub struct battersea_model::media::MediaBackendConfig
-pub battersea_model::media::MediaBackendConfig::auth: battersea_model::EngineAuthConfig
 pub battersea_model::media::MediaBackendConfig::binding: core::option::Option<battersea_model::ProviderBinding>
 pub battersea_model::media::MediaBackendConfig::capabilities: battersea_model::media::MediaBackendCapabilities
 pub battersea_model::media::MediaBackendConfig::capability: battersea_model::media::MediaCapability
+pub battersea_model::media::MediaBackendConfig::credential: core::option::Option<battersea_model::SecretString>
 pub battersea_model::media::MediaBackendConfig::enabled: bool
-pub battersea_model::media::MediaBackendConfig::endpoint: alloc::string::String
 pub battersea_model::media::MediaBackendConfig::id: alloc::string::String
 pub battersea_model::media::MediaBackendConfig::label: alloc::string::String
 pub battersea_model::media::MediaBackendConfig::long_description: alloc::string::String
@@ -5758,7 +5697,6 @@ pub battersea_model::protocol::ProviderCode::UnknownProvider
 pub battersea_model::protocol::ProviderCode::UnsupportedCapability
 pub battersea_model::protocol::ProviderCode::UnsupportedOperation
 pub battersea_model::protocol::ProviderCode::UnsupportedVersion
-pub battersea_model::protocol::ProviderCode::UpgradeRequired
 impl core::clone::Clone for battersea_model::ProviderCode
 pub fn battersea_model::ProviderCode::clone(&self) -> Self
 impl core::cmp::Eq for battersea_model::ProviderCode
@@ -7400,7 +7338,6 @@ pub battersea_model::ProviderCode::UnknownProvider
 pub battersea_model::ProviderCode::UnsupportedCapability
 pub battersea_model::ProviderCode::UnsupportedOperation
 pub battersea_model::ProviderCode::UnsupportedVersion
-pub battersea_model::ProviderCode::UpgradeRequired
 impl core::clone::Clone for battersea_model::ProviderCode
 pub fn battersea_model::ProviderCode::clone(&self) -> Self
 impl core::cmp::Eq for battersea_model::ProviderCode
@@ -8918,74 +8855,14 @@ impl<T> serde_core::de::DeserializeOwned for battersea_model::EngineAdapterStrea
 impl<T> typenum::type_operators::Same for battersea_model::EngineAdapterStreamLog
 pub type battersea_model::EngineAdapterStreamLog::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EngineAdapterStreamLog where T: ?core::marker::Sized
-pub struct battersea_model::EngineAuthConfig
-pub battersea_model::EngineAuthConfig::api_key: core::option::Option<battersea_model::SecretString>
-pub battersea_model::EngineAuthConfig::api_key_env: alloc::string::String
-pub battersea_model::EngineAuthConfig::auth_type: alloc::string::String
-pub battersea_model::EngineAuthConfig::has_api_key: bool
-pub battersea_model::EngineAuthConfig::header: core::option::Option<alloc::string::String>
-pub battersea_model::EngineAuthConfig::version: core::option::Option<alloc::string::String>
-pub battersea_model::EngineAuthConfig::version_header: core::option::Option<alloc::string::String>
-impl core::clone::Clone for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::clone(&self) -> Self
-impl core::cmp::Eq for battersea_model::EngineAuthConfig
-impl core::cmp::PartialEq for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_model::EngineAuthConfig
-impl serde_core::ser::Serialize for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_model::EngineAuthConfig
-impl core::marker::Send for battersea_model::EngineAuthConfig
-impl core::marker::Sync for battersea_model::EngineAuthConfig
-impl core::marker::Unpin for battersea_model::EngineAuthConfig
-impl core::marker::UnsafeUnpin for battersea_model::EngineAuthConfig
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_model::EngineAuthConfig
-impl core::panic::unwind_safe::UnwindSafe for battersea_model::EngineAuthConfig
-impl<Q, K> equivalent::Equivalent<K> for battersea_model::EngineAuthConfig where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_model::EngineAuthConfig where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_model::EngineAuthConfig where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_model::EngineAuthConfig where U: core::convert::From<T>
-pub fn battersea_model::EngineAuthConfig::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_model::EngineAuthConfig where U: core::convert::Into<T>
-pub type battersea_model::EngineAuthConfig::Error = never
-pub fn battersea_model::EngineAuthConfig::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_model::EngineAuthConfig where U: core::convert::TryFrom<T>
-pub type battersea_model::EngineAuthConfig::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_model::EngineAuthConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_model::EngineAuthConfig where T: core::clone::Clone
-pub type battersea_model::EngineAuthConfig::Owned = T
-pub fn battersea_model::EngineAuthConfig::clone_into(&self, &mut T)
-pub fn battersea_model::EngineAuthConfig::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_model::EngineAuthConfig where T: 'static + ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_model::EngineAuthConfig where T: ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_model::EngineAuthConfig where T: ?core::marker::Sized
-pub fn battersea_model::EngineAuthConfig::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_model::EngineAuthConfig where T: core::clone::Clone
-pub unsafe fn battersea_model::EngineAuthConfig::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_model::EngineAuthConfig
-pub fn battersea_model::EngineAuthConfig::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_model::EngineAuthConfig where T: core::clone::Clone
-pub fn battersea_model::EngineAuthConfig::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_model::EngineAuthConfig where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_model::EngineAuthConfig
-pub type battersea_model::EngineAuthConfig::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EngineAuthConfig where T: ?core::marker::Sized
 pub struct battersea_model::EngineBackendConfig
-pub battersea_model::EngineBackendConfig::auth: battersea_model::EngineAuthConfig
 pub battersea_model::EngineBackendConfig::binding: core::option::Option<battersea_model::ProviderBinding>
 pub battersea_model::EngineBackendConfig::capabilities: battersea_model::engine::EngineBackendCapabilities
 pub battersea_model::EngineBackendConfig::chat: battersea_model::engine::EngineChatParameters
 pub battersea_model::EngineBackendConfig::context_window_tokens: u64
+pub battersea_model::EngineBackendConfig::credential: core::option::Option<battersea_model::SecretString>
 pub battersea_model::EngineBackendConfig::display_order: core::option::Option<u32>
 pub battersea_model::EngineBackendConfig::enabled: bool
-pub battersea_model::EngineBackendConfig::endpoint: alloc::string::String
 pub battersea_model::EngineBackendConfig::id: alloc::string::String
 pub battersea_model::EngineBackendConfig::label: alloc::string::String
 pub battersea_model::EngineBackendConfig::long_description: alloc::string::String

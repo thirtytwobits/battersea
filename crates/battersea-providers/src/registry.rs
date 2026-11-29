@@ -35,7 +35,9 @@ use battersea_model::{MediaProvider, MediaProviderCapabilities};
 use std::sync::Arc;
 use std::sync::OnceLock;
 
-pub fn builtin_registry() -> &'static ProviderRegistry {
+/// The built-in providers, by the name [`crate::register_builtin_adapters`] takes each
+/// adapter's registration from.
+pub(crate) fn builtin_registry() -> &'static ProviderRegistry {
     static REGISTRY: OnceLock<ProviderRegistry> = OnceLock::new();
     REGISTRY.get_or_init(|| {
         let mut registry = ProviderRegistry::default();
@@ -43,7 +45,7 @@ pub fn builtin_registry() -> &'static ProviderRegistry {
         registry
     })
 }
-pub fn register_builtin_providers(registry: &mut ProviderRegistry) -> Result<(), error::Failure> {
+fn register_builtin_providers(registry: &mut ProviderRegistry) -> Result<(), error::Failure> {
     #[cfg(not(any(
         feature = "openai",
         feature = "anthropic",
@@ -113,13 +115,7 @@ pub fn register_builtin_providers(registry: &mut ProviderRegistry) -> Result<(),
             factory: Arc::new(create_google_media_generator),
             prepare: Arc::new(|backend, request| {
                 let body = crate::media::google::build_interaction_body(backend, &request)?;
-                prepared(
-                    request,
-                    "/v1beta/interactions",
-                    body,
-                    "/input",
-                    &backend.provider,
-                )
+                prepared(request, "/interactions", body, "/input", &backend.provider)
             }),
             capabilities: MediaProviderCapabilities {
                 kinds: vec![MediaKind::Image],

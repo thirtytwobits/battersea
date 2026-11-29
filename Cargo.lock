@@ -213,6 +213,7 @@ dependencies = [
 name = "backend-example"
 version = "0.30.0"
 dependencies = [
+ "battersea-config",
  "battersea-model",
  "battersea-providers",
  "battersea-tools",
@@ -2052,6 +2053,7 @@ version = "0.30.0"
 dependencies = [
  "async-trait",
  "axum",
+ "battersea-config",
  "battersea-flow",
  "battersea-model",
  "battersea-ops",

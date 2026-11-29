@@ -2,7 +2,6 @@
 use anyhow::{anyhow, Result};
 use battersea_model::{adapter::*, engine::*, media::*};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EngineBackendConfigFile {
@@ -13,9 +12,6 @@ pub struct EngineBackendConfigFile {
     pub label: Option<String>,
     #[serde(default = "default_true")]
     pub enabled: bool,
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub endpoint: Option<String>,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
@@ -32,9 +28,6 @@ pub struct EngineBackendConfigFile {
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub options: Option<EngineBackendOptions>,
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub auth: Option<EngineAuthConfigFile>,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub short_description: Option<String>,
@@ -143,17 +136,11 @@ pub struct MediaBackendConfigFile {
     pub enabled: bool,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub endpoint: Option<String>,
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     pub capabilities: MediaBackendCapabilities,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub options: Option<EngineBackendOptions>,
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub auth: Option<EngineAuthConfigFile>,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub short_description: Option<String>,
@@ -162,81 +149,11 @@ pub struct MediaBackendConfigFile {
     pub long_description: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct EngineAuthConfigFile {
-    #[serde(default)]
-    pub r#type: Option<String>,
-    #[serde(rename = "apiKey", default, skip_serializing)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub api_key: Option<battersea_model::SecretString>,
-    #[serde(rename = "apiKeyEnv", default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub api_key_env: Option<String>,
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub header: Option<String>,
-    #[serde(rename = "versionHeader", default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub version_header: Option<String>,
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub version: Option<String>,
-}
-
 pub fn default_true() -> bool {
     true
 }
-pub fn normalize_backends(
-    configured: &HashMap<String, EngineBackendConfigFile>,
-) -> Result<HashMap<String, EngineBackendConfig>> {
-    configured
-        .iter()
-        .map(|(id, backend)| Ok((id.clone(), merge_backend(id, backend.clone())?)))
-        .collect()
-}
-pub fn normalize_media_backends(
-    configured: &HashMap<String, MediaBackendConfigFile>,
-) -> HashMap<String, MediaBackendConfig> {
-    configured
-        .iter()
-        .map(|(id, backend)| (id.clone(), merge_media_backend(id, backend.clone())))
-        .collect()
-}
-pub fn make_auth(
-    auth_type: &str,
-    api_key: Option<&str>,
-    api_key_env: &str,
-    header: Option<&str>,
-    version_header: Option<&str>,
-    version: Option<&str>,
-) -> battersea_model::adapter::EngineAuthConfig {
-    let api_key = api_key
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned)
-        .or_else(|| {
-            if api_key_env.trim().is_empty() {
-                None
-            } else {
-                std::env::var(api_key_env)
-                    .ok()
-                    .map(|value| value.trim().to_string())
-                    .filter(|value| !value.is_empty())
-            }
-        });
-    battersea_model::adapter::EngineAuthConfig {
-        auth_type: auth_type.to_string(),
-        api_key_env: api_key_env.to_string(),
-        header: header.map(ToOwned::to_owned),
-        version_header: version_header.map(ToOwned::to_owned),
-        version: version.map(ToOwned::to_owned),
-        has_api_key: api_key.is_some(),
-        api_key: api_key.map(Into::into),
-    }
-}
+/// The media backend `id` as declared: bound to no service.
 pub fn merge_media_backend(id: &str, configured: MediaBackendConfigFile) -> MediaBackendConfig {
-    let auth = configured.auth.unwrap_or_default();
-
     MediaBackendConfig {
         binding: None,
         id: id.to_string(),
@@ -244,25 +161,17 @@ pub fn merge_media_backend(id: &str, configured: MediaBackendConfigFile) -> Medi
         capability: configured.capability,
         label: configured.label.unwrap_or_else(|| id.to_string()),
         enabled: configured.enabled,
-        endpoint: configured.endpoint.unwrap_or_default(),
         model: configured.model.unwrap_or_default(),
         capabilities: configured.capabilities,
         options: configured.options.unwrap_or_default(),
-        auth: make_auth(
-            auth.r#type.as_deref().unwrap_or("none"),
-            auth.api_key.as_deref(),
-            auth.api_key_env.as_deref().unwrap_or(""),
-            auth.header.as_deref(),
-            auth.version_header.as_deref(),
-            auth.version.as_deref(),
-        ),
+        credential: None,
         short_description: configured.short_description.unwrap_or_default(),
         long_description: configured.long_description.unwrap_or_default(),
     }
 }
+/// The chat backend `id` as declared: bound to no service.
 pub fn merge_backend(id: &str, configured: EngineBackendConfigFile) -> Result<EngineBackendConfig> {
     let provider = configured.provider;
-    let auth = configured.auth.unwrap_or_default();
 
     let properties = configured.properties.ok_or_else(|| {
         anyhow!("Engine backend \"{id}\" must declare a chat `properties` block.")
@@ -291,7 +200,6 @@ pub fn merge_backend(id: &str, configured: EngineBackendConfigFile) -> Result<En
         provider: provider.clone(),
         label: configured.label.unwrap_or_else(|| id.to_string()),
         enabled: configured.enabled,
-        endpoint: configured.endpoint.unwrap_or_default(),
         model: configured.model.unwrap_or_default(),
         display_order: configured.display_order,
         chat,
@@ -300,14 +208,7 @@ pub fn merge_backend(id: &str, configured: EngineBackendConfigFile) -> Result<En
             .context_window_tokens
             .ok_or_else(|| anyhow!("Engine backend \"{id}\" must declare contextWindowTokens."))?,
         options: configured.options.unwrap_or_default(),
-        auth: make_auth(
-            auth.r#type.as_deref().unwrap_or("none"),
-            auth.api_key.as_deref(),
-            auth.api_key_env.as_deref().unwrap_or(""),
-            auth.header.as_deref(),
-            auth.version_header.as_deref(),
-            auth.version.as_deref(),
-        ),
+        credential: None,
         short_description: configured.short_description.unwrap_or_default(),
         long_description: configured.long_description.unwrap_or_default(),
     })

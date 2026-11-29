@@ -17,7 +17,7 @@ use battersea_model::engine::{
 use battersea_model::Clock;
 use eventsource_stream::Eventsource;
 use futures_util::{stream, StreamExt};
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::HeaderMap;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -30,7 +30,7 @@ mod continuation;
 /// Builds an Anthropic text adapter from backend config, deriving stable debug context fields and
 /// validating any configured auth headers up front.
 pub(crate) fn create_anthropic_adapter(
-    mut backend: EngineBackendConfig,
+    backend: EngineBackendConfig,
     logger: Option<Arc<dyn EngineAdapterLogger>>,
     clock: Arc<dyn Clock>,
 ) -> Result<Arc<dyn EngineAdapter>, Failure> {
@@ -48,12 +48,13 @@ pub(crate) fn create_anthropic_adapter(
         .options
         .stream_idle_timeout_ms
         .ok_or_else(|| missing_backend_option(provider, "options.streamIdleTimeoutMs"))?;
-    let base_url = crate::connection::base(backend.binding.as_ref(), || {
-        resolve_anthropic_base_url(&backend.endpoint)
-    });
-    if let Some(binding) = &backend.binding {
-        backend.endpoint = binding.connection.route("messages")?.to_string();
-    }
+    let binding = crate::connection::required(&backend.provider, backend.binding.as_ref())?;
+    let base_url = crate::connection::base(binding);
+    let messages_url = binding.connection.route("messages")?.to_string();
+    let count_tokens_url = binding
+        .connection
+        .route("messages/count_tokens")?
+        .to_string();
     let provider_id = backend.provider.clone();
     let model = backend.model.clone();
     let backend_id = backend.id.clone();
@@ -71,6 +72,8 @@ pub(crate) fn create_anthropic_adapter(
         logger,
         clock,
         backend,
+        messages_url,
+        count_tokens_url,
         stream_idle_timeout_ms,
         context: EngineAdapterDebugContext {
             provider: provider_id,
@@ -89,6 +92,10 @@ struct AnthropicEngineAdapter {
     logger: Option<Arc<dyn EngineAdapterLogger>>,
     clock: Arc<dyn Clock>,
     backend: EngineBackendConfig,
+    /// Where a message is sent.
+    messages_url: String,
+    /// Where a message's input tokens are counted.
+    count_tokens_url: String,
     stream_idle_timeout_ms: u64,
     context: EngineAdapterDebugContext,
 }
@@ -157,7 +164,7 @@ impl EngineAdapter for AnthropicEngineAdapter {
         .await;
 
         let response = crate::retry::send(
-            self.client.post(self.backend.endpoint.clone()).json(&body),
+            self.client.post(&self.messages_url).json(&body),
             &self.backend,
             self.logger.as_ref(),
             self.clock.as_ref(),
@@ -302,19 +309,7 @@ impl EngineAdapter for AnthropicEngineAdapter {
         super::validate_chat_request(&self.backend, &request)?;
         let body = build_input_token_count_body(&self.backend, &request)?;
         let response = crate::retry::send(
-            self.client
-                .post(if let Some(binding) = &self.backend.binding {
-                    binding
-                        .connection
-                        .route("messages/count_tokens")?
-                        .to_string()
-                } else {
-                    format!(
-                        "{}/v1/messages/count_tokens",
-                        resolve_anthropic_base_url(&self.backend.endpoint)
-                    )
-                })
-                .json(&body),
+            self.client.post(&self.count_tokens_url).json(&body),
             &self.backend,
             self.logger.as_ref(),
             self.clock.as_ref(),
@@ -355,6 +350,7 @@ impl AnthropicEngineAdapter {
         let (tx, rx) = mpsc::channel::<Result<EngineTextStreamEvent, Failure>>(64);
         let client = self.client.clone();
         let backend = self.backend.clone();
+        let messages_url = self.messages_url.clone();
         let logger = self.logger.clone();
         let context = self.context.clone();
         let clock = self.clock.clone();
@@ -365,6 +361,7 @@ impl AnthropicEngineAdapter {
             let conversation = AnthropicToolConversation {
                 client,
                 backend,
+                messages_url,
                 logger: logger.clone(),
                 context: context.clone(),
                 clock: clock.clone(),
@@ -380,6 +377,7 @@ impl AnthropicEngineAdapter {
 struct AnthropicToolConversation {
     client: reqwest::Client,
     backend: EngineBackendConfig,
+    messages_url: String,
     logger: Option<Arc<dyn EngineAdapterLogger>>,
     context: EngineAdapterDebugContext,
     clock: Arc<dyn Clock>,
@@ -413,7 +411,7 @@ impl ToolConversation for AnthropicToolConversation {
         )
         .await;
         let response = crate::retry::send(
-            self.client.post(&self.backend.endpoint).json(&body),
+            self.client.post(&self.messages_url).json(&body),
             &self.backend,
             self.logger.as_ref(),
             self.clock.as_ref(),
@@ -509,48 +507,12 @@ impl ToolConversation for AnthropicToolConversation {
     }
 }
 
-/// Builds the default Anthropic request headers, applying provider defaults when custom names or
-/// version values are not configured.
+/// The headers every Anthropic request carries: the binding's, and its credential.
 fn build_headers(backend: &EngineBackendConfig) -> Result<HeaderMap, Failure> {
-    if let Some(binding) = &backend.binding {
-        return crate::connection::headers(binding, &backend.auth);
-    }
-    let provider = "anthropic";
-    let mut headers = HeaderMap::new();
-    let header_name = backend
-        .auth
-        .header
-        .as_deref()
-        .ok_or_else(|| missing_backend_option(provider, "auth.header"))?;
-    headers.insert(
-        HeaderName::from_bytes(header_name.as_bytes()).map_err(|error| {
-            Failure::transport("anthropic", "Invalid header name.").caused_by(&error)
-        })?,
-        HeaderValue::from_str(backend.auth.api_key.as_deref().unwrap_or("")).map_err(|error| {
-            Failure::transport("anthropic", "Invalid header value.").caused_by(&error)
-        })?,
-    );
-    let version_header = backend
-        .auth
-        .version_header
-        .as_deref()
-        .ok_or_else(|| missing_backend_option(provider, "auth.versionHeader"))?;
-    let version = backend
-        .auth
-        .version
-        .as_deref()
-        .ok_or_else(|| missing_backend_option(provider, "auth.version"))?;
-    headers.insert(
-        HeaderName::from_bytes(version_header.as_bytes()).map_err(|error| {
-            Failure::transport("anthropic", "Invalid header name.").caused_by(&error)
-        })?,
-        HeaderValue::from_str(version).map_err(|error| {
-            Failure::transport("anthropic", "Invalid header value.").caused_by(&error)
-        })?,
-    );
-    headers.insert("content-type", HeaderValue::from_static("application/json"));
-    headers.insert("accept", HeaderValue::from_static("application/json"));
-    Ok(headers)
+    crate::connection::headers(
+        crate::connection::required(&backend.provider, backend.binding.as_ref())?,
+        backend.credential.as_ref(),
+    )
 }
 
 /// Builds the Anthropic streaming request body with streaming explicitly enabled.
@@ -866,31 +828,6 @@ fn build_input_token_count_body(
         }
     }
     Ok(body)
-}
-
-/// Reduces an Anthropic endpoint URL to a reusable base URL by trimming provider-specific message
-/// suffixes and clearing query and fragment data when parsing succeeds.
-fn resolve_anthropic_base_url(endpoint: &str) -> String {
-    if let Ok(mut url) = reqwest::Url::parse(endpoint) {
-        let maybe_path = url
-            .path()
-            .strip_suffix("/v1/messages")
-            .or_else(|| url.path().strip_suffix("/messages"))
-            .or_else(|| url.path().strip_suffix("/v1"))
-            .map(str::to_string);
-        if let Some(path) = maybe_path {
-            url.set_path(if path.is_empty() { "/" } else { &path });
-        }
-        url.set_query(None);
-        url.set_fragment(None);
-        return url.to_string().trim_end_matches('/').to_string();
-    }
-    endpoint
-        .trim_end_matches("/v1/messages")
-        .trim_end_matches("/messages")
-        .trim_end_matches("/v1")
-        .trim_end_matches('/')
-        .to_string()
 }
 
 #[derive(Debug, Deserialize)]
@@ -1231,11 +1168,11 @@ mod tests {
         anthropic_content_block_reasoning, anthropic_content_block_text, anthropic_decode_error,
         build_headers, build_input_token_count_body, build_local_tool_body, build_stream_body,
         collect_anthropic_tool_calls, create_anthropic_adapter, parse_anthropic_usage,
-        resolve_anthropic_base_url, AnthropicMessagesResponse, AnthropicStreamEvent,
+        AnthropicMessagesResponse, AnthropicStreamEvent,
     };
     use crate::adapter::{
-        EngineAdapterDebugContext, EngineAdapterRequest, EngineAuthConfig, EngineBackendConfig,
-        EngineBackendOptions, EngineLocalToolDefinition, EngineOperation, EngineTextStreamRequest,
+        EngineAdapterDebugContext, EngineAdapterRequest, EngineBackendConfig, EngineBackendOptions,
+        EngineLocalToolDefinition, EngineOperation, EngineTextStreamRequest,
     };
     use battersea_model::adapter::error::ErrorKind;
     use battersea_model::engine::{
@@ -1352,12 +1289,11 @@ mod tests {
 
     fn sample_backend() -> EngineBackendConfig {
         EngineBackendConfig {
-            binding: None,
+            binding: Some(binding_with("x-api-key", "2023-06-01")),
             id: "anthropic-backend".to_string(),
             provider: "anthropic".to_string(),
             label: "Anthropic".to_string(),
             enabled: true,
-            endpoint: "https://api.anthropic.com/v1/messages".to_string(),
             model: SAMPLE_MODEL.to_string(),
             display_order: None,
             chat: EngineChatParameters {
@@ -1377,15 +1313,7 @@ mod tests {
                 stream_idle_timeout_ms: Some(180_000),
                 ..EngineBackendOptions::default()
             },
-            auth: EngineAuthConfig {
-                auth_type: "bearer".to_string(),
-                api_key_env: "ANTHROPIC_API_KEY".to_string(),
-                header: Some("x-api-key".to_string()),
-                version_header: Some("anthropic-version".to_string()),
-                version: Some("2023-06-01".to_string()),
-                has_api_key: true,
-                api_key: Some("secret".into()),
-            },
+            credential: Some("secret".into()),
             short_description: String::new(),
             long_description: String::new(),
         }
@@ -1658,7 +1586,7 @@ mod tests {
                 .expect("write response");
             stream.flush().expect("flush response");
         });
-        (format!("http://{address}/v1/messages"), handle)
+        (format!("http://{address}/v1"), handle)
     }
 
     #[test]
@@ -1674,74 +1602,76 @@ mod tests {
                 backend: "anthropic-backend".to_string(),
                 model: SAMPLE_MODEL.to_string(),
                 sdk: "reqwest".to_string(),
-                base_url: Some("https://api.anthropic.com".to_string()),
+                base_url: Some("https://api.anthropic.com/v1".to_string()),
                 timeout_ms: Some(600_000),
                 max_retries: Some(2),
             }
         );
     }
 
-    #[test]
-    fn create_anthropic_adapter_rejects_invalid_custom_header_names() {
-        let mut backend = sample_backend();
-        backend.auth.header = Some("bad header".to_string());
-
-        let error = match create_anthropic_adapter(backend, None, crate::test_clock()) {
-            Ok(_) => panic!("invalid header should fail"),
-            Err(error) => error,
-        };
-        assert_eq!(error.origin.provider.as_deref(), Some("anthropic"));
-        assert_eq!(error.kind.as_str(), "transport");
+    /// The sample binding with its credential in `header` and `version` as the protocol
+    /// version.
+    fn binding_with(header: &str, version: &str) -> battersea_model::ProviderBinding {
+        crate::test_binding::header(
+            "anthropic",
+            "anthropic-messages",
+            "https://api.anthropic.com/v1",
+            header,
+            &[("anthropic-version", version)],
+        )
     }
 
     #[test]
-    fn build_headers_uses_defaults_and_custom_names_and_rejects_invalid_values() {
-        let default_headers = build_headers(&sample_backend()).expect("default headers");
-        assert_eq!(
-            default_headers
-                .get("x-api-key")
-                .expect("default auth header"),
-            "secret"
-        );
-        assert_eq!(
-            default_headers
-                .get("anthropic-version")
-                .expect("default version header"),
-            "2023-06-01"
-        );
-        assert_eq!(
-            default_headers.get("content-type").expect("content type"),
-            "application/json"
-        );
-        assert_eq!(
-            default_headers.get("accept").expect("accept"),
-            "application/json"
-        );
+    fn create_anthropic_adapter_refuses_an_invalid_header_name_or_no_binding() {
+        let mut invalid = sample_backend();
+        let battersea_model::Authentication::Header { credential, .. } =
+            invalid.binding.as_ref().unwrap().connection.auth.clone()
+        else {
+            panic!("the sample binding carries its credential in a header")
+        };
+        invalid.binding.as_mut().unwrap().connection.auth =
+            battersea_model::Authentication::Header {
+                header: "bad header".to_string(),
+                credential,
+            };
+        let mut unbound = sample_backend();
+        unbound.binding = None;
 
-        let mut custom = sample_backend();
-        custom.auth.header = Some("x-custom-key".to_string());
-        custom.auth.version_header = Some("x-custom-version".to_string());
-        custom.auth.version = Some("2024-01-01".to_string());
-        let custom_headers = build_headers(&custom).expect("custom headers");
+        for refused in [invalid, unbound] {
+            let error = match create_anthropic_adapter(refused, None, crate::test_clock()) {
+                Ok(_) => panic!("the backend should be refused"),
+                Err(error) => error,
+            };
+            assert_eq!(error.origin.provider.as_deref(), Some("anthropic"));
+            assert_eq!(error.kind.as_str(), "invalid_request");
+        }
+    }
+
+    #[test]
+    fn build_headers_carries_the_bindings_headers_and_credential_and_refuses_invalid_values() {
+        let (header, version) = ("x-custom-key", "2024-01-01");
+        let mut backend = sample_backend();
+        backend.binding = Some(binding_with(header, version));
+        let headers = build_headers(&backend).expect("headers");
         assert_eq!(
-            custom_headers.get("x-custom-key").expect("custom auth"),
-            "secret"
+            headers.get(header).expect("the credential's header"),
+            backend.credential.as_ref().unwrap().expose()
         );
         assert_eq!(
-            custom_headers
-                .get("x-custom-version")
-                .expect("custom version"),
-            "2024-01-01"
+            headers
+                .get("anthropic-version")
+                .expect("the version header"),
+            version
         );
 
         let mut invalid_value = sample_backend();
-        invalid_value.auth.api_key = Some("bad\nvalue".into());
+        invalid_value.credential = Some("bad\nvalue".into());
         assert_eq!(
             build_headers(&invalid_value)
                 .expect_err("invalid header value")
                 .kind
                 .as_str(),
-            "transport"
+            "invalid_request"
         );
     }
 
@@ -1960,7 +1890,7 @@ mod tests {
     async fn count_text_stream_input_tokens_calls_messages_count_tokens_endpoint() {
         let (url, handle) = spawn_input_token_count_server();
         let mut backend = sample_backend();
-        backend.endpoint = url;
+        crate::test_binding::rebase(&mut backend.binding, &url);
         let adapter =
             create_anthropic_adapter(backend, None, crate::test_clock()).expect("adapter");
 
@@ -1994,7 +1924,7 @@ mod tests {
                 .expect("write response");
             stream.flush().expect("flush response");
         });
-        (format!("http://{address}/v1/messages"), handle)
+        (format!("http://{address}/v1"), handle)
     }
 
     #[tokio::test(flavor = "current_thread")]
@@ -2004,7 +1934,7 @@ mod tests {
             r#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#,
         );
         let mut backend = sample_backend();
-        backend.endpoint = url;
+        crate::test_binding::rebase(&mut backend.binding, &url);
         let adapter =
             create_anthropic_adapter(backend, None, crate::test_clock()).expect("adapter");
 
@@ -2025,23 +1955,6 @@ mod tests {
             }))
         );
         handle.join().expect("join server");
-    }
-
-    #[test]
-    fn resolve_anthropic_base_url_trims_known_suffixes_and_query_data() {
-        assert_eq!(
-            resolve_anthropic_base_url("https://api.anthropic.com/v1/messages?foo=1#frag"),
-            "https://api.anthropic.com"
-        );
-        assert_eq!(
-            resolve_anthropic_base_url("https://api.anthropic.com/messages"),
-            "https://api.anthropic.com"
-        );
-        assert_eq!(
-            resolve_anthropic_base_url("https://api.anthropic.com/v1"),
-            "https://api.anthropic.com"
-        );
-        assert_eq!(resolve_anthropic_base_url("custom/v1/messages"), "custom");
     }
 
     #[test]

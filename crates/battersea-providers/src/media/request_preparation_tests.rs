@@ -5,14 +5,16 @@ use std::io::{Read, Write};
 
 fn backend(provider: &str) -> MediaBackendConfig {
     MediaBackendConfig {
-        binding: None,
+        binding: Some(crate::test_binding::media(
+            provider,
+            "https://media.example/v1",
+        )),
         id: provider.into(),
         provider: provider.into(),
         label: provider.into(),
         capability: MediaCapability::ImageGeneration,
         enabled: true,
         model: "test-model".into(),
-        endpoint: String::new(),
         capabilities: MediaBackendCapabilities {
             supported_media_parameters: match provider {
                 "openai" => "backend count size aspect_ratio",
@@ -42,15 +44,7 @@ fn backend(provider: &str) -> MediaBackendConfig {
             ]),
             ..Default::default()
         },
-        auth: EngineAuthConfig {
-            auth_type: "bearer".into(),
-            api_key_env: String::new(),
-            header: None,
-            version_header: Some("X-Runway-Version".into()),
-            version: Some("2024-11-06".into()),
-            has_api_key: false,
-            api_key: None,
-        },
+        credential: Some("fixture-key".into()),
         short_description: String::new(),
         long_description: String::new(),
     }
@@ -95,10 +89,11 @@ async fn runway_pending_job_keeps_remote_identity_through_completion_and_cancell
             )
             .with_state(cancellations.clone());
     let mut config = backend("runway");
-    config.endpoint = format!("http://{}", listener.local_addr().unwrap());
+    crate::test_binding::rebase(
+        &mut config.binding,
+        &format!("http://{}", listener.local_addr().unwrap()),
+    );
     config.capabilities.supports_partial_image_streaming = false;
-    config.auth.api_key = Some("fixture-key".into());
-    config.auth.has_api_key = true;
     let server = tokio::spawn(async move {
         axum::serve(listener, router).await.unwrap();
     });
@@ -271,13 +266,15 @@ async fn credential_free_capture_matches_every_image_transport_submit() {
                     ..Default::default()
                 },
             };
-            let captured =
-                prepare_media_request(&backend, request.clone()).expect("no credentials required");
+            let mut unkeyed = backend.clone();
+            unkeyed.credential = None;
+            let captured = crate::builtin_registry()
+                .prepare_media(&unkeyed, request.clone())
+                .expect("no credentials required");
             assert!(!captured.provider_prompt_text().is_empty());
             let (endpoint, server) = capture_server();
-            backend.endpoint = endpoint;
-            backend.auth.api_key = Some("local-test-key".into());
-            backend.auth.has_api_key = true;
+            crate::test_binding::rebase(&mut backend.binding, &endpoint);
+            backend.credential = Some("local-test-key".into());
             let adapter = match provider {
                 "openai" => create_openai_media_generator(backend, crate::test_clock()),
                 "google" => create_google_media_generator(backend, crate::test_clock()),
@@ -310,9 +307,11 @@ async fn a_submit_without_a_reply_fails_at_the_backend_timeout_on_the_adapter_cl
             .await
             .unwrap();
         let mut backend = backend(provider);
-        backend.endpoint = format!("http://{}", listener.local_addr().unwrap());
-        backend.auth.api_key = Some("local-test-key".into());
-        backend.auth.has_api_key = true;
+        crate::test_binding::rebase(
+            &mut backend.binding,
+            &format!("http://{}", listener.local_addr().unwrap()),
+        );
+        backend.credential = Some("local-test-key".into());
         let clock = battersea_model::ManualClock::new(0);
         let adapter = match provider {
             "openai" => create_openai_media_generator(backend, Arc::new(clock.clone())),

@@ -17,12 +17,14 @@ mod retry;
 #[cfg(feature = "mock")]
 pub use adapter::mock::estimate_mock_token_count;
 #[cfg(test)]
+mod test_binding;
+#[cfg(test)]
 #[path = "test_endpoints.rs"]
 mod test_endpoints;
 pub use battersea_model::adapter::error::Failure;
 pub use battersea_model::adapter::*;
 pub use battersea_model::media::*;
-pub use registry::{builtin_registry, register_builtin_providers};
+pub(crate) use registry::builtin_registry;
 
 mod protocols;
 pub use protocols::register_builtin_adapters;

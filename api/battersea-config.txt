@@ -38,54 +38,6 @@ pub fn battersea_config::ConfiguredProviders::from(T) -> T
 impl<T> typenum::type_operators::Same for battersea_config::ConfiguredProviders
 pub type battersea_config::ConfiguredProviders::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::ConfiguredProviders where T: ?core::marker::Sized
-pub struct battersea_config::providers::LegacyProviderAssignment
-pub battersea_config::providers::LegacyProviderAssignment::binding: battersea_config::ProtocolBindingFile
-pub battersea_config::providers::LegacyProviderAssignment::provider: alloc::string::String
-impl core::clone::Clone for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::clone(&self) -> Self
-impl core::fmt::Debug for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl serde_core::ser::Serialize for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_config::LegacyProviderAssignment
-impl core::marker::Send for battersea_config::LegacyProviderAssignment
-impl core::marker::Sync for battersea_config::LegacyProviderAssignment
-impl core::marker::Unpin for battersea_config::LegacyProviderAssignment
-impl core::marker::UnsafeUnpin for battersea_config::LegacyProviderAssignment
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_config::LegacyProviderAssignment
-impl core::panic::unwind_safe::UnwindSafe for battersea_config::LegacyProviderAssignment
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_config::LegacyProviderAssignment where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_config::LegacyProviderAssignment where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_config::LegacyProviderAssignment where U: core::convert::From<T>
-pub fn battersea_config::LegacyProviderAssignment::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_config::LegacyProviderAssignment where U: core::convert::Into<T>
-pub type battersea_config::LegacyProviderAssignment::Error = never
-pub fn battersea_config::LegacyProviderAssignment::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_config::LegacyProviderAssignment where U: core::convert::TryFrom<T>
-pub type battersea_config::LegacyProviderAssignment::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_config::LegacyProviderAssignment::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_config::LegacyProviderAssignment where T: core::clone::Clone
-pub type battersea_config::LegacyProviderAssignment::Owned = T
-pub fn battersea_config::LegacyProviderAssignment::clone_into(&self, &mut T)
-pub fn battersea_config::LegacyProviderAssignment::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_config::LegacyProviderAssignment where T: 'static + ?core::marker::Sized
-pub fn battersea_config::LegacyProviderAssignment::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_config::LegacyProviderAssignment where T: ?core::marker::Sized
-pub fn battersea_config::LegacyProviderAssignment::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_config::LegacyProviderAssignment where T: ?core::marker::Sized
-pub fn battersea_config::LegacyProviderAssignment::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_config::LegacyProviderAssignment where T: core::clone::Clone
-pub unsafe fn battersea_config::LegacyProviderAssignment::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_config::LegacyProviderAssignment where T: core::clone::Clone
-pub fn battersea_config::LegacyProviderAssignment::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_config::LegacyProviderAssignment where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_config::LegacyProviderAssignment
-pub type battersea_config::LegacyProviderAssignment::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::LegacyProviderAssignment where T: ?core::marker::Sized
 pub struct battersea_config::providers::ProtocolBindingFile
 pub battersea_config::providers::ProtocolBindingFile::adapter: alloc::string::String
 pub battersea_config::providers::ProtocolBindingFile::auth: battersea_model::protocol::Authentication
@@ -277,7 +229,6 @@ pub type battersea_config::ValidatedProviderConfiguration::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::ValidatedProviderConfiguration where T: ?core::marker::Sized
 pub const battersea_config::providers::PROVIDER_CONFIGURATION_VERSION: u32
 pub fn battersea_config::providers::parse_provider_configuration(&str) -> core::result::Result<battersea_config::ProviderConfiguration, battersea_model::protocol::ProviderConfigurationError>
-pub fn battersea_config::providers::upgrade_legacy_providers(&alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_config::EngineBackendConfigFile>, &alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_config::MediaBackendConfigFile>, &alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_config::LegacyProviderAssignment>) -> core::result::Result<battersea_config::ProviderConfiguration, battersea_model::protocol::ProviderConfigurationError>
 pub struct battersea_config::ConfiguredProviders
 impl battersea_config::ConfiguredProviders
 pub fn battersea_config::ConfiguredProviders::chat(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>>
@@ -316,67 +267,11 @@ pub fn battersea_config::ConfiguredProviders::from(T) -> T
 impl<T> typenum::type_operators::Same for battersea_config::ConfiguredProviders
 pub type battersea_config::ConfiguredProviders::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::ConfiguredProviders where T: ?core::marker::Sized
-pub struct battersea_config::EngineAuthConfigFile
-pub battersea_config::EngineAuthConfigFile::api_key: core::option::Option<battersea_model::protocol::SecretString>
-pub battersea_config::EngineAuthConfigFile::api_key_env: core::option::Option<alloc::string::String>
-pub battersea_config::EngineAuthConfigFile::header: core::option::Option<alloc::string::String>
-pub battersea_config::EngineAuthConfigFile::type: core::option::Option<alloc::string::String>
-pub battersea_config::EngineAuthConfigFile::version: core::option::Option<alloc::string::String>
-pub battersea_config::EngineAuthConfigFile::version_header: core::option::Option<alloc::string::String>
-impl core::clone::Clone for battersea_config::EngineAuthConfigFile
-pub fn battersea_config::EngineAuthConfigFile::clone(&self) -> Self
-impl core::default::Default for battersea_config::EngineAuthConfigFile
-pub fn battersea_config::EngineAuthConfigFile::default() -> Self
-impl core::fmt::Debug for battersea_config::EngineAuthConfigFile
-pub fn battersea_config::EngineAuthConfigFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl serde_core::ser::Serialize for battersea_config::EngineAuthConfigFile
-pub fn battersea_config::EngineAuthConfigFile::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_config::EngineAuthConfigFile
-pub fn battersea_config::EngineAuthConfigFile::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_config::EngineAuthConfigFile
-impl core::marker::Send for battersea_config::EngineAuthConfigFile
-impl core::marker::Sync for battersea_config::EngineAuthConfigFile
-impl core::marker::Unpin for battersea_config::EngineAuthConfigFile
-impl core::marker::UnsafeUnpin for battersea_config::EngineAuthConfigFile
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_config::EngineAuthConfigFile
-impl core::panic::unwind_safe::UnwindSafe for battersea_config::EngineAuthConfigFile
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_config::EngineAuthConfigFile where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_config::EngineAuthConfigFile where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_config::EngineAuthConfigFile where U: core::convert::From<T>
-pub fn battersea_config::EngineAuthConfigFile::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_config::EngineAuthConfigFile where U: core::convert::Into<T>
-pub type battersea_config::EngineAuthConfigFile::Error = never
-pub fn battersea_config::EngineAuthConfigFile::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_config::EngineAuthConfigFile where U: core::convert::TryFrom<T>
-pub type battersea_config::EngineAuthConfigFile::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_config::EngineAuthConfigFile::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_config::EngineAuthConfigFile where T: core::clone::Clone
-pub type battersea_config::EngineAuthConfigFile::Owned = T
-pub fn battersea_config::EngineAuthConfigFile::clone_into(&self, &mut T)
-pub fn battersea_config::EngineAuthConfigFile::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_config::EngineAuthConfigFile where T: 'static + ?core::marker::Sized
-pub fn battersea_config::EngineAuthConfigFile::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_config::EngineAuthConfigFile where T: ?core::marker::Sized
-pub fn battersea_config::EngineAuthConfigFile::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_config::EngineAuthConfigFile where T: ?core::marker::Sized
-pub fn battersea_config::EngineAuthConfigFile::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_config::EngineAuthConfigFile where T: core::clone::Clone
-pub unsafe fn battersea_config::EngineAuthConfigFile::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_config::EngineAuthConfigFile
-pub fn battersea_config::EngineAuthConfigFile::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_config::EngineAuthConfigFile where T: core::clone::Clone
-pub fn battersea_config::EngineAuthConfigFile::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_config::EngineAuthConfigFile where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_config::EngineAuthConfigFile
-pub type battersea_config::EngineAuthConfigFile::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::EngineAuthConfigFile where T: ?core::marker::Sized
 pub struct battersea_config::EngineBackendConfigFile
-pub battersea_config::EngineBackendConfigFile::auth: core::option::Option<battersea_config::EngineAuthConfigFile>
 pub battersea_config::EngineBackendConfigFile::capabilities: battersea_model::engine::EngineBackendCapabilities
 pub battersea_config::EngineBackendConfigFile::context_window_tokens: core::option::Option<u64>
 pub battersea_config::EngineBackendConfigFile::display_order: core::option::Option<u32>
 pub battersea_config::EngineBackendConfigFile::enabled: bool
-pub battersea_config::EngineBackendConfigFile::endpoint: core::option::Option<alloc::string::String>
 pub battersea_config::EngineBackendConfigFile::label: core::option::Option<alloc::string::String>
 pub battersea_config::EngineBackendConfigFile::long_description: core::option::Option<alloc::string::String>
 pub battersea_config::EngineBackendConfigFile::model: core::option::Option<alloc::string::String>
@@ -505,60 +400,10 @@ impl<T> serde_core::de::DeserializeOwned for battersea_config::EngineChatConfigF
 impl<T> typenum::type_operators::Same for battersea_config::EngineChatConfigFile
 pub type battersea_config::EngineChatConfigFile::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::EngineChatConfigFile where T: ?core::marker::Sized
-pub struct battersea_config::LegacyProviderAssignment
-pub battersea_config::LegacyProviderAssignment::binding: battersea_config::ProtocolBindingFile
-pub battersea_config::LegacyProviderAssignment::provider: alloc::string::String
-impl core::clone::Clone for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::clone(&self) -> Self
-impl core::fmt::Debug for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl serde_core::ser::Serialize for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_config::LegacyProviderAssignment
-impl core::marker::Send for battersea_config::LegacyProviderAssignment
-impl core::marker::Sync for battersea_config::LegacyProviderAssignment
-impl core::marker::Unpin for battersea_config::LegacyProviderAssignment
-impl core::marker::UnsafeUnpin for battersea_config::LegacyProviderAssignment
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_config::LegacyProviderAssignment
-impl core::panic::unwind_safe::UnwindSafe for battersea_config::LegacyProviderAssignment
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_config::LegacyProviderAssignment where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_config::LegacyProviderAssignment where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_config::LegacyProviderAssignment where U: core::convert::From<T>
-pub fn battersea_config::LegacyProviderAssignment::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_config::LegacyProviderAssignment where U: core::convert::Into<T>
-pub type battersea_config::LegacyProviderAssignment::Error = never
-pub fn battersea_config::LegacyProviderAssignment::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_config::LegacyProviderAssignment where U: core::convert::TryFrom<T>
-pub type battersea_config::LegacyProviderAssignment::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_config::LegacyProviderAssignment::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_config::LegacyProviderAssignment where T: core::clone::Clone
-pub type battersea_config::LegacyProviderAssignment::Owned = T
-pub fn battersea_config::LegacyProviderAssignment::clone_into(&self, &mut T)
-pub fn battersea_config::LegacyProviderAssignment::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_config::LegacyProviderAssignment where T: 'static + ?core::marker::Sized
-pub fn battersea_config::LegacyProviderAssignment::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_config::LegacyProviderAssignment where T: ?core::marker::Sized
-pub fn battersea_config::LegacyProviderAssignment::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_config::LegacyProviderAssignment where T: ?core::marker::Sized
-pub fn battersea_config::LegacyProviderAssignment::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_config::LegacyProviderAssignment where T: core::clone::Clone
-pub unsafe fn battersea_config::LegacyProviderAssignment::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_config::LegacyProviderAssignment
-pub fn battersea_config::LegacyProviderAssignment::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_config::LegacyProviderAssignment where T: core::clone::Clone
-pub fn battersea_config::LegacyProviderAssignment::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_config::LegacyProviderAssignment where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_config::LegacyProviderAssignment
-pub type battersea_config::LegacyProviderAssignment::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_config::LegacyProviderAssignment where T: ?core::marker::Sized
 pub struct battersea_config::MediaBackendConfigFile
-pub battersea_config::MediaBackendConfigFile::auth: core::option::Option<battersea_config::EngineAuthConfigFile>
 pub battersea_config::MediaBackendConfigFile::capabilities: battersea_model::media::MediaBackendCapabilities
 pub battersea_config::MediaBackendConfigFile::capability: battersea_model::media::MediaCapability
 pub battersea_config::MediaBackendConfigFile::enabled: bool
-pub battersea_config::MediaBackendConfigFile::endpoint: core::option::Option<alloc::string::String>
 pub battersea_config::MediaBackendConfigFile::label: core::option::Option<alloc::string::String>
 pub battersea_config::MediaBackendConfigFile::long_description: core::option::Option<alloc::string::String>
 pub battersea_config::MediaBackendConfigFile::model: core::option::Option<alloc::string::String>
@@ -802,15 +647,11 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub const battersea_config::PROVIDER_CONFIGURATION_VERSION: u32
 pub fn battersea_config::compose_backend_schema(serde_json::value::Value) -> anyhow::Result<serde_json::value::Value>
 pub fn battersea_config::default_true() -> bool
-pub fn battersea_config::make_auth(&str, core::option::Option<&str>, &str, core::option::Option<&str>, core::option::Option<&str>, core::option::Option<&str>) -> battersea_model::adapter::EngineAuthConfig
 pub fn battersea_config::merge_backend(&str, battersea_config::EngineBackendConfigFile) -> anyhow::Result<battersea_model::adapter::EngineBackendConfig>
 pub fn battersea_config::merge_chat_parameters(battersea_model::engine::EngineChatParameters, battersea_config::EngineChatConfigFile) -> core::result::Result<battersea_model::engine::EngineChatParameters, alloc::string::String>
 pub fn battersea_config::merge_media_backend(&str, battersea_config::MediaBackendConfigFile) -> battersea_model::media::MediaBackendConfig
 pub fn battersea_config::non_empty_string(alloc::string::String) -> core::option::Option<alloc::string::String>
-pub fn battersea_config::normalize_backends(&std::collections::hash::map::HashMap<alloc::string::String, battersea_config::EngineBackendConfigFile>) -> anyhow::Result<std::collections::hash::map::HashMap<alloc::string::String, battersea_model::adapter::EngineBackendConfig>>
-pub fn battersea_config::normalize_media_backends(&std::collections::hash::map::HashMap<alloc::string::String, battersea_config::MediaBackendConfigFile>) -> std::collections::hash::map::HashMap<alloc::string::String, battersea_model::media::MediaBackendConfig>
 pub fn battersea_config::parse_provider_configuration(&str) -> core::result::Result<battersea_config::ProviderConfiguration, battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::resolve_chat_parameters(battersea_config::EngineChatConfigFile) -> core::result::Result<battersea_model::engine::EngineChatParameters, alloc::string::String>
 pub fn battersea_config::resolve_yaml_merge_keys(serde_yaml::value::Value) -> serde_yaml::value::Value
-pub fn battersea_config::upgrade_legacy_providers(&alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_config::EngineBackendConfigFile>, &alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_config::MediaBackendConfigFile>, &alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_config::LegacyProviderAssignment>) -> core::result::Result<battersea_config::ProviderConfiguration, battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::validate_chat_parameters(&battersea_model::engine::EngineChatParameters) -> core::result::Result<(), alloc::string::String>

@@ -799,7 +799,7 @@ mod tests {
         build_prompt_preview_data_url, create_mock_media_generator, read_mock_progress_duration_ms,
         read_mock_progress_step_count,
     };
-    use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+    use crate::adapter::EngineBackendOptions;
     use crate::media::{
         MediaBackendConfig, MediaGenerationActivityReporter, MediaGenerationActivityUpdate,
         MediaRenderRequest,
@@ -859,22 +859,13 @@ mod tests {
             capability: MediaCapability::ImageGeneration,
             label: "Mock image".to_string(),
             enabled: true,
-            endpoint: String::new(),
             model: "mock-image-model".to_string(),
             capabilities: MediaBackendCapabilities::mock(),
             options: EngineBackendOptions {
                 extra,
                 ..EngineBackendOptions::default()
             },
-            auth: EngineAuthConfig {
-                auth_type: String::new(),
-                api_key_env: String::new(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: false,
-                api_key: None,
-            },
+            credential: None,
             short_description: String::new(),
             long_description: String::new(),
         }

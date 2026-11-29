@@ -9,15 +9,30 @@
     )),
     allow(dead_code)
 )]
-use battersea_model::{Authentication, EngineAuthConfig, ErrorKind, Failure, ProviderBinding};
+use battersea_model::{Authentication, ErrorKind, Failure, ProviderBinding, SecretString};
 use reqwest::{
     header::{HeaderMap, HeaderName, HeaderValue},
     RequestBuilder,
 };
 
+/// The binding an adapter of `provider`'s backend is made with. Every adapter reaches its
+/// service through one.
+pub(crate) fn required<'a>(
+    provider: &str,
+    binding: Option<&'a ProviderBinding>,
+) -> Result<&'a ProviderBinding, Failure> {
+    binding.ok_or_else(|| {
+        Failure::new(
+            provider,
+            "The backend is not bound to a service.",
+            ErrorKind::InvalidRequest,
+        )
+    })
+}
+
 pub(crate) fn headers(
     binding: &ProviderBinding,
-    auth: &EngineAuthConfig,
+    credential: Option<&SecretString>,
 ) -> Result<HeaderMap, Failure> {
     let invalid = || {
         Failure::new(
@@ -37,11 +52,11 @@ pub(crate) fn headers(
         Authentication::None | Authentication::Query { .. } => None,
         Authentication::Bearer { .. } => Some((
             "authorization",
-            format!("Bearer {}", auth.api_key.as_deref().ok_or_else(invalid)?),
+            format!("Bearer {}", credential.ok_or_else(invalid)?.expose()),
         )),
         Authentication::Header { header, .. } => Some((
             header.as_str(),
-            auth.api_key.as_deref().ok_or_else(invalid)?.to_owned(),
+            credential.ok_or_else(invalid)?.expose().to_owned(),
         )),
     };
     if let Some((name, value)) = header {
@@ -56,32 +71,30 @@ pub(crate) fn headers(
 }
 pub(crate) fn authenticate(
     request: RequestBuilder,
-    binding: Option<&ProviderBinding>,
-    auth: &EngineAuthConfig,
+    binding: &ProviderBinding,
+    credential: Option<&SecretString>,
 ) -> Result<RequestBuilder, Failure> {
-    let Some(binding) = binding else {
-        return Ok(request);
-    };
-    let request = request.headers(headers(binding, auth)?);
+    let request = request.headers(headers(binding, credential)?);
     Ok(match &binding.connection.auth {
         Authentication::Query { parameter, .. } => request.query(&[(
             parameter,
-            auth.api_key.as_deref().ok_or_else(|| {
-                Failure::new(
-                    &binding.provider,
-                    "Missing credential.",
-                    ErrorKind::InvalidRequest,
-                )
-            })?,
+            credential
+                .ok_or_else(|| {
+                    Failure::new(
+                        &binding.provider,
+                        "Missing credential.",
+                        ErrorKind::InvalidRequest,
+                    )
+                })?
+                .expose(),
         )]),
         _ => request,
     })
 }
+/// The service's API directory, with no trailing slash.
 #[cfg(any(feature = "openai", feature = "anthropic", feature = "runway"))]
-pub(crate) fn base(binding: Option<&ProviderBinding>, legacy: impl FnOnce() -> String) -> String {
-    binding
-        .map(|b| b.connection.base_url.trim_end_matches('/').to_owned())
-        .unwrap_or_else(legacy)
+pub(crate) fn base(binding: &ProviderBinding) -> String {
+    binding.connection.base_url.trim_end_matches('/').to_owned()
 }
 #[cfg(any(feature = "openai", feature = "google"))]
 pub(crate) fn segment(value: &str) -> String {

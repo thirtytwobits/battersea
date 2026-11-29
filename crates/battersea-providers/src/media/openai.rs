@@ -1,8 +1,7 @@
 use super::{
-    read_u64_option_opt, resolve_openai_base_url, with_estimated_generation_progress,
-    within_request_deadline, MediaBackendConfig, MediaGenerationActivityReporter,
-    MediaGenerationActivityUpdate, MediaGenerationAdapter, MediaRenderRequest, MediaRenderResult,
-    MediaTimingRecorder,
+    read_u64_option_opt, with_estimated_generation_progress, within_request_deadline,
+    MediaBackendConfig, MediaGenerationActivityReporter, MediaGenerationActivityUpdate,
+    MediaGenerationAdapter, MediaRenderRequest, MediaRenderResult, MediaTimingRecorder,
 };
 use crate::adapter::error::Failure;
 use crate::http_payload::BoundedResponse as _;
@@ -35,9 +34,10 @@ pub(crate) fn create_openai_media_generator(
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| crate::http_payload::client_failure("openai", error))?;
-    if let Some(binding) = &backend.binding {
-        crate::connection::headers(binding, &backend.auth)?;
-    }
+    crate::connection::headers(
+        crate::connection::required(&backend.provider, backend.binding.as_ref())?,
+        backend.credential.as_ref(),
+    )?;
     Ok(Arc::new(OpenAiMediaGenerator {
         http_client,
         clock,
@@ -268,20 +268,12 @@ fn image_request(
     client: &reqwest::Client,
     backend: &MediaBackendConfig,
 ) -> Result<reqwest::RequestBuilder, Failure> {
-    if let Some(binding) = &backend.binding {
-        crate::connection::authenticate(
-            client.post(binding.connection.route("images/generations")?),
-            Some(binding),
-            &backend.auth,
-        )
-    } else {
-        Ok(client
-            .post(format!(
-                "{}/images/generations",
-                resolve_openai_base_url(&backend.endpoint)
-            ))
-            .bearer_auth(backend.auth.api_key.as_deref().unwrap_or("")))
-    }
+    let binding = crate::connection::required(&backend.provider, backend.binding.as_ref())?;
+    crate::connection::authenticate(
+        client.post(binding.connection.route("images/generations")?),
+        binding,
+        backend.credential.as_ref(),
+    )
 }
 
 async fn send_image_generation_json_request(
@@ -725,7 +717,7 @@ mod tests {
         parse_dimensions, parse_explicit_size, parse_moderation, parse_openai_images_response_body,
         parse_output_format, parse_quality, parse_size, prepare_body,
     };
-    use crate::adapter::{EngineAuthConfig, EngineBackendOptions};
+    use crate::adapter::EngineBackendOptions;
     use crate::media::{
         MediaBackendConfig, MediaGenerationActivityReporter, MediaGenerationActivityUpdate,
         MediaRenderRequest,
@@ -746,13 +738,15 @@ mod tests {
 
     fn sample_backend() -> MediaBackendConfig {
         MediaBackendConfig {
-            binding: None,
+            binding: Some(crate::test_binding::media(
+                "openai",
+                "https://api.openai.com/v1",
+            )),
             id: "openai-image".to_string(),
             provider: "openai".to_string(),
             capability: MediaCapability::ImageGeneration,
             label: "OpenAI image".to_string(),
             enabled: true,
-            endpoint: "https://api.openai.com/v1/images/generations".to_string(),
             model: "synthetic-image-model".to_string(),
             capabilities: MediaBackendCapabilities {
                 supports_partial_image_streaming: true,
@@ -774,15 +768,7 @@ mod tests {
                 timeout_ms: Some(600_000),
                 ..EngineBackendOptions::default()
             },
-            auth: EngineAuthConfig {
-                auth_type: "bearer".to_string(),
-                api_key_env: "OPENAI_API_KEY".to_string(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: true,
-                api_key: Some("secret".into()),
-            },
+            credential: Some("secret".into()),
             short_description: String::new(),
             long_description: String::new(),
         }
@@ -946,7 +932,7 @@ mod tests {
     async fn generate_streams_partial_image_progress_and_completed_asset() {
         let (endpoint, handle) = spawn_openai_image_stream_server();
         let mut backend = sample_backend();
-        backend.endpoint = endpoint;
+        crate::test_binding::rebase(&mut backend.binding, &endpoint);
         let generator =
             create_openai_media_generator(backend, crate::test_clock()).expect("generator");
         let reporter = Arc::new(CapturingReporter::new());
@@ -992,7 +978,7 @@ mod tests {
         let (release, held) = std::sync::mpsc::channel();
         let (endpoint, handle) = spawn_openai_image_json_server(held);
         let mut backend = sample_backend();
-        backend.endpoint = endpoint;
+        crate::test_binding::rebase(&mut backend.binding, &endpoint);
         backend
             .options
             .extra

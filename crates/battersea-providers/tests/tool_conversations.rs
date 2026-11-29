@@ -1,3 +1,5 @@
+#[path = "../src/test_binding.rs"]
+mod test_binding;
 #[path = "../src/test_endpoints.rs"]
 mod test_endpoints;
 
@@ -13,10 +15,10 @@ use battersea_model::engine::{
 };
 use battersea_model::ManualClock;
 use battersea_providers::{
-    adapter::EngineAuthConfig, EngineAdapter, EngineAdapterLogger, EngineAdapterRequest,
-    EngineAdapterStreamLog, EngineBackendConfig, EngineBackendOptions, EngineLocalToolCall,
-    EngineLocalToolDefinition, EngineLocalToolExecutor, EngineLocalToolResult, EngineOperation,
-    EngineTextStreamEvent, EngineTextStreamRequest, Failure,
+    EngineAdapter, EngineAdapterLogger, EngineAdapterRequest, EngineAdapterStreamLog,
+    EngineBackendConfig, EngineBackendOptions, EngineLocalToolCall, EngineLocalToolDefinition,
+    EngineLocalToolExecutor, EngineLocalToolResult, EngineOperation, EngineTextStreamEvent,
+    EngineTextStreamRequest, Failure,
 };
 use futures_util::StreamExt;
 use serde_json::{json, Value};
@@ -101,16 +103,20 @@ async fn server(
 }
 fn backend(provider: &str, url: &str, mode: &str) -> EngineBackendConfig {
     EngineBackendConfig {
-        binding: None,
+        // The mock adapter contacts no service.
+        binding: (provider != "mock").then(|| {
+            test_binding::chat(
+                provider,
+                &match provider {
+                    "google" => format!("{url}/v1beta"),
+                    _ => format!("{url}/v1"),
+                },
+            )
+        }),
         id: "fixture".into(),
         label: "Fixture".into(),
         provider: provider.into(),
         enabled: true,
-        endpoint: match provider {
-            "anthropic" => format!("{url}/v1/messages"),
-            "openai" => format!("{url}/v1/responses"),
-            _ => url.into(),
-        },
         model: "fixture-model".into(),
         display_order: None,
         chat: EngineChatParameters {
@@ -133,25 +139,23 @@ fn backend(provider: &str, url: &str, mode: &str) -> EngineBackendConfig {
             background_max_reconnects: Some(2),
             ..Default::default()
         },
-        auth: EngineAuthConfig {
-            auth_type: "api-key".into(),
-            api_key_env: String::new(),
-            header: Some(
-                if provider == "anthropic" {
-                    "x-api-key"
-                } else {
-                    "Authorization"
-                }
-                .into(),
-            ),
-            version_header: Some("anthropic-version".into()),
-            version: Some("2023-06-01".into()),
-            has_api_key: true,
-            api_key: Some("fixture".into()),
-        },
+        credential: Some("fixture".into()),
         short_description: String::new(),
         long_description: String::new(),
     }
+}
+/// The built-in protocol adapters.
+fn protocols() -> battersea_model::ProtocolRegistry {
+    let mut protocols = battersea_model::ProtocolRegistry::default();
+    battersea_providers::register_builtin_adapters(&mut protocols).unwrap();
+    protocols
+}
+/// The adapter `backend` is made with: its binding's, or the mock for an unbound backend.
+fn adapter_of(backend: &EngineBackendConfig) -> String {
+    backend
+        .binding
+        .as_ref()
+        .map_or_else(|| "mock".to_owned(), |binding| binding.adapter.clone())
 }
 /// An adapter on a clock no one advances: its deadlines, watchdogs, backoff and polling wait.
 fn adapter(backend: EngineBackendConfig) -> Arc<dyn EngineAdapter> {
@@ -168,7 +172,7 @@ fn clocked_adapter(
     observer: Option<Arc<StreamObserver>>,
     clock: ManualClock,
 ) -> Arc<dyn EngineAdapter> {
-    let registry = battersea_providers::builtin_registry();
+    let registry = test_binding::registry(&protocols(), &backend.provider, &adapter_of(&backend));
     backend
         .capabilities
         .supported_chat_parameters
@@ -768,8 +772,11 @@ async fn policy_server(
 }
 fn content_backend(provider: &str, url: &str) -> EngineBackendConfig {
     let mut backend = backend(provider, url, "stream");
-    backend.capabilities.content = battersea_providers::builtin_registry()
-        .chat_provider(provider)
+    backend.capabilities.content = protocols()
+        .adapter(&adapter_of(&backend))
+        .unwrap()
+        .chat
+        .as_ref()
         .unwrap()
         .content
         .clone();
@@ -1765,6 +1772,8 @@ async fn content_results_and_tool_errors_reach_each_provider_without_host_metada
 
 /// Adapters that reach no provider over HTTP and so report no provider payload.
 const LOCAL_ADAPTERS: &[&str] = &["mock"];
+/// Adapters whose provider failures have yet to be recorded.
+const UNRECORDED_ADAPTERS: &[&str] = &["openai-chat-completions"];
 
 /// Whether `payload` survives in `native`: at some depth `native` holds a value with every
 /// leaf of `payload`.
@@ -1826,10 +1835,21 @@ async fn fixture_server(
 #[tokio::test]
 async fn every_adapter_carries_each_recorded_provider_failure_whole() {
     let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/failures");
-    for provider in battersea_providers::builtin_registry().chat_provider_ids() {
-        if LOCAL_ADAPTERS.contains(&provider) {
+    let protocols = protocols();
+    for adapter in protocols
+        .adapters()
+        .filter(|adapter| adapter.chat.is_some())
+    {
+        if LOCAL_ADAPTERS.contains(&adapter.id.as_str())
+            || UNRECORDED_ADAPTERS.contains(&adapter.id.as_str())
+        {
             continue;
         }
+        let provider = test_binding::CHAT_ADAPTERS
+            .iter()
+            .find(|(_, id)| *id == adapter.id)
+            .map(|(provider, _)| *provider)
+            .unwrap_or_else(|| panic!("{} has no recorded failures", adapter.id));
         let mut cases: Vec<_> = std::fs::read_dir(fixtures.join(provider))
             .unwrap_or_else(|_| panic!("{provider} has no recorded failures"))
             .map(|entry| entry.unwrap().path())

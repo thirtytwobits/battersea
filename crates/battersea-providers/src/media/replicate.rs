@@ -24,28 +24,10 @@ pub(crate) fn create(
     clock: Arc<dyn battersea_model::Clock>,
 ) -> Result<Arc<dyn MediaGenerationAdapter>, Failure> {
     poll_policy(&backend)?;
-    let base = reqwest::Url::parse(&backend.endpoint)
-        .map_err(|cause| invalid("Invalid Replicate endpoint.").caused_by(&cause))?;
-    if !matches!(base.scheme(), "http" | "https")
-        || !base.username().is_empty()
-        || base.password().is_some()
-        || base.query().is_some()
-        || base.fragment().is_some()
-    {
-        return Err(invalid("Replicate endpoint must be an HTTP(S) base URL without credentials, query or fragment."));
-    }
-    if backend.binding.is_none()
-        && backend
-            .auth
-            .api_key
-            .as_deref()
-            .is_none_or(|v| v.trim().is_empty())
-    {
-        return Err(invalid("Replicate requires auth.apiKey."));
-    }
-    if let Some(binding) = &backend.binding {
-        crate::connection::headers(binding, &backend.auth)?;
-    }
+    let binding = crate::connection::required(&backend.provider, backend.binding.as_ref())?;
+    let base = reqwest::Url::parse(&binding.connection.base_url)
+        .map_err(|cause| invalid("Invalid Replicate base URL.").caused_by(&cause))?;
+    crate::connection::headers(binding, backend.credential.as_ref())?;
     let kind = match backend.capability {
         MediaCapability::ImageGeneration => MediaKind::Image,
         MediaCapability::VideoGeneration => MediaKind::Video,
@@ -201,17 +183,15 @@ impl Replicate {
         format!("{}/{}", self.base.as_str().trim_end_matches('/'), path)
     }
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
-        let request = self.client.request(method, self.url(path));
-        if self.backend.binding.is_some() {
-            crate::connection::authenticate(
-                request,
-                self.backend.binding.as_ref(),
-                &self.backend.auth,
-            )
-            .expect("validated authentication")
-        } else {
-            request.bearer_auth(self.backend.auth.api_key.as_deref().unwrap())
-        }
+        crate::connection::authenticate(
+            self.client.request(method, self.url(path)),
+            self.backend
+                .binding
+                .as_ref()
+                .expect("an adapter is made with a binding"),
+            self.backend.credential.as_ref(),
+        )
+        .expect("validated authentication")
     }
     fn decode(&self, raw: Value) -> Result<RemoteUpdate, Failure> {
         let bad = |message| Failure::invalid_response("replicate", message);
@@ -410,17 +390,6 @@ impl JobTransport for Replicate {
             ));
         }
         Ok(update.status)
-    }
-    fn asset_auth(&self, url: &reqwest::Url) -> Option<&str> {
-        let host = url.host_str().unwrap_or("");
-        if url.origin() == self.base.origin()
-            || (url.scheme() == "https"
-                && (host == "replicate.delivery" || host.ends_with(".replicate.delivery")))
-        {
-            self.backend.auth.api_key.as_deref()
-        } else {
-            None
-        }
     }
     fn webhook(
         &self,
