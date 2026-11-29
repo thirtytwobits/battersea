@@ -12,6 +12,13 @@
 - `validate_execution_contract` and `requireSupportedFlowVersion` report a document of another
   version as an unsupported version, in `load_document`'s words.
 
+## 0.32.0
+
+### Breaking
+
+- Battersea builds on Clapham 0.9.0. A host that also depends on Clapham takes the `v0.9.0` tag;
+  Cargo treats each Git tag as a separate `clapham` crate.
+
 ## 0.31.0
 
 ### Breaking
