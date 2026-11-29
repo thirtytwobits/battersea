@@ -22,6 +22,11 @@
   `ConfiguredProviders::chat_refusal` or `media_refusal` gives the refusal that `bind` returned
   as its error.
 
+### Added
+
+- `ConfiguredProviders::chat_for_request` makes a new adapter of a bound chat backend for one
+  request, with that request's logger and, where given, its options.
+
 ## 0.30.0
 
 ### Breaking

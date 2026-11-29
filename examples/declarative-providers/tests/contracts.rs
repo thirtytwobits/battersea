@@ -2015,6 +2015,95 @@ async fn configured_google_service_accepts_protocol_owned_storage_references() {
     task.abort();
 }
 
+#[tokio::test]
+async fn a_requests_adapter_logs_to_its_own_logger_and_the_bound_adapter_to_binds() {
+    let (url, _wire, task) = server(vec![reply(completion("ok")), reply(completion("ok"))]).await;
+    let mut config = configuration("openai-chat-completions", &url);
+    config
+        .backends
+        .get_mut("office-chat")
+        .unwrap()
+        .properties
+        .as_mut()
+        .unwrap()
+        .stream = Some(false);
+    let bound_logs = Arc::new(Logs::default());
+    let request_logs = Arc::new(Logs::default());
+    let configured = config
+        .validate(&protocols())
+        .unwrap()
+        .bind(&Secrets::new(), Some(bound_logs.clone()), clock())
+        .unwrap();
+
+    let for_request = configured
+        .chat_for_request("office-chat", Some(request_logs.clone()), None)
+        .unwrap()
+        .unwrap();
+    events(&for_request, request(&config)).await.unwrap();
+    assert!(!request_logs.0.lock().unwrap().is_empty());
+    assert!(bound_logs.0.lock().unwrap().is_empty());
+
+    events(configured.chat("office-chat").unwrap(), request(&config))
+        .await
+        .unwrap();
+    assert!(!bound_logs.0.lock().unwrap().is_empty());
+    task.abort();
+}
+
+#[tokio::test]
+async fn a_requests_adapter_takes_its_own_options_once_they_pass_the_adapters_schema() {
+    let mut config = configuration("mock", "");
+    let authored = config
+        .backends
+        .get_mut("office-chat")
+        .unwrap()
+        .options
+        .as_mut()
+        .unwrap();
+    authored.mock_stream_delay_multiplier = Some(0.0);
+    let authored = authored.clone();
+    let configured = config
+        .validate(&protocols())
+        .unwrap()
+        .bind(&Secrets::new(), None, clock())
+        .unwrap();
+
+    let scripted = EngineBackendOptions {
+        mock_failure: Some(MockFailureSpec {
+            classification: "server".into(),
+            message: "scripted".into(),
+            after_chunks: None,
+        }),
+        ..authored.clone()
+    };
+    let for_request = configured
+        .chat_for_request("office-chat", None, Some(scripted))
+        .unwrap()
+        .unwrap();
+    assert!(events(&for_request, request(&config)).await.is_err());
+    // The bound adapter keeps the backend's own options.
+    events(configured.chat("office-chat").unwrap(), request(&config))
+        .await
+        .unwrap();
+
+    // Retries with no delays do not pass the options check.
+    let unchecked = EngineBackendOptions {
+        max_retries: Some(1),
+        ..authored
+    };
+    let refusal = configured
+        .chat_for_request("office-chat", None, Some(unchecked))
+        .unwrap()
+        .err()
+        .unwrap();
+    assert_eq!(refusal.code, ProviderCode::InvalidOptions);
+    assert_eq!(refusal.provider.as_deref(), Some("office"));
+
+    assert!(configured
+        .chat_for_request("no-such-backend", None, None)
+        .is_none());
+}
+
 /// Resolves every credential but the one `missing` names.
 struct AllBut {
     missing: &'static str,

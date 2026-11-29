@@ -3,6 +3,7 @@ pub mod battersea_config::providers
 pub struct battersea_config::providers::ConfiguredProviders
 impl battersea_config::ConfiguredProviders
 pub fn battersea_config::ConfiguredProviders::chat(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>>
+pub fn battersea_config::ConfiguredProviders::chat_for_request(&self, &str, core::option::Option<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapterLogger>>, core::option::Option<battersea_model::adapter::EngineBackendOptions>) -> core::option::Option<core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>, battersea_model::protocol::ProviderConfigurationError>>
 pub fn battersea_config::ConfiguredProviders::chat_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::ConfiguredProviders::media(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::media::MediaGenerationAdapter>>
 pub fn battersea_config::ConfiguredProviders::media_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
@@ -279,6 +280,7 @@ pub fn battersea_config::providers::upgrade_legacy_providers(&alloc::collections
 pub struct battersea_config::ConfiguredProviders
 impl battersea_config::ConfiguredProviders
 pub fn battersea_config::ConfiguredProviders::chat(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>>
+pub fn battersea_config::ConfiguredProviders::chat_for_request(&self, &str, core::option::Option<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapterLogger>>, core::option::Option<battersea_model::adapter::EngineBackendOptions>) -> core::option::Option<core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>, battersea_model::protocol::ProviderConfigurationError>>
 pub fn battersea_config::ConfiguredProviders::chat_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::ConfiguredProviders::media(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::media::MediaGenerationAdapter>>
 pub fn battersea_config::ConfiguredProviders::media_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>

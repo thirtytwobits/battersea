@@ -428,9 +428,59 @@ fn restrict_parameters(
     Ok(())
 }
 
+/// A bound chat backend: what an adapter of it is made from.
+struct BoundChat {
+    /// The backend, with its service's endpoint, credential and binding.
+    backend: EngineBackendConfig,
+    registered: ChatProvider,
+    adapter: Arc<ProtocolAdapter>,
+    counting: TokenCounting,
+    clock: Arc<dyn battersea_model::Clock>,
+}
+impl BoundChat {
+    /// A new adapter of the backend, logging to `logger`, with `replacement` in place of the
+    /// backend's options where given.
+    fn adapter(
+        &self,
+        logger: Option<Arc<dyn EngineAdapterLogger>>,
+        replacement: Option<EngineBackendOptions>,
+    ) -> Result<Arc<dyn EngineAdapter>, ProviderConfigurationError> {
+        let mut backend = self.backend.clone();
+        let refused = |refusal: ProviderConfigurationError| {
+            ProviderConfigurationError {
+                path: format!("backends.{}.{}", self.backend.id, refusal.path),
+                ..refusal
+            }
+            .at_binding(&self.backend.provider, &self.adapter.id)
+        };
+        if let Some(replacement) = replacement {
+            options(&self.adapter, &replacement).map_err(refused)?;
+            backend.options = replacement;
+        }
+        let mut registry = ProviderRegistry::default();
+        registry
+            .register_chat(&backend.provider, self.registered.clone())
+            .expect("unique provider");
+        let logger = logger.map(|logger| bound::logger(&backend, logger));
+        let inner = registry
+            .create_chat(backend.clone(), logger, self.clock.clone())
+            .map_err(|cause| {
+                error(
+                    ProviderCode::InvalidOptions,
+                    &format!("backends.{}", self.backend.id),
+                    &self.backend.provider,
+                    &self.adapter.id,
+                )
+                .caused_by(&cause)
+            })?;
+        Ok(bound::chat(backend, inner, self.counting))
+    }
+}
+
 /// Prepared adapters and the safe configuration snapshot accepted with a run.
 pub struct ConfiguredProviders {
     chat: BTreeMap<String, Arc<dyn EngineAdapter>>,
+    bound_chat: BTreeMap<String, BoundChat>,
     media: BTreeMap<String, Arc<dyn MediaGenerationAdapter>>,
     chat_refusals: BTreeMap<String, ProviderConfigurationError>,
     media_refusals: BTreeMap<String, ProviderConfigurationError>,
@@ -440,6 +490,18 @@ pub struct ConfiguredProviders {
 impl ConfiguredProviders {
     pub fn chat(&self, backend: &str) -> Option<&Arc<dyn EngineAdapter>> {
         self.chat.get(backend)
+    }
+    /// A new adapter of the chat backend `backend`, for a host that makes one for each
+    /// request: its logs go to `logger`, and `options`, where given, stand in place of the
+    /// backend's once they pass the adapter's options schema. `None` where [`Self::chat`] has
+    /// no adapter.
+    pub fn chat_for_request(
+        &self,
+        backend: &str,
+        logger: Option<Arc<dyn EngineAdapterLogger>>,
+        options: Option<EngineBackendOptions>,
+    ) -> Option<Result<Arc<dyn EngineAdapter>, ProviderConfigurationError>> {
+        Some(self.bound_chat.get(backend)?.adapter(logger, options))
     }
     pub fn media(&self, backend: &str) -> Option<&Arc<dyn MediaGenerationAdapter>> {
         self.media.get(backend)
@@ -568,6 +630,7 @@ impl ValidatedProviderConfiguration {
         // The services whose credential did not resolve, each resolved once.
         let mut refused = BTreeMap::<(String, String), ProviderConfigurationError>::new();
         let mut chat = BTreeMap::new();
+        let mut bound_chat = BTreeMap::new();
         let mut media = BTreeMap::new();
         let mut chat_refusals = BTreeMap::new();
         let mut media_refusals = BTreeMap::new();
@@ -603,30 +666,15 @@ impl ValidatedProviderConfiguration {
             }
             restrict_parameters(&mut registered.parameters, file_binding.parameters.as_ref())
                 .expect("validated parameters");
-            let mut registry = ProviderRegistry::default();
-            registry
-                .register_chat(&file.provider, registered)
-                .expect("unique provider");
-            let logger = logger.clone().map(|logger| bound::logger(&backend, logger));
-            let inner = registry
-                .create_chat(backend.clone(), logger, clock.clone())
-                .map_err(|cause| {
-                    error(
-                        ProviderCode::InvalidOptions,
-                        &format!("backends.{id}"),
-                        &file.provider,
-                        &adapter.id,
-                    )
-                    .caused_by(&cause)
-                })?;
-            chat.insert(
-                id.clone(),
-                bound::chat(
-                    backend,
-                    inner,
-                    file_binding.counting.unwrap_or(adapter.counting),
-                ),
-            );
+            let bound = BoundChat {
+                backend,
+                registered,
+                adapter: adapter.clone(),
+                counting: file_binding.counting.unwrap_or(adapter.counting),
+                clock: clock.clone(),
+            };
+            chat.insert(id.clone(), bound.adapter(logger.clone(), None)?);
+            bound_chat.insert(id.clone(), bound);
         }
         for (id, file) in &self.configuration.media_backends {
             if !file.enabled {
@@ -682,6 +730,7 @@ impl ValidatedProviderConfiguration {
         let revision = configuration_digest(&snapshot);
         Ok(ConfiguredProviders {
             chat,
+            bound_chat,
             media,
             chat_refusals,
             media_refusals,
