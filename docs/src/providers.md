@@ -76,7 +76,9 @@ registered adapter schema before construction.
 ## Lifetime and recovery
 
 Validation retains the exact adapter registrations. Binding resolves credentials once per used
-service operation and returns an immutable `ConfiguredProviders`. Hosts supply a
+service operation and returns an immutable `ConfiguredProviders`. A backend whose service's
+credential does not resolve has no adapter: `chat_refusal` or `media_refusal` gives the refusal,
+and every other backend is bound. Hosts supply a
 `CredentialResolver`, or `EnvironmentCredentials` with a non-secret scope revision. Change the
 scope revision when a reference moves to another remote account. Rebind after changing secrets;
 retain the previous registry for its active requests and jobs.

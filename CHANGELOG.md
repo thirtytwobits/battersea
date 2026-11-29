@@ -17,6 +17,10 @@
 - The editor reads a stored selection from `selectedTarget`.
 - `EngineChatParameters::neutral` replaces `default_for_provider`, and `merge_chat_parameters`
   takes no provider.
+- `ValidatedProviderConfiguration::bind` binds every backend whose service's credential resolves.
+  A backend whose service's credential does not resolve has no adapter, and
+  `ConfiguredProviders::chat_refusal` or `media_refusal` gives the refusal that `bind` returned
+  as its error.
 
 ## 0.30.0
 
