@@ -2976,11 +2976,11 @@ fn the_scheduler_refuses_a_flow_outside_its_execution_contract_with_its_issue_co
 
     let mut queued = flow.clone();
     queued.edges[0].queue = Some(FlowQueueLimits::default());
-    let mut upgraded = flow;
-    upgraded.version += 1;
+    let mut another_version = flow;
+    another_version.version += 1;
     for (refused, code) in [
         (queued, issue_codes::INVALID_EXECUTION_CONTRACT),
-        (upgraded, issue_codes::UNSUPPORTED_DOCUMENT_VERSION),
+        (another_version, issue_codes::UNSUPPORTED_DOCUMENT_VERSION),
     ] {
         let issues = SchedulerState::new("refused".into(), &refused, definitions("final_value"))
             .unwrap_err();

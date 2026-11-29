@@ -1,6 +1,5 @@
 mod ops;
 mod runtime;
-mod upgrade;
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
@@ -82,7 +81,6 @@ fn local_tokens() -> BTreeMap<String, Grant> {
                 "operator",
                 &[
                     "battersea:flows:read",
-                    "battersea:flows:admin",
                     "battersea:runs:read",
                     "battersea:runs:write",
                     "battersea:runs:admin",
@@ -510,10 +508,6 @@ fn router(app: App) -> Router {
         .route("/api/flows", get(list).put(save))
         .route("/api/flows/clone", post(clone_flow))
         .route("/api/flows/{key}", get(read_flow).delete(delete_flow))
-        .route(
-            "/api/flows/{key}/upgrade",
-            get(upgrade::inspect).post(upgrade::apply),
-        )
         .route("/api/validate", post(validate))
         .route("/api/activations", post(activate))
         .route("/api/activations/{id}", get(inspect).delete(cancel))
@@ -722,6 +716,21 @@ mod tests {
             .as_str()
             .is_some_and(|s| !s.is_empty()));
         assert!(read(&app, "future").is_err());
+        assert!(activate(
+            State(app.clone()),
+            Json(Activation {
+                flow_key: "future".into(),
+                node_id: "text".into(),
+                parameters: HashMap::new(),
+            }),
+        )
+        .await
+        .is_err());
+        assert_eq!(std::fs::read_dir(root.join("runs")).unwrap().count(), 0);
+        // A save cannot replace a stored document the server cannot read.
+        let mut supported = read(&app, "example").unwrap();
+        supported.flow_key = "future".into();
+        assert!(save(State(app.clone()), Json(supported)).await.is_err());
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(
             std::fs::metadata(path).unwrap().modified().unwrap(),

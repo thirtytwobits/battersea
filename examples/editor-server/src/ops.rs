@@ -3,14 +3,14 @@
 // async-trait adds must_use to boxed futures, which already carry it.
 #![allow(clippy::double_must_use)]
 use crate::{
-    history, key, list, read, runtime::codes, snapshot, start, upgrade, Activation, App, Error,
-    History, Position,
+    history, key, list, read, runtime::codes, snapshot, start, Activation, App, Error, History,
+    Position,
 };
 use async_trait::async_trait;
 use axum::extract::State;
 use battersea_flow::{FlowDocument, FlowValidationResult};
 use battersea_ops::{
-    codes as ops, Activation as Request, FlowHost, FlowSummary, FlowUpgrade, RunHost, RunStatus,
+    codes as ops, Activation as Request, FlowHost, FlowSummary, RunHost, RunStatus,
 };
 use clapham::{OAuthContext, RecordSink, Refusal};
 use serde_json::{json, Value};
@@ -23,9 +23,6 @@ pub struct Host(pub App);
 fn refused(error: Error, missing: &str) -> Refusal {
     let code = match error.reason.unwrap_or(error.code.as_str()) {
         codes::INVALID_KEY | codes::UNKNOWN_ACTIVATION => missing,
-        codes::INVALID_DOCUMENT | codes::UPGRADE_REFUSED | codes::FLOW_KEY_MISMATCH => {
-            ops::INVALID_FLOW
-        }
         "internal" => ops::HOST_FAILURE,
         code => code,
     };
@@ -116,30 +113,6 @@ impl FlowHost for Host {
     async fn validate(&self, flow_key: &str) -> Result<FlowValidationResult, Refusal> {
         let document = self.get(flow_key).await?;
         Ok(self.0.runtime.catalog.validate(&document))
-    }
-    async fn plan_upgrade(&self, flow_key: &str) -> Result<FlowUpgrade, Refusal> {
-        self.exists(flow_key)?;
-        let plan = upgrade::plan(&self.0, flow_key).map_err(flow)?;
-        Ok(FlowUpgrade {
-            flow_key: flow_key.into(),
-            source_revision: plan.revision,
-            document: plan.document,
-            applied: false,
-        })
-    }
-    async fn apply_upgrade(
-        &self,
-        flow_key: &str,
-        expected_revision: &str,
-    ) -> Result<FlowUpgrade, Refusal> {
-        self.exists(flow_key)?;
-        let receipt = upgrade::apply_at(&self.0, flow_key, expected_revision).map_err(flow)?;
-        Ok(FlowUpgrade {
-            flow_key: flow_key.into(),
-            source_revision: receipt.source_revision,
-            document: receipt.flow,
-            applied: true,
-        })
     }
 }
 

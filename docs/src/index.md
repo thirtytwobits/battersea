@@ -12,7 +12,7 @@ describe the public APIs for this documentation version. Download the matching
 [flow schema](../schemas/flow.schema.json), [runtime schema](../schemas/runtime.schema.json),
 and [pianola roll schema](../schemas/pianola-roll.schema.json).
 
-The [contracts](contracts.md) define behaviour. Reading a document never upgrades its stored
-format. Your application explicitly invokes registered upgrades and decides when to persist them.
+The [contracts](contracts.md) define behaviour. A stored document of another version is
+reported as incompatible and left as stored.
 
 Use the [version index](../../versions/index.html) to choose another release.

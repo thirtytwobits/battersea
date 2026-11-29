@@ -74,12 +74,10 @@ Hosts register domain assertions and supply their setup, actions and observation
 its CLI uses the same activation endpoints.
 
 Document inspection reports unsupported versions before interpreting graph fields. Loading
-and canonical saving preserve opaque editor namespaces. Format upgrades are explicitly
-registered transformations; the host owns their invocation and persistence.
-Version 2 declares source order, port modes and finite execution limits. The runtime queues
-ordered fan-out, applies backpressure and owns cancellable provider pumps. The editor authors
-execution policies. The example host demonstrates revision fencing and original-document
-retention through an explicit upgrade command. See the [execution contract](contracts/execution.md).
+and canonical saving preserve opaque editor namespaces. A flow document declares source order
+and finite execution limits; its catalogue declares port modes. The runtime queues ordered
+fan-out, applies backpressure and owns cancellable provider pumps. The editor authors
+execution policies. See the [execution contract](contracts/execution.md).
 
 Battersea is licensed under the [MIT License](LICENSE).
 

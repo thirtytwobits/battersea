@@ -2136,15 +2136,16 @@ test("normalizeFlowWorkspaceState reads a selection from selectedTarget alone", 
   );
 });
 
-test("legacy flows cannot enter the editor or be saved without an explicit upgrade", () => {
+test("a flow document of another version cannot enter the editor or be saved", () => {
   const document = buildFlowDocumentFromWorkspace(buildDefaultFlowWorkspace());
-  const legacy = { ...document, version: 1 };
-  delete (legacy as Partial<WireFlowDocument>).execution;
-  const before = structuredClone(legacy);
-  assert.throws(() => buildFlowWorkspaceFromDocument({ definitions: [], document: legacy }), /explicit upgrade/);
-  assert.throws(() => buildFlowDocumentFromWorkspace({ ...buildDefaultFlowWorkspace(), baselineFlow: legacy }), /explicit upgrade/);
-  assert.throws(() => normalizeFlowWorkspaceState({ ...buildDefaultFlowWorkspace(), baselineFlow: legacy }), /explicit upgrade/);
-  assert.deepEqual(legacy, before);
+  for (const version of [document.version - 1, document.version + 1]) {
+    const other = { ...document, version };
+    const before = structuredClone(other);
+    assert.throws(() => buildFlowWorkspaceFromDocument({ definitions: [], document: other }), /Unsupported flow document version/);
+    assert.throws(() => buildFlowDocumentFromWorkspace({ ...buildDefaultFlowWorkspace(), baselineFlow: other }), /Unsupported flow document version/);
+    assert.throws(() => normalizeFlowWorkspaceState({ ...buildDefaultFlowWorkspace(), baselineFlow: other }), /Unsupported flow document version/);
+    assert.deepEqual(other, before);
+  }
   const missingPolicy = { ...document };
   delete (missingPolicy as Partial<WireFlowDocument>).execution;
   assert.throws(() => buildFlowWorkspaceFromDocument({ definitions: [], document: missingPolicy }), /execution policy/);

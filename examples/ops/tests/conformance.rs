@@ -2,7 +2,7 @@
 //! Battersea's operations through every Clapham front end: in-process, the CLI against its
 //! daemon over Streamable HTTP and stdio, raw MCP over stdio and Streamable HTTP, and the MCP
 //! client bound to each. Every front end sees the in-process result, records in order.
-use clapham::{Cancellation, OAuthContext, RecordSink, ScopeGate};
+use clapham::{OAuthContext, ScopeGate};
 use clapham_conformance::{
     run, Case, Fixture, FrontEnd, InProcess, Process, ProcessFrontEnd, ProcessKind,
 };
@@ -14,27 +14,6 @@ fn case(operation: &str, input: Value) -> Case {
     let mut case = Case::new(operation, input);
     case.auth = operator();
     case
-}
-
-/// The source revision a preview of the example flow's upgrade reports.
-async fn upgrade_revision() -> String {
-    let set = ops_example::composed().unwrap();
-    let outcome = set
-        .call(
-            &set.all(),
-            operator(),
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example"}),
-            RecordSink::default(),
-            Cancellation::new(),
-            true,
-        )
-        .await
-        .unwrap();
-    outcome.result.unwrap()["source_revision"]
-        .as_str()
-        .unwrap()
-        .into()
 }
 
 async fn cases() -> Vec<Case> {
@@ -54,15 +33,7 @@ async fn cases() -> Vec<Case> {
         case("battersea.flow.get", json!({"flow_key": "missing"})),
         case("battersea.flow.get", json!({"flow_key": "future"})),
         case("battersea.flow.validate", json!({"flow_key": "example"})),
-        case(
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example", "expected_revision": upgrade_revision().await}),
-        ),
-        case(
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example", "expected_revision": "stale"}),
-        ),
-        case("battersea.flow.upgrade", json!({"flow_key": "example"})),
+        case("battersea.flow.validate", json!({"flow_key": "future"})),
         case(
             "battersea.run.activate",
             json!({"flow_key": "example", "node_id": "text", "parameters": {"text": "Record it."}}),

@@ -111,38 +111,6 @@ pub fn battersea_flow::document::DocumentInspection::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::document::DocumentInspection where T: core::clone::Clone
 pub fn battersea_flow::document::DocumentInspection::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::document::DocumentInspection where T: ?core::marker::Sized
-pub struct battersea_flow::document::Upgrades
-impl battersea_flow::document::Upgrades
-pub fn battersea_flow::document::Upgrades::register(&mut self, u64, u64, impl core::ops::function::Fn(serde_json::value::Value) -> anyhow::Result<serde_json::value::Value> + core::marker::Send + core::marker::Sync + 'static) -> anyhow::Result<()>
-pub fn battersea_flow::document::Upgrades::to_supported_version(&self, &str) -> anyhow::Result<alloc::string::String>
-impl core::default::Default for battersea_flow::document::Upgrades
-pub fn battersea_flow::document::Upgrades::default() -> Self
-impl core::marker::Freeze for battersea_flow::document::Upgrades
-impl core::marker::Send for battersea_flow::document::Upgrades
-impl core::marker::Sync for battersea_flow::document::Upgrades
-impl core::marker::Unpin for battersea_flow::document::Upgrades
-impl core::marker::UnsafeUnpin for battersea_flow::document::Upgrades
-impl !core::panic::unwind_safe::RefUnwindSafe for battersea_flow::document::Upgrades
-impl !core::panic::unwind_safe::UnwindSafe for battersea_flow::document::Upgrades
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_flow::document::Upgrades where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_flow::document::Upgrades where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_flow::document::Upgrades where U: core::convert::From<T>
-pub fn battersea_flow::document::Upgrades::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_flow::document::Upgrades where U: core::convert::Into<T>
-pub type battersea_flow::document::Upgrades::Error = never
-pub fn battersea_flow::document::Upgrades::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_flow::document::Upgrades where U: core::convert::TryFrom<T>
-pub type battersea_flow::document::Upgrades::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_flow::document::Upgrades::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_flow::document::Upgrades where T: 'static + ?core::marker::Sized
-pub fn battersea_flow::document::Upgrades::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_flow::document::Upgrades where T: ?core::marker::Sized
-pub fn battersea_flow::document::Upgrades::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_flow::document::Upgrades where T: ?core::marker::Sized
-pub fn battersea_flow::document::Upgrades::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_flow::document::Upgrades
-pub fn battersea_flow::document::Upgrades::from(T) -> T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::document::Upgrades where T: ?core::marker::Sized
 pub const battersea_flow::document::FLOW_DOCUMENT_VERSION: u32
 pub fn battersea_flow::document::canonicalize_document(&battersea_flow::FlowDocument) -> battersea_flow::FlowDocument
 pub fn battersea_flow::document::inspect_document(&str) -> anyhow::Result<battersea_flow::document::DocumentInspection>
@@ -571,8 +539,6 @@ pub fn battersea_flow::execution::FlowQueueLimits::__clone_box(&self, dyn_clone:
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowQueueLimits where T: for<'de> serde_core::de::Deserialize<'de>
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowQueueLimits where T: ?core::marker::Sized
 pub fn battersea_flow::execution::ordered_sources(&battersea_flow::FlowDocument, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String>
-pub fn battersea_flow::execution::upgrade_v1_document(&str, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>, battersea_flow::execution::FlowExecutionLimits) -> core::result::Result<battersea_flow::FlowDocument, alloc::string::String>
-pub fn battersea_flow::execution::upgrade_v2_document(&str, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>) -> core::result::Result<battersea_flow::FlowDocument, alloc::string::String>
 pub fn battersea_flow::execution::validate_execution_contract(&battersea_flow::FlowDocument, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>) -> core::result::Result<(), battersea_flow::FlowValidationIssue>
 pub mod battersea_flow::failure
 pub enum battersea_flow::failure::FlowFailurePolicy

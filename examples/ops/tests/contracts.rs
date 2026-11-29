@@ -16,7 +16,6 @@ impl Daemon {
         auth: OAuthContext,
         name: &str,
         input: Value,
-        preview: bool,
     ) -> (Vec<Value>, Result<Value, Refusal>) {
         let records = Arc::new(Mutex::new(Vec::new()));
         let sink = {
@@ -35,7 +34,7 @@ impl Daemon {
                 input,
                 sink,
                 Cancellation::new(),
-                preview,
+                false,
             )
             .await
             .map(|outcome| outcome.result.unwrap());
@@ -43,7 +42,7 @@ impl Daemon {
         (records, result)
     }
     async fn call(&self, name: &str, input: Value) -> Result<Value, Refusal> {
-        self.call_with(operator(), name, input, false).await.1
+        self.call_with(operator(), name, input).await.1
     }
 }
 
@@ -55,7 +54,6 @@ async fn an_activation_streams_its_events_and_its_tool_call_waits_for_a_decision
             operator(),
             "battersea.run.activate",
             json!({"flow_key": "example", "node_id": "text", "parameters": {"text": "Record it."}}),
-            false,
         )
         .await;
     let status = status.unwrap();
@@ -115,7 +113,6 @@ async fn the_runs_own_agent_grant_cannot_decide_its_calls() {
             own,
             "battersea.approval.decide",
             seeded_decision("allow").await,
-            false,
         )
         .await;
     let refused = refused.unwrap_err();
@@ -127,7 +124,6 @@ async fn the_runs_own_agent_grant_cannot_decide_its_calls() {
             agent(),
             "battersea.approval.decide",
             seeded_decision("allow").await,
-            false,
         )
         .await;
     assert_eq!(refused.unwrap_err().code, "insufficient_scope");
@@ -139,67 +135,18 @@ async fn the_runs_own_agent_grant_cannot_decide_its_calls() {
 }
 
 #[tokio::test]
-async fn an_upgrade_is_previewed_then_applied_at_the_previewed_revision() {
-    let daemon = Daemon::new();
-    let (_, preview) = daemon
-        .call_with(
-            operator(),
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example"}),
-            true,
-        )
-        .await;
-    let preview = preview.unwrap();
-    assert_eq!(preview["applied"], false);
-    let revision = preview["source_revision"].clone();
-    let missing = daemon
-        .call("battersea.flow.upgrade", json!({"flow_key": "example"}))
-        .await
-        .unwrap_err();
-    assert_eq!(missing.code, codes::UPGRADE_REVISION_REQUIRED);
-    assert_eq!(missing.category, Category::Usage);
-    let stale = daemon
-        .call(
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example", "expected_revision": "stale"}),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(stale.code, codes::STALE_UPGRADE_REVISION);
-    let (_, stale_preview) = daemon
-        .call_with(
-            operator(),
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example", "expected_revision": "stale"}),
-            true,
-        )
-        .await;
-    assert_eq!(
-        stale_preview.unwrap_err().code,
-        codes::STALE_UPGRADE_REVISION
-    );
-    let applied = daemon
-        .call(
-            "battersea.flow.upgrade",
-            json!({"flow_key": "example", "expected_revision": revision}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(applied["applied"], true);
-    assert_eq!(applied["document"], preview["document"]);
-}
-
-#[tokio::test]
 async fn reads_report_stored_flows_runs_and_connections() {
     let daemon = Daemon::new();
     let flows = daemon.call("battersea.flow.list", json!({})).await.unwrap();
     assert_eq!(flows["flows"][0]["flow_key"], "example");
     assert!(flows["flows"][1]["unavailable_reason"].is_string());
-    let future = daemon
-        .call("battersea.flow.get", json!({"flow_key": "future"}))
-        .await
-        .unwrap_err();
-    assert_eq!(future.code, codes::INVALID_FLOW);
+    for operation in ["battersea.flow.get", "battersea.flow.validate"] {
+        let future = daemon
+            .call(operation, json!({"flow_key": "future"}))
+            .await
+            .unwrap_err();
+        assert_eq!(future.code, codes::INVALID_FLOW, "{operation}");
+    }
     let missing = daemon
         .call("battersea.flow.get", json!({"flow_key": "missing"}))
         .await
@@ -210,7 +157,6 @@ async fn reads_report_stored_flows_runs_and_connections() {
             operator(),
             "battersea.run.watch",
             json!({"run_id": FINISHED_RUN}),
-            false,
         )
         .await;
     assert_eq!(finished.unwrap()["terminal"], true);
