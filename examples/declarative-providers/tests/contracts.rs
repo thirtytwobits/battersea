@@ -268,8 +268,7 @@ async fn builtins_count_and_stream_through_prefixed_service_bindings() {
         let configured = config
             .validate(&protocols())
             .unwrap()
-            .bind(&secrets, None, clock())
-            .unwrap();
+            .bind(&secrets, None, clock());
         let adapter = configured.chat("office-chat").unwrap();
         assert_eq!(adapter.describe_debug_context().provider, "office");
         assert_eq!(
@@ -332,8 +331,7 @@ async fn services_sharing_an_adapter_keep_authentication_continuation_and_revisi
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&secrets, None, clock())
-        .unwrap();
+        .bind(&secrets, None, clock());
     let output = events(configured.chat("office-chat").unwrap(), request(&config))
         .await
         .unwrap();
@@ -393,8 +391,7 @@ async fn services_sharing_an_adapter_keep_authentication_continuation_and_revisi
     let changed = config
         .validate(&protocols())
         .unwrap()
-        .bind(&secrets, None, clock())
-        .unwrap();
+        .bind(&secrets, None, clock());
     assert_ne!(configured.revision(), changed.revision());
     assert!(events(changed.chat("office-chat").unwrap(), continuation)
         .await
@@ -421,8 +418,7 @@ async fn completions_streams_validated_structured_output_and_refuses_counting_wi
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     let adapter = configured.chat("office-chat").unwrap();
     assert!(adapter
         .count_text_stream_input_tokens(request(&config))
@@ -445,8 +441,7 @@ async fn completions_reject_unsupported_image_formats_before_dispatch() {
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     let adapter = configured.chat("office-chat").unwrap();
     for mime in ["image/svg+xml", "image/heic", "image/bmp"] {
         for url in [
@@ -523,8 +518,7 @@ async fn a_tool_failure_is_masked_in_its_completion_event_and_in_the_stream_erro
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     let mut req = request(&config);
     req.local_tools = vec![EngineLocalToolDefinition {
         name: "echo".into(),
@@ -579,11 +573,11 @@ async fn a_completion_stream_with_an_unusable_ending_carries_its_begun_tool_call
         )])
         .await;
         let config = configuration("openai-chat-completions", &url);
-        let configured = config
-            .validate(&protocols())
-            .unwrap()
-            .bind(&Secrets::new(), None, clock())
-            .unwrap();
+        let configured =
+            config
+                .validate(&protocols())
+                .unwrap()
+                .bind(&Secrets::new(), None, clock());
         let mut req = request(&config);
         req.local_tools = vec![EngineLocalToolDefinition {
             name: "echo".into(),
@@ -623,8 +617,7 @@ async fn a_filtered_completion_stream_carries_its_terminal_chunk() {
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     let failure = events(configured.chat("office-chat").unwrap(), request(&config))
         .await
         .unwrap_err();
@@ -682,11 +675,11 @@ async fn a_durable_turn_failure_after_the_response_carries_the_issued_identifier
                 let backend = config.backends.get_mut("office-chat").unwrap();
                 backend.properties.as_mut().unwrap().stream = Some(false);
             }
-            let configured = config
-                .validate(&protocols())
-                .unwrap()
-                .bind(&Secrets::new(), None, clock())
-                .unwrap();
+            let configured =
+                config
+                    .validate(&protocols())
+                    .unwrap()
+                    .bind(&Secrets::new(), None, clock());
             let mut shared = request(&config).shared;
             shared.chat.response_format = Some(ResponseFormat::JsonSchema {
                 name: "result".into(),
@@ -748,8 +741,7 @@ async fn a_failed_durable_stream_carries_the_text_it_delivered() {
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     let failure = configured
         .chat("office-chat")
         .unwrap()
@@ -838,11 +830,11 @@ async fn a_truncated_or_refused_durable_turn_fails_with_its_kind_and_the_respons
                 let backend = config.backends.get_mut("office-chat").unwrap();
                 backend.properties.as_mut().unwrap().stream = Some(false);
             }
-            let configured = config
-                .validate(&protocols())
-                .unwrap()
-                .bind(&Secrets::new(), None, clock())
-                .unwrap();
+            let configured =
+                config
+                    .validate(&protocols())
+                    .unwrap()
+                    .bind(&Secrets::new(), None, clock());
             let failure = configured
                 .chat("office-chat")
                 .unwrap()
@@ -911,11 +903,11 @@ async fn a_failed_completion_stream_carries_its_event_and_begun_tool_calls() {
         wire.extend(last);
         let (url, _, task) = server(vec![sse(wire, false)]).await;
         let config = configuration("openai-chat-completions", &url);
-        let configured = config
-            .validate(&protocols())
-            .unwrap()
-            .bind(&Secrets::new(), None, clock())
-            .unwrap();
+        let configured =
+            config
+                .validate(&protocols())
+                .unwrap()
+                .bind(&Secrets::new(), None, clock());
         let mut req = request(&config);
         req.local_tools = vec![EngineLocalToolDefinition {
             name: "echo".into(),
@@ -968,11 +960,11 @@ async fn a_background_step_failure_after_the_response_carries_the_issued_identif
     options.background_poll_interval_ms = Some(200);
     options.background_max_wait_ms = Some(3000);
     let polling = battersea_model::ManualClock::new(0);
-    let configured = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(&Secrets::new(), None, Arc::new(polling.clone()))
-        .unwrap();
+    let configured = config.validate(&protocols()).unwrap().bind(
+        &Secrets::new(),
+        None,
+        Arc::new(polling.clone()),
+    );
     let adapter = configured.chat("office-chat").unwrap();
     let mut shared = request(&config).shared;
     shared.chat.response_format = Some(ResponseFormat::JsonSchema {
@@ -1055,11 +1047,11 @@ async fn completions_retries_immutable_turns_and_executes_tools_once() {
     options.retry_initial_delay_ms = Some(1);
     options.retry_max_delay_ms = Some(20);
     let backoff = battersea_model::ManualClock::new(0);
-    let configured = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(&Secrets::new(), None, Arc::new(backoff.clone()))
-        .unwrap();
+    let configured = config.validate(&protocols()).unwrap().bind(
+        &Secrets::new(),
+        None,
+        Arc::new(backoff.clone()),
+    );
     let count = Arc::new(AtomicUsize::new(0));
     let mut req = request(&config);
     req.local_tools = vec![EngineLocalToolDefinition {
@@ -1277,7 +1269,7 @@ fn media_output_byte_limit_is_validated_before_credentials_and_factories() {
                 .insert("maxOutputBytes".into(), json!(bytes));
             let result = config
                 .validate(&registry)
-                .and_then(|valid| valid.bind(&secrets, None, clock()));
+                .map(|valid| valid.bind(&secrets, None, clock()));
             let error = result.err().unwrap();
             assert_eq!(error.code, ProviderCode::InvalidOptions);
             assert!(error.path.starts_with("mediaBackends.office-image"));
@@ -1296,8 +1288,7 @@ fn media_output_byte_limit_is_validated_before_credentials_and_factories() {
         config
             .validate(&registry)
             .unwrap()
-            .bind(&secrets, None, clock())
-            .unwrap();
+            .bind(&secrets, None, clock());
         assert_eq!(secrets.calls.load(Ordering::SeqCst), 2);
         assert_eq!(constructions.load(Ordering::SeqCst), 2);
     }
@@ -1310,6 +1301,88 @@ fn image_request() -> MediaRenderRequest {
         negative_prompt: None,
         references: vec![],
         options: MediaGenerationHints::default(),
+    }
+}
+
+#[test]
+fn a_backend_whose_adapter_cannot_be_made_is_refused_and_the_others_are_bound() {
+    let mut config = configuration("mock", "");
+    let binding = config.providers["office"].chat.clone().unwrap();
+    config.providers.get_mut("office").unwrap().media = Some(binding);
+    // The mock image adapter draws with a font or answers with a URL, and this backend
+    // gives it neither.
+    config.media_backends.insert(
+        "office-image".into(),
+        serde_json::from_value(json!({
+            "provider": "office", "model": "fixture", "capability": "image-generation",
+            "options": {},
+            "capabilities": {
+                "supportedMediaParameters": [], "aspectRatioOptions": [], "sizeOptions": [],
+                "supportsPartialImageStreaming": false, "estimatedGenerationSeconds": 1,
+            },
+        }))
+        .unwrap(),
+    );
+
+    let configured = config
+        .validate(&protocols())
+        .unwrap()
+        .bind(&Secrets::new(), None, clock());
+
+    assert!(configured.media("office-image").is_none());
+    let refusal = configured.media_refusal("office-image").unwrap();
+    assert_eq!(refusal.code, ProviderCode::InvalidOptions);
+    assert_eq!(refusal.path, "mediaBackends.office-image");
+    assert_eq!(refusal.provider.as_deref(), Some("office"));
+    assert!(refusal.cause.is_some());
+    assert!(configured.chat("office-chat").is_some());
+    assert!(configured.chat_refusal("office-chat").is_none());
+}
+
+#[test]
+fn a_media_request_is_prepared_from_the_declaration_before_any_credential_resolves() {
+    for protocol in [
+        "openai-images",
+        "google-interactions",
+        "runway-tasks",
+        "replicate-predictions",
+    ] {
+        let config = media_configuration(protocol, "https://media.example/v1/");
+        let validated = config.validate(&protocols()).unwrap();
+
+        let prepared = validated
+            .prepare_media("office-image", image_request())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            prepared.provider_prompt_text(),
+            image_request().prompt_text,
+            "{protocol}"
+        );
+        // The bound adapter prepares the same submission.
+        let configured = validated.bind(&Secrets::new(), None, clock());
+        let bound = configured
+            .media("office-image")
+            .unwrap()
+            .prepare(image_request())
+            .unwrap();
+        assert_eq!(prepared.body(), bound.body(), "{protocol}");
+        assert_eq!(prepared.path(), bound.path(), "{protocol}");
+
+        let video = MediaRenderRequest {
+            kind: MediaKind::Video,
+            ..image_request()
+        };
+        assert!(
+            validated
+                .prepare_media("office-image", video)
+                .unwrap()
+                .is_err(),
+            "{protocol}: an image backend refuses a video request"
+        );
+        assert!(validated
+            .prepare_media("no-such-backend", image_request())
+            .is_none());
     }
 }
 
@@ -1349,8 +1422,7 @@ async fn media_uses_its_own_binding_for_submission_polling_retrieval_and_cancell
         let configured = config
             .validate(&protocols())
             .unwrap()
-            .bind(&credentials, None, clock())
-            .unwrap();
+            .bind(&credentials, None, clock());
         let adapter = configured.media("office-image").unwrap();
         assert_eq!(adapter.backend().provider, "office");
         let result = adapter
@@ -1374,18 +1446,14 @@ async fn media_uses_its_own_binding_for_submission_polling_retrieval_and_cancell
             };
             assert_eq!(job.provider(), "office");
             assert_eq!(job.id(), "job-2");
-            let rotated = config
-                .validate(&protocols())
-                .unwrap()
-                .bind(
-                    &FixedCredential {
-                        value: "rotated",
-                        scope: "account-2",
-                    },
-                    None,
-                    clock(),
-                )
-                .unwrap();
+            let rotated = config.validate(&protocols()).unwrap().bind(
+                &FixedCredential {
+                    value: "rotated",
+                    scope: "account-2",
+                },
+                None,
+                clock(),
+            );
             assert_ne!(rotated.revision(), configured.revision());
             let stale = adapter.prepare(image_request()).unwrap();
             assert!(rotated
@@ -1417,16 +1485,14 @@ fn authored_configuration_and_safe_export_match_the_schema() {
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     assert!(validator.is_valid(&configured.snapshot()["configuration"]));
     let reloaded: ProviderConfiguration =
         serde_json::from_value(configured.snapshot()["configuration"].clone()).unwrap();
     let rebound = reloaded
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     assert_eq!(rebound.revision(), configured.revision());
 }
 
@@ -1471,7 +1537,7 @@ async fn application_adapter_registration_is_pinned_and_validated_before_constru
     assert_eq!(constructions.load(Ordering::SeqCst), 0);
     drop(protocols);
     let secrets = Secrets::new();
-    let configured = valid.bind(&secrets, None, clock()).unwrap();
+    let configured = valid.bind(&secrets, None, clock());
     assert_eq!(constructions.load(Ordering::SeqCst), 1);
     assert_eq!(secrets.calls.load(Ordering::SeqCst), 0);
     let mut req = request(&config);
@@ -1524,8 +1590,7 @@ fn application_adapter_required_headers_match_case_insensitively() {
         config
             .validate(&registry)
             .unwrap()
-            .bind(&secrets, None, clock())
-            .unwrap();
+            .bind(&secrets, None, clock());
     }
     assert_eq!(secrets.calls.load(Ordering::SeqCst), 3);
     assert_eq!(constructions.load(Ordering::SeqCst), 3);
@@ -1540,7 +1605,7 @@ fn application_adapter_required_headers_match_case_insensitively() {
         .clear();
     let result = config
         .validate(&registry)
-        .and_then(|valid| valid.bind(&secrets, None, clock()));
+        .map(|valid| valid.bind(&secrets, None, clock()));
     assert_eq!(
         result.err().unwrap().code,
         ProviderCode::InvalidAuthentication
@@ -1624,18 +1689,14 @@ async fn encoded_credentials_are_masked_in_returned_errors_and_request_and_error
         let (url, wire, task) = server(replies).await;
         let config = configuration("openai-chat-completions", &url);
         let logs = Arc::new(Logs::default());
-        let configured = config
-            .validate(&protocols())
-            .unwrap()
-            .bind(
-                &FixedCredential {
-                    value: credential,
-                    scope: "account-1",
-                },
-                Some(logs.clone()),
-                clock(),
-            )
-            .unwrap();
+        let configured = config.validate(&protocols()).unwrap().bind(
+            &FixedCredential {
+                value: credential,
+                scope: "account-1",
+            },
+            Some(logs.clone()),
+            clock(),
+        );
         for alias in &aliases {
             logs.0.lock().unwrap().clear();
             let mut req = request(&config);
@@ -1696,18 +1757,14 @@ async fn runway_error_bodies_mask_uri_and_json_escaped_credentials() {
         .collect();
     let (url, wire, task) = server(replies).await;
     let config = media_configuration("runway-tasks", &url);
-    let configured = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(
-            &FixedCredential {
-                value: credential,
-                scope: "account-1",
-            },
-            None,
-            clock(),
-        )
-        .unwrap();
+    let configured = config.validate(&protocols()).unwrap().bind(
+        &FixedCredential {
+            value: credential,
+            scope: "account-1",
+        },
+        None,
+        clock(),
+    );
     for _ in aliases {
         let error = configured
             .media("office-image")
@@ -1747,18 +1804,14 @@ async fn credentials_are_redacted_and_rotation_requires_a_new_binding() {
         .unwrap()
         .stream = Some(false);
     let logs = Arc::new(Logs::default());
-    let configured = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(
-            &FixedCredential {
-                value: "A+b/ c",
-                scope: "account-1",
-            },
-            Some(logs.clone()),
-            clock(),
-        )
-        .unwrap();
+    let configured = config.validate(&protocols()).unwrap().bind(
+        &FixedCredential {
+            value: "A+b/ c",
+            scope: "account-1",
+        },
+        Some(logs.clone()),
+        clock(),
+    );
     let error = events(configured.chat("office-chat").unwrap(), request(&config))
         .await
         .unwrap_err();
@@ -1778,18 +1831,14 @@ async fn credentials_are_redacted_and_rotation_requires_a_new_binding() {
         .unwrap()
         .iter()
         .all(|entry| entry["context"]["provider"] == "office"));
-    let rotated = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(
-            &FixedCredential {
-                value: "new-token",
-                scope: "account-2",
-            },
-            None,
-            clock(),
-        )
-        .unwrap();
+    let rotated = config.validate(&protocols()).unwrap().bind(
+        &FixedCredential {
+            value: "new-token",
+            scope: "account-2",
+        },
+        None,
+        clock(),
+    );
     assert_ne!(rotated.revision(), configured.revision());
     events(configured.chat("office-chat").unwrap(), request(&config))
         .await
@@ -1798,18 +1847,14 @@ async fn credentials_are_redacted_and_rotation_requires_a_new_binding() {
         wire.requests.lock().unwrap()[1].1["authorization"],
         "Bearer A+b/ c"
     );
-    let refused = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(
-            &FixedCredential {
-                value: "invalid\nheader",
-                scope: "account-1",
-            },
-            None,
-            clock(),
-        )
-        .unwrap();
+    let refused = config.validate(&protocols()).unwrap().bind(
+        &FixedCredential {
+            value: "invalid\nheader",
+            scope: "account-1",
+        },
+        None,
+        clock(),
+    );
     assert!(refused.chat("office-chat").is_none());
     assert_eq!(
         refused.chat_refusal("office-chat").unwrap().code,
@@ -1841,11 +1886,11 @@ async fn incomplete_streams_and_server_failures_do_not_replay_generation() {
         options.max_retries = Some(2);
         options.retry_initial_delay_ms = Some(1);
         options.retry_max_delay_ms = Some(10);
-        let configured = config
-            .validate(&protocols())
-            .unwrap()
-            .bind(&Secrets::new(), None, clock())
-            .unwrap();
+        let configured =
+            config
+                .validate(&protocols())
+                .unwrap()
+                .bind(&Secrets::new(), None, clock());
         let error = events(configured.chat("office-chat").unwrap(), request(&config))
             .await
             .unwrap_err();
@@ -1887,11 +1932,11 @@ async fn background_cleanup_keeps_query_authentication_and_prefix() {
     options.background_poll_interval_ms = Some(200);
     options.background_max_wait_ms = Some(3000);
     let polling = battersea_model::ManualClock::new(0);
-    let configured = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(&Secrets::new(), None, Arc::new(polling.clone()))
-        .unwrap();
+    let configured = config.validate(&protocols()).unwrap().bind(
+        &Secrets::new(),
+        None,
+        Arc::new(polling.clone()),
+    );
     let stream = configured
         .chat("office-chat")
         .unwrap()
@@ -1949,11 +1994,11 @@ async fn fragmented_completion_tools_are_validated_before_execution_and_retained
         options.retry_initial_delay_ms = Some(1);
         options.retry_max_delay_ms = Some(20);
         let backoff = battersea_model::ManualClock::new(0);
-        let configured = config
-            .validate(&protocols())
-            .unwrap()
-            .bind(&Secrets::new(), None, Arc::new(backoff.clone()))
-            .unwrap();
+        let configured = config.validate(&protocols()).unwrap().bind(
+            &Secrets::new(),
+            None,
+            Arc::new(backoff.clone()),
+        );
         let count = Arc::new(AtomicUsize::new(0));
         let mut req = request(&config);
         req.local_tools = vec![EngineLocalToolDefinition {
@@ -1992,8 +2037,7 @@ async fn configured_google_service_accepts_protocol_owned_storage_references() {
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
     let mut req = request(&config);
     req.shared.messages[0].content.push(ContentBlock::Image {
         url: "gs://application-bucket/input.png".into(),
@@ -2015,6 +2059,60 @@ async fn configured_google_service_accepts_protocol_owned_storage_references() {
     task.abort();
 }
 
+#[test]
+fn a_backend_states_an_erroring_context_overflow_without_advertising_the_parameter() {
+    let mut config = configuration("openai-responses", "https://chat.example/v1/");
+    let overflow = |config: &mut ProviderConfiguration, mode| {
+        let backend = config.backends.get_mut("office-chat").unwrap();
+        backend
+            .capabilities
+            .supported_chat_parameters
+            .retain(|parameter| parameter != "contextOverflow");
+        backend.properties.as_mut().unwrap().context_overflow = Some(mode);
+    };
+
+    overflow(&mut config, EngineContextOverflow::Error);
+    assert!(config.validate(&protocols()).is_ok());
+
+    overflow(&mut config, EngineContextOverflow::ProviderTruncate);
+    let refusal = config.validate(&protocols()).err().unwrap();
+    assert_eq!(refusal.code, ProviderCode::UnsupportedCapability);
+    assert_eq!(refusal.path, "backends.office-chat.properties");
+}
+
+#[test]
+fn a_refused_option_is_named_in_the_cause_and_its_value_is_left_out() {
+    let value = "a-value-that-stays-out-of-diagnostics";
+    let mut unknown = configuration("mock", "");
+    unknown
+        .backends
+        .get_mut("office-chat")
+        .unwrap()
+        .options
+        .as_mut()
+        .unwrap()
+        .extra
+        .insert("unknownOption".into(), json!(value));
+    let mut missing = configuration("openai-chat-completions", "https://chat.example/v1/");
+    missing
+        .backends
+        .get_mut("office-chat")
+        .unwrap()
+        .options
+        .as_mut()
+        .unwrap()
+        .timeout_ms = None;
+
+    for (config, option) in [(unknown, "unknownOption"), (missing, "timeoutMs")] {
+        let refusal = config.validate(&protocols()).err().unwrap();
+        assert_eq!(refusal.code, ProviderCode::InvalidOptions);
+        assert_eq!(refusal.path, "backends.office-chat.options");
+        let cause = refusal.cause.expect("the refusal says which option");
+        assert!(cause.contains(option), "{cause}");
+        assert!(!cause.contains(value), "{cause}");
+    }
+}
+
 #[tokio::test]
 async fn a_requests_adapter_logs_to_its_own_logger_and_the_bound_adapter_to_binds() {
     let (url, _wire, task) = server(vec![reply(completion("ok")), reply(completion("ok"))]).await;
@@ -2029,11 +2127,11 @@ async fn a_requests_adapter_logs_to_its_own_logger_and_the_bound_adapter_to_bind
         .stream = Some(false);
     let bound_logs = Arc::new(Logs::default());
     let request_logs = Arc::new(Logs::default());
-    let configured = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(&Secrets::new(), Some(bound_logs.clone()), clock())
-        .unwrap();
+    let configured = config.validate(&protocols()).unwrap().bind(
+        &Secrets::new(),
+        Some(bound_logs.clone()),
+        clock(),
+    );
 
     let for_request = configured
         .chat_for_request("office-chat", Some(request_logs.clone()), None)
@@ -2065,8 +2163,7 @@ async fn a_requests_adapter_takes_its_own_options_once_they_pass_the_adapters_sc
     let configured = config
         .validate(&protocols())
         .unwrap()
-        .bind(&Secrets::new(), None, clock())
-        .unwrap();
+        .bind(&Secrets::new(), None, clock());
 
     let scripted = EngineBackendOptions {
         mock_failure: Some(MockFailureSpec {
@@ -2151,8 +2248,7 @@ fn binding_serves_each_service_whose_credential_resolves_and_names_each_it_refus
     let bound = config
         .validate(&protocols())
         .unwrap()
-        .bind(&credentials, None, clock())
-        .unwrap();
+        .bind(&credentials, None, clock());
 
     assert!(bound.chat("office-chat").is_some());
     assert!(bound.chat_refusal("office-chat").is_none());
@@ -2182,17 +2278,13 @@ fn a_missing_credential_refuses_its_backend_and_unsupported_modes_fail_validatio
     binding.auth = Authentication::Bearer {
         credential: CredentialReference::Env("BATTERSEA_ISSUE_5_MISSING_CREDENTIAL_7F1A".into()),
     };
-    let bound = config
-        .validate(&protocols())
-        .unwrap()
-        .bind(
-            &EnvironmentCredentials {
-                scope_revision: "account-1".into(),
-            },
-            None,
-            clock(),
-        )
-        .unwrap();
+    let bound = config.validate(&protocols()).unwrap().bind(
+        &EnvironmentCredentials {
+            scope_revision: "account-1".into(),
+        },
+        None,
+        clock(),
+    );
     assert!(bound.chat("office-chat").is_none());
     let error = bound.chat_refusal("office-chat").unwrap();
     assert_eq!(error.code, ProviderCode::MissingCredential);

@@ -243,7 +243,12 @@ fn options_schema(id: &str) -> Value {
         }
         _ => (),
     }
-    let mut required = vec!["timeoutMs"];
+    // The mock adapter contacts nothing, so it has no deadline to require.
+    let mut required = if id == "mock" {
+        vec![]
+    } else {
+        vec!["timeoutMs"]
+    };
     if chat {
         required.extend(["maxRetries", "streamIdleTimeoutMs"]);
     }

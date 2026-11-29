@@ -357,7 +357,10 @@ impl EngineBackendCapabilities {
         self.validate_reasoning_effort(chat.reasoning_effort)
     }
 
-    /// Refuse supplied parameters outside an explicitly declared backend contract.
+    /// Refuse supplied parameters outside an explicitly declared backend contract. A
+    /// parameter every backend states asks nothing of the provider at its neutral value, and
+    /// needs no advertising there: no stop sequences, a temperature that is never dispatched,
+    /// and a context overflow that is an error.
     pub fn validate_declared_chat_parameters(
         &self,
         chat: &EngineChatParameters,
@@ -369,6 +372,8 @@ impl EngineBackendCapabilities {
             if (name == "stopSequences" && value.as_array().is_some_and(Vec::is_empty))
                 || (name == "temperature"
                     && self.temperature_dispatch == EngineTemperatureDispatch::Never)
+                || (name == "contextOverflow"
+                    && chat.context_overflow == EngineContextOverflow::Error)
             {
                 continue;
             }

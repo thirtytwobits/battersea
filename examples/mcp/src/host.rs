@@ -236,7 +236,7 @@ fn configured_provider(
         },
         logger,
         clock,
-    )?;
+    );
     Ok((configured.chat("chat").unwrap().clone(), parameters))
 }
 

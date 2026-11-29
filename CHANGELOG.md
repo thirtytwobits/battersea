@@ -17,15 +17,26 @@
 - The editor reads a stored selection from `selectedTarget`.
 - `EngineChatParameters::neutral` replaces `default_for_provider`, and `merge_chat_parameters`
   takes no provider.
-- `ValidatedProviderConfiguration::bind` binds every backend whose service's credential resolves.
-  A backend whose service's credential does not resolve has no adapter, and
-  `ConfiguredProviders::chat_refusal` or `media_refusal` gives the refusal that `bind` returned
-  as its error.
+- `ValidatedProviderConfiguration::bind` returns `ConfiguredProviders`, and binds every backend
+  it can. A backend whose service's credential does not resolve, or whose adapter cannot be
+  made, has no adapter, and `ConfiguredProviders::chat_refusal` or `media_refusal` gives the
+  refusal that `bind` returned as its error.
 
 ### Added
 
 - `ConfiguredProviders::chat_for_request` makes a new adapter of a bound chat backend for one
   request, with that request's logger and, where given, its options.
+- `ValidatedProviderConfiguration::prepare_media` prepares what a declared media backend would
+  submit for a request, before any credential resolves.
+- A refusal of a backend's options names the option the adapter's schema refuses, as its `cause`,
+  and a refusal of a backend its adapter does not offer says which of the stream mode, the
+  context overflow and the context window it does not offer.
+
+### Fixed
+
+- A backend states `contextOverflow: error` without listing `contextOverflow` in
+  `supportedChatParameters`.
+- The mock adapter requires no option. It required `timeoutMs`, which it has no use for.
 
 ## 0.30.0
 

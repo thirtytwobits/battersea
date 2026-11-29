@@ -14,7 +14,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         None,
         std::sync::Arc::new(battersea_model::SystemClock),
-    )?;
+    );
     for (id, backend) in &configuration.backends {
         let adapter = providers.chat(id).expect("configured backend");
         assert_eq!(adapter.describe_debug_context().provider, backend.provider);

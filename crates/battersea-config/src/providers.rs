@@ -116,14 +116,13 @@ fn options(
     }
     object.retain(|_, v| !v.is_null());
     object.extend(options.extra.clone());
-    if !jsonschema::validator_for(&adapter.options_schema)
-        .expect("registered schema")
-        .is_valid(&value)
-    {
-        return Err(ProviderConfigurationError::new(
-            ProviderCode::InvalidOptions,
-            "options",
-        ));
+    let schema = jsonschema::validator_for(&adapter.options_schema).expect("registered schema");
+    if let Some(refused) = schema.iter_errors(&value).next() {
+        // The masked form names the option and leaves its value out.
+        return Err(
+            ProviderConfigurationError::new(ProviderCode::InvalidOptions, "options")
+                .caused_by(&refused.masked()),
+        );
     }
     Ok(())
 }
@@ -298,18 +297,26 @@ impl ProviderConfiguration {
                 .caused_by(&cause)
             })?;
             backend.enabled = true;
-            if !adapter.chat_streaming.contains(&backend.chat.stream)
-                || !adapter
-                    .context_overflow
-                    .contains(&backend.chat.context_overflow)
-                || backend.context_window_tokens == 0
+            let ceiling = if !adapter.chat_streaming.contains(&backend.chat.stream) {
+                Some("The adapter does not offer the backend's stream mode.")
+            } else if !adapter
+                .context_overflow
+                .contains(&backend.chat.context_overflow)
             {
+                Some("The adapter does not offer the backend's context overflow.")
+            } else if backend.context_window_tokens == 0 {
+                Some("The backend declares no context window.")
+            } else {
+                None
+            };
+            if let Some(cause) = ceiling {
                 return Err(error(
                     ProviderCode::UnsupportedCapability,
                     &path,
                     &file.provider,
                     &adapter.id,
-                ));
+                )
+                .caused_by(&cause));
             }
             backend
                 .capabilities
@@ -332,13 +339,12 @@ impl ProviderConfiguration {
                 )
                 .caused_by(&cause)
             })?;
-            options(adapter, &backend.options).map_err(|e| {
-                error(
-                    e.code,
-                    &format!("{path}.options"),
-                    &file.provider,
-                    &adapter.id,
-                )
+            options(adapter, &backend.options).map_err(|refusal| {
+                ProviderConfigurationError {
+                    path: format!("{path}.options"),
+                    ..refusal
+                }
+                .at_binding(&file.provider, &adapter.id)
             })?;
         }
         for (id, file) in &configuration.media_backends {
@@ -386,13 +392,12 @@ impl ProviderConfiguration {
                 )
                 .caused_by(&cause)
             })?;
-            options(adapter, &backend.options).map_err(|e| {
-                error(
-                    e.code,
-                    &format!("{path}.options"),
-                    &file.provider,
-                    &adapter.id,
-                )
+            options(adapter, &backend.options).map_err(|refusal| {
+                ProviderConfigurationError {
+                    path: format!("{path}.options"),
+                    ..refusal
+                }
+                .at_binding(&file.provider, &adapter.id)
             })?;
         }
         Ok(ValidatedProviderConfiguration {
@@ -507,12 +512,12 @@ impl ConfiguredProviders {
         self.media.get(backend)
     }
     /// Why the enabled chat backend `backend` has no adapter: its service's credential did not
-    /// resolve.
+    /// resolve, or its adapter could not be made.
     pub fn chat_refusal(&self, backend: &str) -> Option<&ProviderConfigurationError> {
         self.chat_refusals.get(backend)
     }
     /// Why the enabled media backend `backend` has no adapter: its service's credential did
-    /// not resolve.
+    /// not resolve, or its adapter could not be made.
     pub fn media_refusal(&self, backend: &str) -> Option<&ProviderConfigurationError> {
         self.media_refusals.get(backend)
     }
@@ -537,16 +542,43 @@ impl ValidatedProviderConfiguration {
     pub fn configuration(&self) -> &ProviderConfiguration {
         &self.configuration
     }
+    /// What the media backend `backend` would submit for `request`, prepared without
+    /// credentials, clients or I/O. `None` for a backend the configuration does not declare.
+    pub fn prepare_media(
+        &self,
+        backend: &str,
+        request: MediaRenderRequest,
+    ) -> Option<Result<PreparedMediaRequest, Failure>> {
+        let file = self.configuration.media_backends.get(backend)?;
+        let binding = self.configuration.providers[&file.provider]
+            .media
+            .as_ref()
+            .expect("validated binding");
+        let mut registered = self.adapters[&(file.provider.clone(), "media".into())]
+            .media
+            .clone()
+            .expect("media adapter");
+        restrict_parameters(&mut registered.parameters, binding.parameters.as_ref())
+            .expect("validated parameters");
+        let mut registry = ProviderRegistry::default();
+        registry
+            .register_media(&file.provider, registered)
+            .expect("unique provider");
+        let mut declared = crate::merge_media_backend(backend, file.clone());
+        declared.endpoint = binding.base_url.clone();
+        Some(registry.prepare_media(&declared, request))
+    }
     /// Creates the adapter of each enabled backend whose service's credential resolves.
-    /// A backend whose service's credential does not resolve has no adapter, and
-    /// [`ConfiguredProviders::chat_refusal`] or [`ConfiguredProviders::media_refusal`] says why.
-    /// `clock` drives the adapters' deadlines, backoff, polling and idle watchdogs.
+    /// A backend whose service's credential does not resolve, or whose adapter cannot be
+    /// made, has no adapter, and [`ConfiguredProviders::chat_refusal`] or
+    /// [`ConfiguredProviders::media_refusal`] says why. `clock` drives the adapters'
+    /// deadlines, backoff, polling and idle watchdogs.
     pub fn bind(
         &self,
         credentials: &dyn CredentialResolver,
         logger: Option<Arc<dyn EngineAdapterLogger>>,
         clock: Arc<dyn battersea_model::Clock>,
-    ) -> Result<ConfiguredProviders, ProviderConfigurationError> {
+    ) -> ConfiguredProviders {
         let mut bindings = BTreeMap::<(String, String), (ProviderBinding, EngineAuthConfig)>::new();
         let mut resolve = |provider: &str,
                            kind: &str|
@@ -673,8 +705,15 @@ impl ValidatedProviderConfiguration {
                 counting: file_binding.counting.unwrap_or(adapter.counting),
                 clock: clock.clone(),
             };
-            chat.insert(id.clone(), bound.adapter(logger.clone(), None)?);
-            bound_chat.insert(id.clone(), bound);
+            match bound.adapter(logger.clone(), None) {
+                Ok(adapter) => {
+                    chat.insert(id.clone(), adapter);
+                    bound_chat.insert(id.clone(), bound);
+                }
+                Err(refusal) => {
+                    chat_refusals.insert(id.clone(), refusal);
+                }
+            }
         }
         for (id, file) in &self.configuration.media_backends {
             if !file.enabled {
@@ -713,22 +752,27 @@ impl ValidatedProviderConfiguration {
             registry
                 .register_media(&file.provider, registered.clone())
                 .expect("unique provider");
-            let inner = registry
-                .create_media(backend.clone(), clock.clone())
-                .map_err(|cause| {
-                    error(
-                        ProviderCode::InvalidOptions,
-                        &format!("mediaBackends.{id}"),
-                        &file.provider,
-                        &adapter.id,
-                    )
-                    .caused_by(&cause)
-                })?;
-            media.insert(id.clone(), bound::media(backend, inner, registered));
+            match registry.create_media(backend.clone(), clock.clone()) {
+                Ok(inner) => {
+                    media.insert(id.clone(), bound::media(backend, inner, registered));
+                }
+                Err(cause) => {
+                    media_refusals.insert(
+                        id.clone(),
+                        error(
+                            ProviderCode::InvalidOptions,
+                            &format!("mediaBackends.{id}"),
+                            &file.provider,
+                            &adapter.id,
+                        )
+                        .caused_by(&cause),
+                    );
+                }
+            }
         }
         let snapshot = serde_json::json!({"version":1,"configuration":self.configuration,"bindings":bindings.values().map(|(b,_)| b).collect::<Vec<_>>()});
         let revision = configuration_digest(&snapshot);
-        Ok(ConfiguredProviders {
+        ConfiguredProviders {
             chat,
             bound_chat,
             media,
@@ -736,7 +780,7 @@ impl ValidatedProviderConfiguration {
             media_refusals,
             snapshot,
             revision,
-        })
+        }
     }
 }
 mod bound;
