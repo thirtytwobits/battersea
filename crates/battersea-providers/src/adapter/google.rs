@@ -8,15 +8,13 @@
 //! mature first-party Rust SDK we want to vendor; the REST API is
 //! straightforward enough to drive directly.
 //!
-//! Endpoints used:
-//!   POST {base}/v1beta/models/{model}:generateContent?key={api_key}
-//!   POST {base}/v1beta/models/{model}:streamGenerateContent?alt=sse&key={api_key}
-//!   POST {base}/v1beta/models/{model}:countTokens?key={api_key}
+//! Endpoints used, beneath the binding's base URL:
+//!   POST models/{model}:generateContent
+//!   POST models/{model}:streamGenerateContent?alt=sse
+//!   POST models/{model}:countTokens
 //!
-//! Auth: API key in the `key=` query parameter. Gemini does not use
-//! a bearer token for the `generativelanguage.googleapis.com` host
-//! the same way OpenAI does. The engine config carries the key via
-//! `apiKeyEnv`; the adapter splices it into the URL per request.
+//! Auth: the binding's. Gemini takes its API key in the `key` query
+//! parameter or the `x-goog-api-key` header.
 //!
 
 use super::error::Failure;
@@ -49,7 +47,7 @@ mod continuation;
 /// backend's configured `endpoint`, which is validated non-blank at
 /// construction; there is no production host fallback.
 #[cfg(test)]
-const DEFAULT_GEMINI_HOST: &str = "https://generativelanguage.googleapis.com";
+const DEFAULT_GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
 /// Builds a Google Gemini text adapter from backend config. Resolves
 /// the API key from the configured env var up front so authentication
@@ -74,15 +72,10 @@ pub(crate) fn create_google_adapter(
         .options
         .stream_idle_timeout_ms
         .ok_or_else(|| missing_backend_option(provider, "options.streamIdleTimeoutMs"))?;
-    if backend.endpoint.trim().is_empty() {
-        return Err(missing_backend_option(provider, "endpoint"));
-    }
-    let base_url = resolve_google_base_url(&backend.endpoint);
-    let api_key = if backend.binding.is_some() {
-        String::new()
-    } else {
-        resolve_google_api_key(&backend)?
-    };
+    let binding = crate::connection::required(&backend.provider, backend.binding.as_ref())?;
+    // Composing one route proves the binding's base URL takes the adapter's routes.
+    binding.connection.route("models")?;
+    let base_url = binding.connection.base_url.clone();
     let provider_id = backend.provider.clone();
     let model = backend.model.clone();
     let backend_id = backend.id.clone();
@@ -99,8 +92,6 @@ pub(crate) fn create_google_adapter(
         logger,
         clock,
         backend,
-        api_key,
-        base_url: base_url.clone(),
         stream_idle_timeout_ms,
         context: EngineAdapterDebugContext {
             provider: provider_id,
@@ -119,8 +110,6 @@ struct GoogleEngineAdapter {
     logger: Option<Arc<dyn EngineAdapterLogger>>,
     clock: Arc<dyn Clock>,
     backend: EngineBackendConfig,
-    api_key: String,
-    base_url: String,
     stream_idle_timeout_ms: u64,
     context: EngineAdapterDebugContext,
 }
@@ -335,28 +324,24 @@ impl EngineAdapter for GoogleEngineAdapter {
 }
 
 impl GoogleEngineAdapter {
-    /// Composes the per-request URL: `{base}/v1beta/models/{model}:{action}?key={api_key}[&alt=sse]`.
-    /// Splitting this out keeps the four call sites consistent and
-    /// makes it easy to swap in a different API version later.
+    /// Composes the per-request URL beneath the binding's base URL:
+    /// `models/{model}:{action}`, with `alt=sse` for a stream.
     fn build_request_url(&self, action: &str, sse: bool) -> String {
-        if let Some(binding) = &self.backend.binding {
-            let mut url = binding
-                .connection
-                .route(&format!(
-                    "models/{}:{action}",
-                    crate::connection::segment(&self.backend.model)
-                ))
-                .expect("validated protocol route");
-            if sse {
-                url.query_pairs_mut().append_pair("alt", "sse");
-            }
-            return url.to_string();
+        let mut url = self
+            .backend
+            .binding
+            .as_ref()
+            .expect("an adapter is made with a binding")
+            .connection
+            .route(&format!(
+                "models/{}:{action}",
+                crate::connection::segment(&self.backend.model)
+            ))
+            .expect("validated protocol route");
+        if sse {
+            url.query_pairs_mut().append_pair("alt", "sse");
         }
-        let suffix = if sse { "&alt=sse" } else { "" };
-        format!(
-            "{}/v1beta/models/{}:{}?key={}{}",
-            self.base_url, self.backend.model, action, self.api_key, suffix
-        )
+        url.to_string()
     }
 
     /// Runs the shared tool runner with non-streaming Gemini turns. Each
@@ -536,54 +521,6 @@ impl ToolConversation for GoogleToolConversation {
         }
         Ok(calls)
     }
-}
-
-/// Resolves the base URL for Gemini API calls. The engine.yaml
-/// `endpoint` field carries the host root (default
-/// `https://generativelanguage.googleapis.com`); per-request paths
-/// (`v1beta/models/{model}:generateContent`) are appended by the
-/// adapter. Trailing slashes are normalised so the splice produces a
-/// well-formed URL.
-fn resolve_google_base_url(endpoint: &str) -> String {
-    // The endpoint is required and validated non-blank at construction, so
-    // there is no host fallback here — a blank input yields a blank result.
-    endpoint.trim().trim_end_matches('/').to_string()
-}
-
-/// Reads the Gemini API key from the env var named in
-/// `backend.auth.api_key_env`, falling back to an inline key when the
-/// env var is empty. Returns a configuration-class error if neither
-/// source has a value; the engine surfaces this through the
-/// `live_ready` check rather than waiting for a 401 mid-activation.
-fn resolve_google_api_key(backend: &EngineBackendConfig) -> Result<String, Failure> {
-    let env_var = backend.auth.api_key_env.as_str();
-    if !env_var.is_empty() {
-        if let Ok(value) = std::env::var(env_var) {
-            let trimmed = value.trim();
-            if !trimmed.is_empty() {
-                return Ok(trimmed.to_string());
-            }
-        }
-    }
-    if let Some(inline) = backend.auth.api_key.as_deref() {
-        let trimmed = inline.trim();
-        if !trimmed.is_empty() {
-            return Ok(trimmed.to_string());
-        }
-    }
-    Err(Failure::transport(
-        "google",
-        "Gemini backend has no API key: set the named variable or configure auth.apiKey.",
-    )
-    .with_context("backend", backend.id.as_str())
-    .with_context(
-        "variable",
-        if env_var.is_empty() {
-            "GOOGLE_API_KEY"
-        } else {
-            env_var
-        },
-    ))
 }
 
 /// Translates an `EngineTextStreamRequest` into a Gemini
@@ -1190,27 +1127,23 @@ mod tests {
 
     fn backend_stub() -> EngineBackendConfig {
         EngineBackendConfig {
-            binding: None,
+            binding: Some(crate::test_binding::query(
+                "google",
+                "google-generate-content",
+                DEFAULT_GEMINI_BASE_URL,
+                "key",
+            )),
             id: "test".to_string(),
             provider: "google".to_string(),
             label: "Test".to_string(),
             enabled: true,
-            endpoint: DEFAULT_GEMINI_HOST.to_string(),
             model: "synthetic-google-model".to_string(),
             display_order: None,
             chat: empty_chat_params(),
             capabilities: thinking_level_capabilities(),
             context_window_tokens: 1_000_000,
             options: Default::default(),
-            auth: super::super::EngineAuthConfig {
-                auth_type: "api-key".to_string(),
-                api_key: None,
-                api_key_env: "GOOGLE_API_KEY".to_string(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: false,
-            },
+            credential: Some("secret".into()),
             short_description: String::new(),
             long_description: String::new(),
         }
@@ -1238,18 +1171,6 @@ mod tests {
             local_tool_executor: None,
             max_tool_rounds: 8,
         }
-    }
-
-    #[test]
-    fn resolve_base_url_normalises_trailing_slash() {
-        assert_eq!(
-            resolve_google_base_url("https://generativelanguage.googleapis.com/"),
-            "https://generativelanguage.googleapis.com"
-        );
-        assert_eq!(
-            resolve_google_base_url("  https://my-proxy.example/api  "),
-            "https://my-proxy.example/api"
-        );
     }
 
     #[test]

@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 pub fn register_builtin_adapters(
     registry: &mut ProtocolRegistry,
 ) -> Result<(), ProviderConfigurationError> {
-    let legacy = crate::builtin_registry();
+    let providers = crate::builtin_registry();
     for (id, provider, chat, media, counting) in [
         (
             "openai-responses",
@@ -61,10 +61,10 @@ pub fn register_builtin_adapters(
         ("mock", "mock", true, true, TokenCounting::Estimate),
     ] {
         let chat = chat
-            .then(|| legacy.chat_provider(provider).ok().cloned())
+            .then(|| providers.chat_provider(provider).ok().cloned())
             .flatten();
         let media = media
-            .then(|| legacy.media_provider(provider).ok().cloned())
+            .then(|| providers.media_provider(provider).ok().cloned())
             .flatten();
         if chat.is_none() && media.is_none() {
             continue;

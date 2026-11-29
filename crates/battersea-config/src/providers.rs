@@ -282,8 +282,6 @@ impl ProviderConfiguration {
                 ));
             }
             let path = format!("backends.{id}");
-            legacy_fields(file.endpoint.as_ref(), file.auth.as_ref())
-                .map_err(|code| error(code, &path, &file.provider, ""))?;
             let adapter = adapters
                 .get(&(file.provider.clone(), "chat".into()))
                 .ok_or_else(|| error(ProviderCode::UnknownProvider, &path, &file.provider, ""))?;
@@ -355,8 +353,6 @@ impl ProviderConfiguration {
                 ));
             }
             let path = format!("mediaBackends.{id}");
-            legacy_fields(file.endpoint.as_ref(), file.auth.as_ref())
-                .map_err(|code| error(code, &path, &file.provider, ""))?;
             let adapter = adapters
                 .get(&(file.provider.clone(), "media".into()))
                 .ok_or_else(|| error(ProviderCode::UnknownProvider, &path, &file.provider, ""))?;
@@ -404,16 +400,6 @@ impl ProviderConfiguration {
             configuration,
             adapters,
         })
-    }
-}
-fn legacy_fields(
-    endpoint: Option<&String>,
-    auth: Option<&crate::EngineAuthConfigFile>,
-) -> Result<(), ProviderCode> {
-    if endpoint.is_some() || auth.is_some() {
-        Err(ProviderCode::UpgradeRequired)
-    } else {
-        Ok(())
     }
 }
 fn restrict_parameters(
@@ -564,8 +550,7 @@ impl ValidatedProviderConfiguration {
         registry
             .register_media(&file.provider, registered)
             .expect("unique provider");
-        let mut declared = crate::merge_media_backend(backend, file.clone());
-        declared.endpoint = binding.base_url.clone();
+        let declared = crate::merge_media_backend(backend, file.clone());
         Some(registry.prepare_media(&declared, request))
     }
     /// Creates the adapter of each enabled backend whose service's credential resolves.
@@ -579,86 +564,75 @@ impl ValidatedProviderConfiguration {
         logger: Option<Arc<dyn EngineAdapterLogger>>,
         clock: Arc<dyn battersea_model::Clock>,
     ) -> ConfiguredProviders {
-        let mut bindings = BTreeMap::<(String, String), (ProviderBinding, EngineAuthConfig)>::new();
-        let mut resolve = |provider: &str,
-                           kind: &str|
-         -> Result<
-            (ProviderBinding, EngineAuthConfig),
-            ProviderConfigurationError,
-        > {
-            let key = (provider.to_owned(), kind.to_owned());
-            if let Some(value) = bindings.get(&key) {
-                return Ok(value.clone());
-            }
-            let file = &self.configuration.providers[provider];
-            let file = if kind == "chat" {
-                file.chat.as_ref()
-            } else {
-                file.media.as_ref()
-            }
-            .expect("validated binding");
-            let adapter = &self.adapters[&key];
-            let credential = file
-                .auth
-                .credential()
-                .map(|r| credentials.resolve(r))
-                .transpose()
-                .map_err(|e| {
-                    error(
-                        e.code,
-                        &format!("providers.{provider}.{kind}.auth"),
+        // Each used service's binding and resolved credential.
+        type Resolved = (ProviderBinding, Option<SecretString>);
+        let mut bindings = BTreeMap::<(String, String), Resolved>::new();
+        let mut resolve =
+            |provider: &str, kind: &str| -> Result<Resolved, ProviderConfigurationError> {
+                let key = (provider.to_owned(), kind.to_owned());
+                if let Some(value) = bindings.get(&key) {
+                    return Ok(value.clone());
+                }
+                let file = &self.configuration.providers[provider];
+                let file = if kind == "chat" {
+                    file.chat.as_ref()
+                } else {
+                    file.media.as_ref()
+                }
+                .expect("validated binding");
+                let adapter = &self.adapters[&key];
+                let credential = file
+                    .auth
+                    .credential()
+                    .map(|r| credentials.resolve(r))
+                    .transpose()
+                    .map_err(|e| {
+                        error(
+                            e.code,
+                            &format!("providers.{provider}.{kind}.auth"),
+                            provider,
+                            &file.adapter,
+                        )
+                    })?;
+                if credential.as_ref().is_some_and(|c| {
+                    c.value.expose().trim().is_empty() || c.scope_revision.is_empty()
+                }) {
+                    return Err(error(
+                        ProviderCode::MissingCredential,
+                        "auth",
                         provider,
                         &file.adapter,
-                    )
-                })?;
-            if credential
-                .as_ref()
-                .is_some_and(|c| c.value.expose().trim().is_empty() || c.scope_revision.is_empty())
-            {
-                return Err(error(
-                    ProviderCode::MissingCredential,
-                    "auth",
-                    provider,
-                    &file.adapter,
-                ));
-            }
-            let mut binding = ProviderBinding {
-                provider: provider.into(),
-                adapter: file.adapter.clone(),
-                contract_version: adapter.contract_version,
-                chat_streaming: adapter.chat_streaming.clone(),
-                context_overflow: adapter.context_overflow.clone(),
-                revision: String::new(),
-                credential_scope_revision: credential
-                    .as_ref()
-                    .map(|c| c.scope_revision.clone())
-                    .unwrap_or_default(),
-                connection: file.connection(),
+                    ));
+                }
+                let mut binding = ProviderBinding {
+                    provider: provider.into(),
+                    adapter: file.adapter.clone(),
+                    contract_version: adapter.contract_version,
+                    chat_streaming: adapter.chat_streaming.clone(),
+                    context_overflow: adapter.context_overflow.clone(),
+                    revision: String::new(),
+                    credential_scope_revision: credential
+                        .as_ref()
+                        .map(|c| c.scope_revision.clone())
+                        .unwrap_or_default(),
+                    connection: file.connection(),
+                };
+                binding
+                    .connection
+                    .validate_credential(credential.as_ref().map(|c| &c.value))
+                    .map_err(|e| {
+                        error(
+                            e.code,
+                            &format!("providers.{provider}.{kind}.auth"),
+                            provider,
+                            &file.adapter,
+                        )
+                    })?;
+                binding.seal();
+                let credential = credential.map(|resolved| resolved.value);
+                bindings.insert(key, (binding.clone(), credential.clone()));
+                Ok((binding, credential))
             };
-            binding
-                .connection
-                .validate_credential(credential.as_ref().map(|c| &c.value))
-                .map_err(|e| {
-                    error(
-                        e.code,
-                        &format!("providers.{provider}.{kind}.auth"),
-                        provider,
-                        &file.adapter,
-                    )
-                })?;
-            binding.seal();
-            let auth = EngineAuthConfig {
-                auth_type: "resolved".into(),
-                api_key_env: String::new(),
-                header: None,
-                version_header: None,
-                version: None,
-                has_api_key: credential.is_some(),
-                api_key: credential.map(|c| c.value),
-            };
-            bindings.insert(key, (binding.clone(), auth.clone()));
-            Ok((binding, auth))
-        };
         // The services whose credential did not resolve, each resolved once.
         let mut refused = BTreeMap::<(String, String), ProviderConfigurationError>::new();
         let mut chat = BTreeMap::new();
@@ -676,7 +650,7 @@ impl ValidatedProviderConfiguration {
                 Some(refusal) => Err(refusal.clone()),
                 None => resolve(&file.provider, "chat"),
             };
-            let (binding, auth) = match resolved {
+            let (binding, credential) = match resolved {
                 Ok(resolved) => resolved,
                 Err(refusal) => {
                     refused.insert(service, refusal.clone());
@@ -685,8 +659,7 @@ impl ValidatedProviderConfiguration {
                 }
             };
             let mut backend = crate::merge_backend(id, file.clone()).expect("validated backend");
-            backend.endpoint = binding.connection.base_url.clone();
-            backend.auth = auth;
+            backend.credential = credential;
             backend.binding = Some(binding);
             let mut registered = adapter.chat.clone().expect("chat adapter");
             let file_binding = self.configuration.providers[&file.provider]
@@ -725,7 +698,7 @@ impl ValidatedProviderConfiguration {
                 Some(refusal) => Err(refusal.clone()),
                 None => resolve(&file.provider, "media"),
             };
-            let (binding, auth) = match resolved {
+            let (binding, credential) = match resolved {
                 Ok(resolved) => resolved,
                 Err(refusal) => {
                     refused.insert(service, refusal.clone());
@@ -734,8 +707,7 @@ impl ValidatedProviderConfiguration {
                 }
             };
             let mut backend = crate::merge_media_backend(id, file.clone());
-            backend.endpoint = binding.connection.base_url.clone();
-            backend.auth = auth;
+            backend.credential = credential;
             backend.binding = Some(binding);
             let mut registered = adapter.media.clone().unwrap();
             restrict_parameters(
@@ -797,85 +769,4 @@ pub fn parse_provider_configuration(
         };
         ProviderConfigurationError::new(code, "configuration")
     })
-}
-
-/// An explicit assignment for a legacy backend. Keys are `chat/<backend>` or `media/<backend>`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LegacyProviderAssignment {
-    pub provider: String,
-    pub binding: ProtocolBindingFile,
-}
-
-/// Convert authored backends using host-supplied service assignments and secret references.
-/// The original values and accepted-run records remain owned by the caller.
-pub fn upgrade_legacy_providers(
-    backends: &BTreeMap<String, EngineBackendConfigFile>,
-    media_backends: &BTreeMap<String, MediaBackendConfigFile>,
-    assignments: &BTreeMap<String, LegacyProviderAssignment>,
-) -> Result<ProviderConfiguration, ProviderConfigurationError> {
-    let mut result = ProviderConfiguration {
-        version: PROVIDER_CONFIGURATION_VERSION,
-        providers: BTreeMap::new(),
-        backends: backends.clone(),
-        media_backends: media_backends.clone(),
-    };
-    let mut used = std::collections::BTreeSet::new();
-    for (kind, ids) in [
-        ("chat", backends.keys().collect::<Vec<_>>()),
-        ("media", media_backends.keys().collect::<Vec<_>>()),
-    ] {
-        for id in ids {
-            let key = format!("{kind}/{id}");
-            let assignment = assignments.get(&key).ok_or_else(|| {
-                ProviderConfigurationError::new(ProviderCode::UpgradeRequired, &key)
-            })?;
-            if assignment.provider.is_empty() || assignment.provider.trim() != assignment.provider {
-                return Err(ProviderConfigurationError::new(
-                    ProviderCode::DuplicateIdentity,
-                    &key,
-                ));
-            }
-            let provider = result
-                .providers
-                .entry(assignment.provider.clone())
-                .or_default();
-            let slot = if kind == "chat" {
-                &mut provider.chat
-            } else {
-                &mut provider.media
-            };
-            if let Some(existing) = slot {
-                if serde_json::to_value(existing).unwrap()
-                    != serde_json::to_value(&assignment.binding).unwrap()
-                {
-                    return Err(ProviderConfigurationError::new(
-                        ProviderCode::ConfigurationMismatch,
-                        &key,
-                    ));
-                }
-            } else {
-                *slot = Some(assignment.binding.clone());
-            }
-            if kind == "chat" {
-                let backend = result.backends.get_mut(id).unwrap();
-                backend.provider = assignment.provider.clone();
-                backend.endpoint = None;
-                backend.auth = None;
-            } else {
-                let backend = result.media_backends.get_mut(id).unwrap();
-                backend.provider = assignment.provider.clone();
-                backend.endpoint = None;
-                backend.auth = None;
-            }
-            used.insert(key);
-        }
-    }
-    if assignments.keys().any(|key| !used.contains(key)) {
-        return Err(ProviderConfigurationError::new(
-            ProviderCode::UnknownProvider,
-            "assignments",
-        ));
-    }
-    Ok(result)
 }

@@ -23,7 +23,6 @@ pub enum ProviderCode {
     MissingCredential,
     ConfigurationMismatch,
     IncompatibleContinuation,
-    UpgradeRequired,
 }
 
 /// A configuration refusal. Paths and identities identify the failing declaration; `cause` is the

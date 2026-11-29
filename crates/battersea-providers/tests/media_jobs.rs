@@ -1,4 +1,6 @@
 #![cfg(all(feature = "runway", feature = "replicate"))]
+#[path = "../src/test_binding.rs"]
+mod test_binding;
 #[path = "../src/test_endpoints.rs"]
 mod test_endpoints;
 use axum::{
@@ -10,11 +12,7 @@ use axum::{
     Router,
 };
 use base64::Engine as _;
-use battersea_model::{
-    adapter::{EngineAuthConfig, EngineBackendOptions},
-    media::*,
-    ErrorKind, ManualClock,
-};
+use battersea_model::{adapter::EngineBackendOptions, media::*, ErrorKind, ManualClock};
 use hmac::{Hmac, KeyInit, Mac};
 use jiff::{fmt::rfc2822::DateTimePrinter, SignedDuration, Timestamp};
 use serde_json::{json, Value};
@@ -120,12 +118,12 @@ async fn server() -> (String, Server, tokio::task::JoinHandle<()>) {
 }
 fn backend(provider: &str, url: &str, kind: MediaKind) -> MediaBackendConfig {
     MediaBackendConfig {
-        binding: None,
+        binding: Some(test_binding::media(provider, &format!("{url}/v1"))),
         id: "media-fixture".into(), provider: provider.into(), capability: match kind { MediaKind::Image => MediaCapability::ImageGeneration, MediaKind::Video => MediaCapability::VideoGeneration, MediaKind::Audio => MediaCapability::AudioGeneration },
-        label: "Fixture".into(), enabled: true, endpoint: format!("{url}/v1"), model: if provider == "replicate" { "owner/model".into() } else { "gen4_image".into() },
+        label: "Fixture".into(), enabled: true, model: if provider == "replicate" { "owner/model".into() } else { "gen4_image".into() },
         capabilities: MediaBackendCapabilities { supported_media_parameters: vec!["count".into()], aspect_ratio_options: vec![], size_options: vec![], supports_partial_image_streaming: false, estimated_generation_seconds: 1.0 },
         options: EngineBackendOptions { timeout_ms: Some(1000), extra: serde_json::from_value(json!({"pollIntervalMs":1,"pollRetryDelayMs":1,"maxPollRetryCount":2,"inputFields":{"prompt":"text","count":"num_outputs"},"maxPromptChars":10000,"defaultAspectRatio":"1:1"})).unwrap(), ..Default::default() },
-        auth: EngineAuthConfig { api_key: Some("fixture-key".into()), version_header: Some("X-Runway-Version".into()), version: Some("2024-11-06".into()), auth_type: "bearer".into(), api_key_env: String::new(), header: None, has_api_key: true },
+        credential: Some("fixture-key".into()),
         short_description: String::new(), long_description: String::new(),
     }
 }
@@ -164,10 +162,20 @@ fn polling_clock() -> ManualClock {
     });
     clock
 }
-fn media(config: MediaBackendConfig) -> Arc<dyn MediaGenerationAdapter> {
-    battersea_providers::builtin_registry()
-        .create_media(config, Arc::new(polling_clock()))
+/// The adapter of `config`'s binding, on `clock`.
+fn media_on(
+    config: MediaBackendConfig,
+    clock: Arc<dyn battersea_model::Clock>,
+) -> Arc<dyn MediaGenerationAdapter> {
+    let mut protocols = battersea_model::ProtocolRegistry::default();
+    battersea_providers::register_builtin_adapters(&mut protocols).unwrap();
+    let adapter = config.binding.as_ref().unwrap().adapter.clone();
+    test_binding::registry(&protocols, &config.provider, &adapter)
+        .create_media(config, clock)
         .unwrap()
+}
+fn media(config: MediaBackendConfig) -> Arc<dyn MediaGenerationAdapter> {
+    media_on(config, Arc::new(polling_clock()))
 }
 async fn submit(config: MediaBackendConfig, kind: MediaKind) -> Box<dyn MediaJob> {
     let adapter = media(config);
@@ -446,12 +454,10 @@ async fn past_the_request_deadline<T>(
 async fn each_staged_request_fails_at_the_backend_timeout_on_the_adapter_clock() {
     let (url, state, task) = server().await;
     let clock = ManualClock::new(START_MS);
-    let adapter = battersea_providers::builtin_registry()
-        .create_media(
-            backend("replicate", &url, MediaKind::Image),
-            Arc::new(clock.clone()),
-        )
-        .unwrap();
+    let adapter = media_on(
+        backend("replicate", &url, MediaKind::Image),
+        Arc::new(clock.clone()),
+    );
     let timed_out = |error: battersea_model::adapter::error::Failure| {
         assert_eq!(error.kind, ErrorKind::Timeout, "{}", error.message);
         error
@@ -563,12 +569,10 @@ async fn a_status_read_past_its_request_deadline_is_retried() {
         ],
     );
     let clock = polling_clock();
-    let adapter = battersea_providers::builtin_registry()
-        .create_media(
-            backend("replicate", &url, MediaKind::Image),
-            Arc::new(clock.clone()),
-        )
-        .unwrap();
+    let adapter = media_on(
+        backend("replicate", &url, MediaKind::Image),
+        Arc::new(clock.clone()),
+    );
     let MediaSubmission::Pending(job) = adapter
         .submit(
             adapter.prepare(request(MediaKind::Image)).unwrap(),

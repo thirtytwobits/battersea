@@ -233,19 +233,6 @@ impl EngineBackendOptions {
     }
 }
 
-/// Describes how a backend should obtain and present authentication credentials.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct EngineAuthConfig {
-    pub auth_type: String,
-    pub api_key_env: String,
-    pub header: Option<String>,
-    pub version_header: Option<String>,
-    pub version: Option<String>,
-    pub has_api_key: bool,
-    #[serde(skip_serializing, default)]
-    pub api_key: Option<crate::SecretString>,
-}
-
 /// Represents one configured text-generation backend from the runtime config.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct EngineBackendConfig {
@@ -255,7 +242,6 @@ pub struct EngineBackendConfig {
     pub provider: String,
     pub label: String,
     pub enabled: bool,
-    pub endpoint: String,
     pub model: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_order: Option<u32>,
@@ -263,7 +249,9 @@ pub struct EngineBackendConfig {
     pub capabilities: EngineBackendCapabilities,
     pub context_window_tokens: u64,
     pub options: EngineBackendOptions,
-    pub auth: EngineAuthConfig,
+    /// The credential the binding's service resolved for the backend.
+    #[serde(skip_serializing, default)]
+    pub credential: Option<crate::SecretString>,
     /// Single-line summary, ≤100 characters, surfaced in compact UI
     /// affordances (model picker rows, status labels). Authored on
     /// the concrete backend; family bases do NOT contribute.

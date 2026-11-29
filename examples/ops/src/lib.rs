@@ -153,41 +153,38 @@ fn tools() -> ToolRegistry {
     ToolRegistry::new(set, selection, agent()).expect("a registry")
 }
 
-fn backend() -> EngineBackendConfig {
-    EngineBackendConfig {
-        binding: None,
-        id: "fixture-chat".into(),
-        provider: "mock".into(),
-        label: "Fixture chat".into(),
-        enabled: true,
-        endpoint: String::new(),
-        model: "fixture".into(),
-        display_order: None,
-        chat: EngineChatParameters::neutral(),
-        capabilities: EngineBackendCapabilities::mock(),
-        context_window_tokens: 8192,
-        options: EngineBackendOptions {
-            timeout_ms: Some(5000),
-            mock_tool_calls: Some(vec![MockToolCallSpec {
-                name: "fixture.write".into(),
-                arguments: json!({"value": "recorded"}),
-                round: 1,
-            }]),
-            mock_stream_delay_multiplier: Some(0.0),
-            ..Default::default()
+/// The fixture's service and backend: a keyless mock service, reached by a chat backend whose
+/// model calls the fixture's write tool.
+fn configuration() -> battersea_config::ProviderConfiguration {
+    serde_json::from_value(json!({
+        "version": 1,
+        "providers": {
+            "fixture": {"chat": {"adapter": "mock", "baseUrl": "", "auth": {"type": "none"}}},
         },
-        auth: EngineAuthConfig {
-            auth_type: "none".into(),
-            api_key_env: String::new(),
-            header: None,
-            version_header: None,
-            version: None,
-            has_api_key: false,
-            api_key: None,
-        },
-        short_description: String::new(),
-        long_description: String::new(),
-    }
+        "backends": {"fixture-chat": {
+            "provider": "fixture",
+            "label": "Fixture chat",
+            "model": "fixture",
+            "contextWindowTokens": 8192,
+            "capabilities": EngineBackendCapabilities::mock(),
+            "properties": {
+                "stream": true,
+                "temperature": 1,
+                "stopSequences": [],
+                "toolExecution": "engine-orchestrated",
+                "maxToolRounds": 2,
+                "toolChoice": {"mode": "auto"},
+                "contextOverflow": "error",
+            },
+            "options": {
+                "mockToolCalls": [
+                    {"name": "fixture.write", "arguments": {"value": "recorded"}, "round": 1},
+                ],
+                "mockStreamDelayMultiplier": 0,
+            },
+        }},
+    }))
+    .expect("the fixture's configuration parses")
 }
 
 /// An execution event as the fixture records it, without its timestamps.
@@ -323,13 +320,32 @@ impl Host {
             .lock()
             .await
             .insert(run_id.into(), journal.clone());
-        let mut providers = ProviderRegistry::default();
-        battersea_providers::register_builtin_providers(&mut providers)
-            .map_err(|error| codes::refusal(codes::HOST_FAILURE, error.to_string()))?;
-        let backend = backend();
+        let host_failure =
+            |error: &dyn std::fmt::Display| codes::refusal(codes::HOST_FAILURE, error.to_string());
+        let mut protocols = ProtocolRegistry::default();
+        battersea_providers::register_builtin_adapters(&mut protocols)
+            .map_err(|error| host_failure(&error))?;
+        let configuration = configuration();
+        let chat = battersea_config::resolve_chat_parameters(
+            configuration.backends["fixture-chat"]
+                .properties
+                .clone()
+                .expect("the chat backend states its properties"),
+        )
+        .map_err(|error| host_failure(&error))?;
+        let providers = configuration
+            .validate(&protocols)
+            .map_err(|error| host_failure(&error))?
+            .bind(
+                &EnvironmentCredentials {
+                    scope_revision: "fixture-account".into(),
+                },
+                None,
+                self.clock.clone(),
+            );
         let adapter = providers
-            .create_chat(backend.clone(), None, self.clock.clone())
-            .map_err(|error| codes::refusal(codes::HOST_FAILURE, error.to_string()))?;
+            .chat("fixture-chat")
+            .ok_or_else(|| host_failure(&"The fixture's chat backend is not bound."))?;
         let text = activation
             .parameters
             .get("text")
@@ -341,7 +357,7 @@ impl Host {
                 shared: EngineAdapterRequest {
                     operation: EngineOperation::FlowTextStream,
                     messages: vec![Message::text(Role::User, text)],
-                    chat: backend.chat,
+                    chat,
                     debug_rules: None,
                 },
                 local_tools: journal.definitions(),

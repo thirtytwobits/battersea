@@ -277,7 +277,7 @@ impl AnthropicEngineAdapter {
         )
         .await;
         let response = crate::retry::send(
-            self.client.post(&self.backend.endpoint).json(&body),
+            self.client.post(&self.messages_url).json(&body),
             &self.backend,
             self.logger.as_ref(),
             self.clock.as_ref(),

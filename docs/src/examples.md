@@ -12,8 +12,8 @@ cargo run --locked -p editor-server-example -- --help
 ```
 
 The catalogue example validates and round-trips application-owned graphs. The custom-node
-example implements a complete host. The backend example registers mock chat, tools, and
-media independently of a product session.
+example implements a complete host. The backend example declares a mock service and runs
+chat, tools and media independently of a product session.
 The declarative-provider example binds two service identities to the same mock adapter and
 checks their diagnostic identities. Its contract tests exercise HTTP protocols with local fixtures.
 

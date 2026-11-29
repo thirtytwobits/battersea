@@ -30,7 +30,7 @@ fn create(
         .binding
         .as_ref()
         .ok_or_else(|| missing_backend_option(&backend.provider, "binding"))?;
-    crate::connection::headers(binding, &backend.auth)?;
+    crate::connection::headers(binding, backend.credential.as_ref())?;
     if backend.chat.context_overflow != EngineContextOverflow::Error {
         return Err(Failure::new(
             &backend.provider,
@@ -368,7 +368,11 @@ impl EngineAdapter for Completions {
             backend: self.backend.id.clone(),
             model: self.backend.model.clone(),
             sdk: "reqwest".into(),
-            base_url: Some(self.backend.endpoint.clone()),
+            base_url: self
+                .backend
+                .binding
+                .as_ref()
+                .map(|binding| binding.connection.base_url.clone()),
             timeout_ms: self.backend.options.timeout_ms,
             max_retries: self.backend.options.max_retries,
         }

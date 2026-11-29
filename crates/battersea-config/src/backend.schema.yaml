@@ -17,14 +17,10 @@ $defs:
         type: string
       enabled:
         type: boolean
-      endpoint:
-        type: string
       model:
         type: string
       capabilities:
         $ref: "#/$defs/mediaBackendCapabilities"
-      auth:
-        $ref: "#/$defs/auth"
       options:
         type: object
         additionalProperties: true
@@ -32,23 +28,6 @@ $defs:
         $ref: "#/$defs/shortDescription"
       long_description:
         $ref: "#/$defs/longDescription"
-
-  auth:
-    type: object
-    additionalProperties: false
-    properties:
-      type:
-        type: string
-      apiKey:
-        type: string
-      apiKeyEnv:
-        type: string
-      header:
-        type: string
-      versionHeader:
-        type: string
-      version:
-        type: string
 
   backend:
     type: object
@@ -65,10 +44,6 @@ $defs:
         type: string
       enabled:
         type: boolean
-      endpoint:
-        type: string
-      auth:
-        $ref: "#/$defs/auth"
       model:
         type: string
       displayOrder:
@@ -525,22 +500,6 @@ $defs:
       chat: {$ref: '#/$defs/protocolBinding'}
       media: {$ref: '#/$defs/protocolBinding'}
 
-  configuredChatBackend:
-    allOf:
-      - $ref: '#/$defs/backend'
-      - not:
-          anyOf:
-            - required: [endpoint]
-            - required: [auth]
-
-  configuredMediaBackend:
-    allOf:
-      - $ref: '#/$defs/mediaBackend'
-      - not:
-          anyOf:
-            - required: [endpoint]
-            - required: [auth]
-
   providerConfiguration:
     type: object
     additionalProperties: false
@@ -554,8 +513,8 @@ $defs:
       backends:
         type: object
         propertyNames: {pattern: '^\S(?:.*\S)?$'}
-        additionalProperties: {$ref: '#/$defs/configuredChatBackend'}
+        additionalProperties: {$ref: '#/$defs/backend'}
       mediaBackends:
         type: object
         propertyNames: {pattern: '^\S(?:.*\S)?$'}
-        additionalProperties: {$ref: '#/$defs/configuredMediaBackend'}
+        additionalProperties: {$ref: '#/$defs/mediaBackend'}

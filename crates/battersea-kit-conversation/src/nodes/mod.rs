@@ -226,8 +226,8 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
     use battersea_model::{
-        engine::EngineBackendCapabilities, EngineAdapterDebugContext, EngineAuthConfig,
-        EngineBackendConfig, EngineTextStream, Role,
+        engine::EngineBackendCapabilities, EngineAdapterDebugContext, EngineBackendConfig,
+        EngineTextStream, Role,
     };
 
     /// contracts/failures.md, Kits: a kit's provider failure carries the adapter's failure
@@ -282,22 +282,13 @@ mod tests {
                 provider: "test".into(),
                 label: "Test".into(),
                 enabled: true,
-                endpoint: String::new(),
                 model: "validating".into(),
                 display_order: None,
                 chat: EngineChatParameters::neutral(),
                 capabilities: EngineBackendCapabilities::mock(),
                 context_window_tokens: 1_000,
                 options: Default::default(),
-                auth: EngineAuthConfig {
-                    auth_type: "api-key".into(),
-                    api_key: None,
-                    api_key_env: String::new(),
-                    header: None,
-                    version_header: None,
-                    version: None,
-                    has_api_key: false,
-                },
+                credential: None,
                 short_description: String::new(),
                 long_description: String::new(),
             };
