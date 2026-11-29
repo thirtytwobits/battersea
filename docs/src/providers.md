@@ -9,7 +9,7 @@ let mut protocols = battersea_model::ProtocolRegistry::default();
 battersea_providers::register_builtin_adapters(&mut protocols)?;
 let configuration = battersea_config::parse_provider_configuration(source)?;
 let validated = configuration.validate(&protocols)?;
-let providers = validated.bind(&credentials, logger, Arc::new(SystemClock))?;
+let providers = validated.bind(&credentials, logger, Arc::new(SystemClock));
 let chat = providers.chat("office-chat").ok_or("unknown backend")?;
 ```
 
@@ -69,16 +69,22 @@ an options schema. Constructors must avoid provider I/O. Change `contract_versio
 adapter changes continuation or configuration semantics.
 
 Bindings can restrict `content`, `parameters` and `counting`. Backend declarations must fit
-within both the binding and adapter capabilities. `counting: unavailable` disables preflight
-counting; callers must handle that result explicitly. Backend options are checked against the
-registered adapter schema before construction.
+within both the binding and adapter capabilities. A backend lists in `supportedChatParameters`
+each property it states, except one that asks nothing of the service: empty `stopSequences`,
+`temperature` under `temperatureDispatch: never`, and `contextOverflow: error`.
+`counting: unavailable` disables preflight counting; callers must handle that result explicitly.
+Backend options are checked against the registered adapter schema before construction. The mock
+adapter requires no option.
 
 ## Lifetime and recovery
 
 Validation retains the exact adapter registrations. Binding resolves credentials once per used
 service operation and returns an immutable `ConfiguredProviders`. A backend whose service's
-credential does not resolve has no adapter: `chat_refusal` or `media_refusal` gives the refusal,
-and every other backend is bound. Hosts supply a
+credential does not resolve, or whose adapter cannot be made, has no adapter: `chat_refusal` or
+`media_refusal` gives the refusal, and every other backend is bound. A host that attributes logs to the request that caused them, or
+scripts the mock adapter for one run, calls `chat_for_request` for a new adapter with that
+request's logger and options. A host that shows what a media backend would submit calls
+`prepare_media` on the validated configuration, which needs no credential. Hosts supply a
 `CredentialResolver`, or `EnvironmentCredentials` with a non-secret scope revision. Change the
 scope revision when a reference moves to another remote account. Rebind after changing secrets;
 retain the previous registry for its active requests and jobs.
