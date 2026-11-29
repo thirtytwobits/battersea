@@ -83,6 +83,9 @@ function fixture(): FlowDocument {
     version: 3,
     flow_key: "policy",
     title: "Policy",
+    output_encoding: "xml",
+    plain_fragment_delimiter: "blank_line",
+    whitespace_mode: "trim",
     execution,
     nodes: ["a", "z", "sink"].map((id) => ({
       id,

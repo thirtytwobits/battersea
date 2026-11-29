@@ -3711,8 +3711,8 @@ pub battersea_model::engine::EngineChatParameters::top_k: core::option::Option<u
 pub battersea_model::engine::EngineChatParameters::top_logprobs: core::option::Option<u32>
 pub battersea_model::engine::EngineChatParameters::top_p: core::option::Option<f64>
 impl battersea_model::engine::EngineChatParameters
-pub fn battersea_model::engine::EngineChatParameters::default_for_provider(&str) -> Self
 pub fn battersea_model::engine::EngineChatParameters::max_tool_rounds(&self) -> usize
+pub fn battersea_model::engine::EngineChatParameters::neutral() -> Self
 impl core::clone::Clone for battersea_model::engine::EngineChatParameters
 pub fn battersea_model::engine::EngineChatParameters::clone(&self) -> Self
 impl core::cmp::PartialEq for battersea_model::engine::EngineChatParameters

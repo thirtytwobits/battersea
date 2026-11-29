@@ -203,8 +203,7 @@ fn render_flow_prompt_template_node(
 /// Renders a template separator string through the placeholder substitution
 /// so YAML authors can write `separator: "{plain_fragment_delimiter}"`
 /// (etc.) and have the configured delimiter substituted at render time.
-/// Literal separators (no `{` placeholder) are returned untouched and never
-/// trigger placeholder errors, so existing formatter blocks keep working.
+/// A separator with no `{` placeholder is returned as it is.
 fn resolve_template_separator(separator: &str, bindings: &Map<String, Value>) -> Result<String> {
     if separator.contains('{') {
         render_template_string(separator, bindings)

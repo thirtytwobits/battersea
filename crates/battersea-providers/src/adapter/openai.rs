@@ -2200,7 +2200,7 @@ mod tests {
                 response_format: None,
                 output_modalities: None,
                 temperature: 0.2,
-                ..EngineChatParameters::default_for_provider("openai")
+                ..EngineChatParameters::neutral()
             },
             capabilities: openai_capabilities(EngineTemperatureDispatch::Never),
             context_window_tokens: 400_000,
@@ -2245,7 +2245,7 @@ mod tests {
                     response_format: None,
                     output_modalities: None,
                     temperature: 0.9,
-                    ..EngineChatParameters::default_for_provider("openai")
+                    ..EngineChatParameters::neutral()
                 },
                 debug_rules: None,
             },

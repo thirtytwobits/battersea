@@ -796,7 +796,7 @@ pub fn battersea_config::compose_backend_schema(serde_json::value::Value) -> any
 pub fn battersea_config::default_true() -> bool
 pub fn battersea_config::make_auth(&str, core::option::Option<&str>, &str, core::option::Option<&str>, core::option::Option<&str>, core::option::Option<&str>) -> battersea_model::adapter::EngineAuthConfig
 pub fn battersea_config::merge_backend(&str, battersea_config::EngineBackendConfigFile) -> anyhow::Result<battersea_model::adapter::EngineBackendConfig>
-pub fn battersea_config::merge_chat_parameters(&str, battersea_model::engine::EngineChatParameters, battersea_config::EngineChatConfigFile) -> core::result::Result<battersea_model::engine::EngineChatParameters, alloc::string::String>
+pub fn battersea_config::merge_chat_parameters(battersea_model::engine::EngineChatParameters, battersea_config::EngineChatConfigFile) -> core::result::Result<battersea_model::engine::EngineChatParameters, alloc::string::String>
 pub fn battersea_config::merge_media_backend(&str, battersea_config::MediaBackendConfigFile) -> battersea_model::media::MediaBackendConfig
 pub fn battersea_config::non_empty_string(alloc::string::String) -> core::option::Option<alloc::string::String>
 pub fn battersea_config::normalize_backends(&std::collections::hash::map::HashMap<alloc::string::String, battersea_config::EngineBackendConfigFile>) -> anyhow::Result<std::collections::hash::map::HashMap<alloc::string::String, battersea_model::adapter::EngineBackendConfig>>

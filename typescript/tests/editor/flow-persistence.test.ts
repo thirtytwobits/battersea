@@ -1735,7 +1735,6 @@ test("normalizeFlowWorkspaceState repairs invalid persisted data", () => {
     ],
     selectedFlowKey: null as never,
     selectedTarget: undefined as never,
-    selectedNodeId: null as never,
     title: undefined as never
   });
 
@@ -2123,6 +2122,18 @@ test("saving an edited document preserves host metadata and another editor's lay
   assert.deepEqual(saved.metadata, document.metadata);
   assert.deepEqual((saved.layout as Record<string, unknown>).external_editor, document.layout.external_editor);
   assert.deepEqual(document, before);
+});
+
+test("normalizeFlowWorkspaceState reads a selection from selectedTarget alone", () => {
+  const nodeId = "user-prompt-1";
+  assert.deepEqual(
+    normalizeFlowWorkspaceState({ selectedNodeId: nodeId }).selectedTarget,
+    { kind: "none" },
+  );
+  assert.deepEqual(
+    normalizeFlowWorkspaceState({ selectedTarget: { kind: "node", nodeId } }).selectedTarget,
+    { kind: "node", nodeId },
+  );
 });
 
 test("legacy flows cannot enter the editor or be saved without an explicit upgrade", () => {

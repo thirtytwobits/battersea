@@ -1042,7 +1042,7 @@ mod tests {
                 crate::Message::text(crate::Role::User, "User request".to_string()),
             ],
             chat: {
-                let mut chat = EngineChatParameters::default_for_provider("openai");
+                let mut chat = EngineChatParameters::neutral();
                 chat.temperature = 0.7;
                 chat.max_output_tokens = Some(256);
                 chat
@@ -1104,14 +1104,14 @@ mod tests {
         assert_eq!(zero_chars.mock_response_target_chars(), None);
         assert_eq!(negative_delay.mock_stream_delay_multiplier(), 0.0);
         assert_eq!(non_finite_delay.mock_stream_delay_multiplier(), 1.0);
-        let openai_chat = EngineChatParameters::default_for_provider("openai");
+        let openai_chat = EngineChatParameters::neutral();
         assert_eq!(
             openai_chat.tool_execution,
             EngineToolExecutionMode::EngineOrchestrated,
             "engine-orchestrated is the only supported mode now that MCP has been removed"
         );
         assert_eq!(openai_chat.max_output_tokens, None);
-        let mock_chat = EngineChatParameters::default_for_provider("mock");
+        let mock_chat = EngineChatParameters::neutral();
         assert_eq!(
             mock_chat.tool_execution,
             EngineToolExecutionMode::EngineOrchestrated

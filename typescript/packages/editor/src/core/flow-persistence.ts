@@ -11,6 +11,9 @@ import type {
   FlowEdge as WireFlowEdge,
   FlowNode as WireFlowNode,
   FlowNodeDefinition as WireFlowNodeDefinition,
+  OutputEncoding,
+  PlainFragmentDelimiter,
+  WhitespaceMode,
 } from "@battersea/flow";
 import type {
   FlowStudioEdgeBridge,
@@ -54,42 +57,60 @@ export interface FlowStudioWorkspaceState {
    * field. Mirrors {@link WireFlowDocument.output_encoding}. One of
    * `"markdown"`, `"xml"`, or `"plain"`.
    */
-  outputEncoding: string;
+  outputEncoding: OutputEncoding;
   /**
    * Flow-wide field delimiter used when emitting the `plain` encoding via
    * inherit. Mirrors {@link WireFlowDocument.plain_fragment_delimiter}.
    * Catalog enum token: `comma`, `blank_line`, `newline`, `space`, `none`.
    */
-  plainFragmentDelimiter: string;
+  plainFragmentDelimiter: PlainFragmentDelimiter;
   /**
    * Flow-wide whitespace handling. Nodes with their per-node
    * `whitespace_mode` set to `"inherit"` read from this field.
    * Mirrors {@link WireFlowDocument.whitespace_mode}.
    */
-  whitespaceMode: string;
+  whitespaceMode: WhitespaceMode;
   selectedFlowKey: string;
   selectedTarget: FlowStudioSelectionTarget;
   title: string;
 }
 
-/**
- * Default flow-wide encoding when a workspace lacks one (legacy state from
- * before this field existed, or a freshly-created blank flow). Matches the
- * engine-side `default_flow_output_encoding` so old saves stay byte-for-byte.
- */
-export const DEFAULT_FLOW_OUTPUT_ENCODING = "xml";
+/** The flow-wide encoding of a newly created flow. */
+export const DEFAULT_FLOW_OUTPUT_ENCODING: OutputEncoding = "xml";
 
-/**
- * Default flow-wide plain-fragment delimiter when a workspace lacks one.
- * Matches the engine-side `default_flow_plain_fragment_delimiter`.
- */
-export const DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER = "blank_line";
+/** The flow-wide plain-fragment delimiter of a newly created flow. */
+export const DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER: PlainFragmentDelimiter =
+  "blank_line";
 
-/**
- * Default flow-wide whitespace mode when a workspace lacks one. Matches the
- * engine-side `default_flow_whitespace_mode`.
- */
-export const DEFAULT_FLOW_WHITESPACE_MODE = "trim";
+/** The flow-wide whitespace mode of a newly created flow. */
+export const DEFAULT_FLOW_WHITESPACE_MODE: WhitespaceMode = "trim";
+
+const FLOW_OUTPUT_ENCODINGS: readonly OutputEncoding[] = [
+  "markdown",
+  "xml",
+  "plain",
+];
+const FLOW_PLAIN_FRAGMENT_DELIMITERS: readonly PlainFragmentDelimiter[] = [
+  "comma",
+  "blank_line",
+  "newline",
+  "space",
+  "none",
+];
+const FLOW_WHITESPACE_MODES: readonly WhitespaceMode[] = [
+  "trim",
+  "preserve",
+  "compact",
+];
+
+/** `value` when it is one of `values`, else `otherwise`. */
+function oneOf<T extends string>(
+  values: readonly T[],
+  value: unknown,
+  otherwise: T,
+): T {
+  return values.find((candidate) => candidate === value) ?? otherwise;
+}
 
 const FALLBACK_NODE_GRID = {
   startX: 80,
@@ -148,9 +169,7 @@ export function normalizeFlowWorkspaceState(
   value: unknown,
 ): FlowStudioWorkspaceState {
   const candidate = isRecord(value)
-    ? (value as Partial<FlowStudioWorkspaceState> & {
-        selectedNodeId?: unknown;
-      })
+    ? (value as Partial<FlowStudioWorkspaceState>)
     : {};
 
   return {
@@ -172,21 +191,21 @@ export function normalizeFlowWorkspaceState(
     nodes: Array.isArray(candidate.nodes)
       ? candidate.nodes.map(normalizeCanvasNode)
       : [],
-    outputEncoding:
-      typeof candidate.outputEncoding === "string" &&
-      candidate.outputEncoding !== ""
-        ? candidate.outputEncoding
-        : DEFAULT_FLOW_OUTPUT_ENCODING,
-    plainFragmentDelimiter:
-      typeof candidate.plainFragmentDelimiter === "string" &&
-      candidate.plainFragmentDelimiter !== ""
-        ? candidate.plainFragmentDelimiter
-        : DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER,
-    whitespaceMode:
-      typeof candidate.whitespaceMode === "string" &&
-      candidate.whitespaceMode !== ""
-        ? candidate.whitespaceMode
-        : DEFAULT_FLOW_WHITESPACE_MODE,
+    outputEncoding: oneOf(
+      FLOW_OUTPUT_ENCODINGS,
+      candidate.outputEncoding,
+      DEFAULT_FLOW_OUTPUT_ENCODING,
+    ),
+    plainFragmentDelimiter: oneOf(
+      FLOW_PLAIN_FRAGMENT_DELIMITERS,
+      candidate.plainFragmentDelimiter,
+      DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER,
+    ),
+    whitespaceMode: oneOf(
+      FLOW_WHITESPACE_MODES,
+      candidate.whitespaceMode,
+      DEFAULT_FLOW_WHITESPACE_MODE,
+    ),
     selectedFlowKey:
       typeof candidate.selectedFlowKey === "string"
         ? candidate.selectedFlowKey
@@ -401,11 +420,11 @@ export function buildFlowDocumentFromWorkspace(params: {
   execution: WireFlowDocument["execution"];
   nodes: Array<Node<FlowStudioNodeData>>;
   /** Optional override; defaults to {@link DEFAULT_FLOW_OUTPUT_ENCODING}. */
-  outputEncoding?: string;
+  outputEncoding?: OutputEncoding;
   /** Optional override; defaults to {@link DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER}. */
-  plainFragmentDelimiter?: string;
+  plainFragmentDelimiter?: PlainFragmentDelimiter;
   /** Optional override; defaults to {@link DEFAULT_FLOW_WHITESPACE_MODE}. */
-  whitespaceMode?: string;
+  whitespaceMode?: WhitespaceMode;
   title: string;
 }): WireFlowDocument {
   if (params.baselineFlow) requireSupportedFlowVersion(params.baselineFlow);
@@ -557,13 +576,9 @@ export function buildFlowWorkspaceFromDocument(params: {
     edges: mappedEdges,
     execution: structuredClone(params.document.execution),
     nodes,
-    outputEncoding:
-      params.document.output_encoding?.trim() || DEFAULT_FLOW_OUTPUT_ENCODING,
-    plainFragmentDelimiter:
-      params.document.plain_fragment_delimiter?.trim() ||
-      DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER,
-    whitespaceMode:
-      params.document.whitespace_mode?.trim() || DEFAULT_FLOW_WHITESPACE_MODE,
+    outputEncoding: params.document.output_encoding,
+    plainFragmentDelimiter: params.document.plain_fragment_delimiter,
+    whitespaceMode: params.document.whitespace_mode,
     selectedFlowKey: params.document.flow_key,
     selectedTarget: { kind: "none" },
     title: params.document.title ?? "",
@@ -1220,7 +1235,6 @@ function isFlowPortParameterValues(
 }
 
 function normalizeSelectionTarget(value: {
-  selectedNodeId?: unknown;
   selectedTarget?: unknown;
 }): FlowStudioSelectionTarget {
   const selectedTarget = value.selectedTarget;
@@ -1256,10 +1270,7 @@ function normalizeSelectionTarget(value: {
     }
   }
 
-  const legacySelectedNodeId = value.selectedNodeId;
-  return typeof legacySelectedNodeId === "string" && legacySelectedNodeId
-    ? { kind: "node", nodeId: legacySelectedNodeId }
-    : { kind: "none" };
+  return { kind: "none" };
 }
 
 function cloneFlowDocument(document: WireFlowDocument): WireFlowDocument {
@@ -1277,8 +1288,6 @@ function normalizeFlowDocumentForCompare(
     ),
     layout: normalizeFlowLayoutForCompare(document.layout),
     metadata: normalizeJsonValue(document.metadata ?? null),
-    whitespace_mode:
-      document.whitespace_mode?.trim() || DEFAULT_FLOW_WHITESPACE_MODE,
     nodes: [...document.nodes]
       .map((node) => ({
         ...node,

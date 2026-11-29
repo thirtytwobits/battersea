@@ -25,19 +25,16 @@
 
 use crate::{FlowDocument, FlowNode, FlowNodeDefinition, FlowPort};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::ports::effective_parameter_value;
 use crate::template_engine::{render_port_formatter, render_port_formatter_fragments};
 
-/// Encoding selected by a source node's `output_encoding` parameter.
-///
-/// Defaults to [`Self::Xml`] when the parameter value is missing or
-/// unrecognised — matches the historical rule-query default and keeps flows
-/// authored before this parameter existed emitting tagged output. Individual
-/// nodes are free to override the default in their manifest's
-/// `editor.default_value`.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// How a record set or input bundle is rendered into a prompt fragment: a flow document's
+/// `output_encoding`, and the encoding a node's `output_encoding` parameter resolves to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
 pub enum OutputEncoding {
     Markdown,
     Xml,
@@ -45,16 +42,6 @@ pub enum OutputEncoding {
 }
 
 impl OutputEncoding {
-    /// Resolves the encoding from a node parameter value. Unknown / missing →
-    /// `Xml` so legacy flows keep their tagged output.
-    pub fn from_param_value(value: Option<&str>) -> Self {
-        match value {
-            Some("markdown") => Self::Markdown,
-            Some("plain") => Self::Plain,
-            _ => Self::Xml,
-        }
-    }
-
     /// Suffix used in formatter variant keys (`{preset}.{suffix}`).
     pub fn variant_suffix(self) -> &'static str {
         match self {
@@ -105,22 +92,36 @@ impl OutputEncoding {
     }
 }
 
-/// Whitespace handling selected by flow-wide defaults or node parameters.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// Whitespace handling: a flow document's `whitespace_mode`, and the mode a node's
+/// `whitespace_mode` parameter resolves to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
 pub enum WhitespaceMode {
     Trim,
     Preserve,
     Compact,
 }
 
-impl WhitespaceMode {
-    /// Resolves the whitespace mode from a parameter value. Unknown / missing
-    /// values default to `Trim`, matching Concatenate's historical default.
-    pub fn from_param_value(value: Option<&str>) -> Self {
-        match value {
-            Some("preserve") => Self::Preserve,
-            Some("compact") => Self::Compact,
-            _ => Self::Trim,
+/// A flow document's `plain_fragment_delimiter`: what separates the fields of `plain` output.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PlainFragmentDelimiter {
+    Comma,
+    BlankLine,
+    Newline,
+    Space,
+    None,
+}
+
+impl PlainFragmentDelimiter {
+    /// The separator written between fields.
+    pub fn separator(self) -> &'static str {
+        match self {
+            Self::Comma => ",",
+            Self::BlankLine => "\n\n",
+            Self::Newline => "\n",
+            Self::Space => " ",
+            Self::None => "",
         }
     }
 }
@@ -149,21 +150,6 @@ pub fn plain_escape(value: &str, delimiter: &str) -> String {
     } else {
         value.to_string()
     }
-}
-
-/// Resolves a flow document's `output_encoding` field — the flow-wide
-/// fallback for source nodes set to `"inherit"`. Unknown / unset values
-/// land on [`OutputEncoding::Xml`], matching the substrate's historical
-/// default and the protocol-level [`crate::default_flow_output_encoding`]
-/// constant.
-pub fn flow_output_encoding(flow: &FlowDocument) -> OutputEncoding {
-    OutputEncoding::from_param_value(Some(flow.output_encoding.as_str()))
-}
-
-/// Resolves a flow document's `whitespace_mode` field — the flow-wide
-/// fallback for nodes set to `"inherit"`.
-pub fn flow_whitespace_mode(flow: &FlowDocument) -> WhitespaceMode {
-    WhitespaceMode::from_param_value(Some(flow.whitespace_mode.as_str()))
 }
 
 /// Reads the `output_encoding` parameter on a node, resolving the literal
@@ -207,7 +193,7 @@ pub fn read_plain_fragment_delimiter(
         .map(|value| value == "inherit")
         .unwrap_or(true);
     if encoding_is_inherit {
-        return plain_fragment_delimiter_token_to_string(&flow.plain_fragment_delimiter);
+        return flow.plain_fragment_delimiter.separator().to_string();
     }
     let value = effective_parameter_value(node, definition, "plain_fragment_delimiter");
     let token = value
@@ -227,14 +213,13 @@ pub fn read_whitespace_mode(
     definition: &FlowNodeDefinition,
     flow: &FlowDocument,
 ) -> WhitespaceMode {
-    let flow_encoding = flow_output_encoding(flow);
-    let effective_encoding = read_output_encoding(node, definition, flow_encoding);
+    let effective_encoding = read_output_encoding(node, definition, flow.output_encoding);
     let value = effective_parameter_value(node, definition, "whitespace_mode");
     let resolved = match value.as_ref().and_then(|value| value.as_str()) {
         Some("trim") => WhitespaceMode::Trim,
         Some("preserve") => WhitespaceMode::Preserve,
         Some("compact") => WhitespaceMode::Compact,
-        _ => flow_whitespace_mode(flow),
+        _ => flow.whitespace_mode,
     };
     if effective_encoding == OutputEncoding::Markdown && resolved == WhitespaceMode::Compact {
         WhitespaceMode::Trim
@@ -296,7 +281,7 @@ pub fn render_encoding_aware_fragments(
 
 #[cfg(test)]
 mod tests {
-    use super::{flow_whitespace_mode, read_whitespace_mode, WhitespaceMode};
+    use super::{read_whitespace_mode, OutputEncoding, PlainFragmentDelimiter, WhitespaceMode};
     use crate::{
         FlowDocument, FlowNode, FlowNodeClass, FlowNodeDefinition, FlowParameterDataType,
         FlowParameterDefinition, FlowParameterEditor, FlowParameterEditorKind,
@@ -304,7 +289,7 @@ mod tests {
     use serde_json::{json, Value};
     use std::collections::HashMap;
 
-    fn flow(output_encoding: &str, whitespace_mode: &str) -> FlowDocument {
+    fn flow(output_encoding: OutputEncoding, whitespace_mode: WhitespaceMode) -> FlowDocument {
         FlowDocument {
             version: crate::document::FLOW_DOCUMENT_VERSION,
             execution: crate::FlowExecutionPolicy {
@@ -314,9 +299,9 @@ mod tests {
             flow_key: "test-flow".to_string(),
             title: "Test Flow".to_string(),
             description: None,
-            output_encoding: output_encoding.to_string(),
-            plain_fragment_delimiter: "blank_line".to_string(),
-            whitespace_mode: whitespace_mode.to_string(),
+            output_encoding,
+            plain_fragment_delimiter: PlainFragmentDelimiter::BlankLine,
+            whitespace_mode,
             nodes: Vec::new(),
             edges: Vec::new(),
             layout: None,
@@ -384,21 +369,12 @@ mod tests {
     }
 
     #[test]
-    fn flow_whitespace_mode_defaults_unknown_values_to_trim() {
-        assert_eq!(
-            flow_whitespace_mode(&flow("xml", "compact")),
-            WhitespaceMode::Compact
-        );
-        assert_eq!(flow_whitespace_mode(&flow("xml", "")), WhitespaceMode::Trim);
-    }
-
-    #[test]
     fn read_whitespace_mode_inherits_from_flow() {
         assert_eq!(
             read_whitespace_mode(
                 &node(HashMap::new()),
                 &definition(),
-                &flow("xml", "preserve")
+                &flow(OutputEncoding::Xml, WhitespaceMode::Preserve)
             ),
             WhitespaceMode::Preserve
         );
@@ -413,7 +389,7 @@ mod tests {
                     json!("compact")
                 )])),
                 &definition(),
-                &flow("xml", "preserve"),
+                &flow(OutputEncoding::Xml, WhitespaceMode::Preserve),
             ),
             WhitespaceMode::Compact
         );
@@ -428,7 +404,7 @@ mod tests {
                     ("whitespace_mode".to_string(), json!("compact")),
                 ])),
                 &definition(),
-                &flow("xml", "preserve"),
+                &flow(OutputEncoding::Xml, WhitespaceMode::Preserve),
             ),
             WhitespaceMode::Trim
         );
@@ -436,7 +412,7 @@ mod tests {
             read_whitespace_mode(
                 &node(HashMap::new()),
                 &definition(),
-                &flow("markdown", "compact")
+                &flow(OutputEncoding::Markdown, WhitespaceMode::Compact)
             ),
             WhitespaceMode::Trim
         );

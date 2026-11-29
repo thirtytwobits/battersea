@@ -92,11 +92,11 @@ export type FlowDocument = {
     };
     "metadata"?: unknown;
     "nodes": Array<FlowNode>;
-    "output_encoding": string;
-    "plain_fragment_delimiter": string;
+    "output_encoding": OutputEncoding;
+    "plain_fragment_delimiter": PlainFragmentDelimiter;
     "title": string;
     "version": number;
-    "whitespace_mode": string;
+    "whitespace_mode": WhitespaceMode;
 };
 export type FlowDynamicPortGroup = {
     "accepted_token_types"?: Array<string>;
@@ -337,10 +337,12 @@ export type Origin = {
     "operation"?: string | null;
     "provider"?: string | null;
 };
+export type OutputEncoding = "markdown" | "xml" | "plain";
 export type PartialOutput = {
     "blocks"?: Array<unknown>;
     "text"?: string;
 };
+export type PlainFragmentDelimiter = "comma" | "blank_line" | "newline" | "space" | "none";
 export type Reporter = "battersea" | "provider" | "tool";
 export type ToolCallEvidence = {
     "call_id": string;
@@ -353,6 +355,7 @@ export type ToolCode = "invalid_tool_continuation" | "tool_continuation_conflict
 export type WatchdogFailure = {
     "limit_ms": number;
 };
+export type WhitespaceMode = "trim" | "preserve" | "compact";
 
 // defaults.d.ts
 export declare const FLOW_DOCUMENT_VERSION = 3;
@@ -417,11 +420,11 @@ export declare const flows: {
             label: string;
         };
     }[];
-    output_encoding: string;
-    plain_fragment_delimiter: string;
+    output_encoding: "xml";
+    plain_fragment_delimiter: "blank_line";
     title: string;
     version: number;
-    whitespace_mode: string;
+    whitespace_mode: "preserve";
 }[];
 
 // index.d.ts

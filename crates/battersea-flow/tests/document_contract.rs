@@ -33,6 +33,36 @@ fn canonical_round_trip_preserves_authored_policy_and_opaque_editor_values() {
     );
 }
 
+/// A document that holds every required field.
+fn document() -> serde_json::Value {
+    json!({"version": 3, "execution": battersea_flow::FlowExecutionPolicy { source_order: vec![], limits: battersea_flow::FlowExecutionLimits::default() }, "flow_key": "test", "title": "Example", "output_encoding": "xml", "plain_fragment_delimiter": "blank_line", "whitespace_mode": "trim"})
+}
+
+const FLOW_WIDE_RENDERING_FIELDS: [&str; 3] = [
+    "output_encoding",
+    "plain_fragment_delimiter",
+    "whitespace_mode",
+];
+
+#[test]
+fn a_document_that_omits_a_flow_wide_rendering_field_is_refused() {
+    load_document(&document().to_string()).unwrap();
+    for field in FLOW_WIDE_RENDERING_FIELDS {
+        let mut incomplete = document();
+        incomplete.as_object_mut().unwrap().remove(field);
+        assert!(load_document(&incomplete.to_string()).is_err(), "{field}");
+    }
+}
+
+#[test]
+fn a_flow_wide_rendering_field_outside_its_enumeration_is_refused() {
+    for field in FLOW_WIDE_RENDERING_FIELDS {
+        let mut unknown = document();
+        unknown[field] = json!("no-such-value");
+        assert!(load_document(&unknown.to_string()).is_err(), "{field}");
+    }
+}
+
 #[test]
 fn only_explicit_upgrade_invocation_runs_a_registered_transformation() {
     use std::sync::{
@@ -45,11 +75,13 @@ fn only_explicit_upgrade_invocation_runs_a_registered_transformation() {
     upgrades
         .register(0, 3, move |mut value| {
             flag.store(true, Ordering::SeqCst);
-            value["version"] = json!(3);
-            value["execution"] = json!(battersea_flow::FlowExecutionPolicy {
-                source_order: vec![],
-                limits: battersea_flow::FlowExecutionLimits::default()
-            });
+            let current = document();
+            for field in ["version", "execution"]
+                .into_iter()
+                .chain(FLOW_WIDE_RENDERING_FIELDS)
+            {
+                value[field] = current[field].clone();
+            }
             Ok(value)
         })
         .unwrap();

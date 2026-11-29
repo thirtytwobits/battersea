@@ -124,6 +124,20 @@ fn check_refuses_each_name_outside_the_namespace() {
 }
 
 #[test]
+fn a_manifest_whose_root_is_a_list_of_definitions_is_refused() {
+    let (_, definitions) = MANIFEST.split_once("node_definitions:\n").unwrap();
+    let list: String = definitions
+        .lines()
+        .map(|line| format!("{}\n", line.strip_prefix("  ").unwrap_or(line)))
+        .collect();
+    assert!(list.starts_with("- class_name:"));
+    assert!(matches!(
+        kit(leak(list)).check(),
+        Err(KitError::Manifest { .. })
+    ));
+}
+
+#[test]
 fn check_reads_the_manifest_without_the_kits_datatypes() {
     let manifest = leak(MANIFEST.replace(
         "    kind: sink\n",
@@ -436,6 +450,9 @@ fn flow(key: &str) -> String {
         r#"flow 1 "{key}" {{
     version = 3;
     title = "{key}";
+    output_encoding = "xml";
+    plain_fragment_delimiter = "blank_line";
+    whitespace_mode = "trim";
     execution = {{"source_order": ["source"], "limits": {limits}}};
     node "source" "ExampleSource" {{"instance_name": "Source"}}
     node "sink" "ExampleSink" {{"instance_name": "Sink"}}

@@ -316,6 +316,9 @@ fn flow(name: &str) -> String {
         r#"flow 1 "{name}" {{
     version = 3;
     title = "{name}";
+    output_encoding = "xml";
+    plain_fragment_delimiter = "blank_line";
+    whitespace_mode = "trim";
     execution = {{"source_order": ["prompt"], "limits": {limits}}};
     node "prompt" "ConversationStaticPrompt" {{"instance_name": "Prompt", "parameter_values": {{"text": "hello"}}}}
 }}"#
@@ -672,7 +675,7 @@ fn request(
         shared: EngineAdapterRequest {
             operation: EngineOperation::FlowTextStream,
             messages: vec![Message::text(Role::User, text.into())],
-            chat: battersea_model::engine::EngineChatParameters::default_for_provider("reference"),
+            chat: battersea_model::engine::EngineChatParameters::neutral(),
             debug_rules: None,
         },
         local_tools: vec![],

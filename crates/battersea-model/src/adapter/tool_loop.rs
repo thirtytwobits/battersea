@@ -520,7 +520,7 @@ mod tests {
                     crate::Message::text(crate::Role::System, String::new()),
                     crate::Message::text(crate::Role::User, String::new()),
                 ],
-                chat: EngineChatParameters::default_for_provider("test"),
+                chat: EngineChatParameters::neutral(),
                 debug_rules: None,
             },
             local_tools: vec![EngineLocalToolDefinition {

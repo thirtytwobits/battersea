@@ -148,31 +148,9 @@ struct FlowManifestDocument {
     node_definitions: Vec<FlowManifestNodeDefinition>,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
-#[serde(untagged)]
-enum FlowManifestRoot {
-    Document(FlowManifestDocument),
-    LegacyList(Vec<FlowManifestNodeDefinition>),
-}
-
 struct FlowManifestCatalog {
     formatter_blocks: BTreeMap<String, FlowPromptTemplateDefinition>,
     node_definitions: Vec<FlowManifestNodeDefinition>,
-}
-
-impl From<FlowManifestRoot> for FlowManifestCatalog {
-    fn from(root: FlowManifestRoot) -> Self {
-        match root {
-            FlowManifestRoot::Document(document) => Self {
-                formatter_blocks: document.formatter_blocks,
-                node_definitions: document.node_definitions,
-            },
-            FlowManifestRoot::LegacyList(node_definitions) => Self {
-                formatter_blocks: BTreeMap::new(),
-                node_definitions,
-            },
-        }
-    }
 }
 
 fn builtin_post_activate_signal_port() -> FlowSignalPortDefinition {
@@ -396,8 +374,12 @@ fn normalize_manifest_definition_with_blocks(
 }
 
 fn parse_manifest_catalog(source: &str) -> Result<FlowManifestCatalog, String> {
-    let root: FlowManifestRoot = serde_yaml::from_str(source).map_err(|error| error.to_string())?;
-    Ok(FlowManifestCatalog::from(root))
+    let document: FlowManifestDocument =
+        serde_yaml::from_str(source).map_err(|error| error.to_string())?;
+    Ok(FlowManifestCatalog {
+        formatter_blocks: document.formatter_blocks,
+        node_definitions: document.node_definitions,
+    })
 }
 
 /// Parse an explicit manifest for host composition before `Catalog` validates the combined definitions.

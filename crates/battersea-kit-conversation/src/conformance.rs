@@ -363,6 +363,9 @@ fn flow(key: &str, sources: &[&str], body: &str) -> String {
         r#"flow 1 "{key}" {{
     version = 3;
     title = "{key}";
+    output_encoding = "xml";
+    plain_fragment_delimiter = "blank_line";
+    whitespace_mode = "trim";
     execution = {{"source_order": {sources}, "limits": {limits}}};
 {body}
 }}"#

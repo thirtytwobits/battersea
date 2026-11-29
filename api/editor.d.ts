@@ -1046,7 +1046,7 @@ export {};
  * Persists and restores flow persistence for the editor's dataflow workspace.
  */
 import type { Node } from "@xyflow/react";
-import type { FlowDocument as WireFlowDocument, FlowNodeDefinition as WireFlowNodeDefinition } from "@battersea/flow";
+import type { FlowDocument as WireFlowDocument, FlowNodeDefinition as WireFlowNodeDefinition, OutputEncoding, PlainFragmentDelimiter, WhitespaceMode } from "@battersea/flow";
 import type { FlowStudioEdge, FlowStudioSelectionTarget } from "./dataflow-editor-state.js";
 import type { FlowStudioNodeData } from "./flow-drag.js";
 export interface FlowStudioWorkspaceState {
@@ -1062,39 +1062,29 @@ export interface FlowStudioWorkspaceState {
      * field. Mirrors {@link WireFlowDocument.output_encoding}. One of
      * `"markdown"`, `"xml"`, or `"plain"`.
      */
-    outputEncoding: string;
+    outputEncoding: OutputEncoding;
     /**
      * Flow-wide field delimiter used when emitting the `plain` encoding via
      * inherit. Mirrors {@link WireFlowDocument.plain_fragment_delimiter}.
      * Catalog enum token: `comma`, `blank_line`, `newline`, `space`, `none`.
      */
-    plainFragmentDelimiter: string;
+    plainFragmentDelimiter: PlainFragmentDelimiter;
     /**
      * Flow-wide whitespace handling. Nodes with their per-node
      * `whitespace_mode` set to `"inherit"` read from this field.
      * Mirrors {@link WireFlowDocument.whitespace_mode}.
      */
-    whitespaceMode: string;
+    whitespaceMode: WhitespaceMode;
     selectedFlowKey: string;
     selectedTarget: FlowStudioSelectionTarget;
     title: string;
 }
-/**
- * Default flow-wide encoding when a workspace lacks one (legacy state from
- * before this field existed, or a freshly-created blank flow). Matches the
- * engine-side `default_flow_output_encoding` so old saves stay byte-for-byte.
- */
-export declare const DEFAULT_FLOW_OUTPUT_ENCODING = "xml";
-/**
- * Default flow-wide plain-fragment delimiter when a workspace lacks one.
- * Matches the engine-side `default_flow_plain_fragment_delimiter`.
- */
-export declare const DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER = "blank_line";
-/**
- * Default flow-wide whitespace mode when a workspace lacks one. Matches the
- * engine-side `default_flow_whitespace_mode`.
- */
-export declare const DEFAULT_FLOW_WHITESPACE_MODE = "trim";
+/** The flow-wide encoding of a newly created flow. */
+export declare const DEFAULT_FLOW_OUTPUT_ENCODING: OutputEncoding;
+/** The flow-wide plain-fragment delimiter of a newly created flow. */
+export declare const DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER: PlainFragmentDelimiter;
+/** The flow-wide whitespace mode of a newly created flow. */
+export declare const DEFAULT_FLOW_WHITESPACE_MODE: WhitespaceMode;
 /**
  * This editor's namespace within a flow document's client-scoped layout.
  *
@@ -1116,11 +1106,11 @@ export declare function buildFlowDocumentFromWorkspace(params: {
     execution: WireFlowDocument["execution"];
     nodes: Array<Node<FlowStudioNodeData>>;
     /** Optional override; defaults to {@link DEFAULT_FLOW_OUTPUT_ENCODING}. */
-    outputEncoding?: string;
+    outputEncoding?: OutputEncoding;
     /** Optional override; defaults to {@link DEFAULT_FLOW_PLAIN_FRAGMENT_DELIMITER}. */
-    plainFragmentDelimiter?: string;
+    plainFragmentDelimiter?: PlainFragmentDelimiter;
     /** Optional override; defaults to {@link DEFAULT_FLOW_WHITESPACE_MODE}. */
-    whitespaceMode?: string;
+    whitespaceMode?: WhitespaceMode;
     title: string;
 }): WireFlowDocument;
 export declare function buildFlowValidationDocument(params: {

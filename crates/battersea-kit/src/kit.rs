@@ -122,15 +122,12 @@ impl Kit {
 
     /// The manifest's formatter blocks and definitions as written, without normalisation.
     fn raw(&self) -> Result<(RawBlocks, Vec<RawDefinition>), KitError> {
-        let root: RawRoot =
+        let document: RawDocument =
             serde_yaml::from_str(self.manifest).map_err(|e| KitError::Manifest {
                 kit: self.name.into(),
                 message: e.to_string(),
             })?;
-        Ok(match root {
-            RawRoot::Document(document) => (document.formatter_blocks, document.node_definitions),
-            RawRoot::List(definitions) => (BTreeMap::new(), definitions),
-        })
+        Ok((document.formatter_blocks, document.node_definitions))
     }
 
     /// Refuses a name, a registered token type, a handler id, a class name or a token
@@ -271,12 +268,6 @@ fn referenced_token_types(definition: &RawDefinition) -> Vec<String> {
 
 type RawBlocks = BTreeMap<String, FlowPromptTemplateDefinition>;
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum RawRoot {
-    Document(RawDocument),
-    List(Vec<RawDefinition>),
-}
 #[derive(Deserialize)]
 struct RawDocument {
     #[serde(default)]

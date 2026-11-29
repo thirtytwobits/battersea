@@ -618,6 +618,9 @@ fn run(host: &FileHost, id: &str) -> Run {
 flow 1 "{id}" {{
     version = 3;
     title = "Conversation";
+    output_encoding = "xml";
+    plain_fragment_delimiter = "blank_line";
+    whitespace_mode = "trim";
     execution = {{"source_order":["prompt"],"limits":{limits}}};
     node "prompt" "ConversationStaticPrompt" {{"instance_name":"Prompt","parameter_values":{{"text":"hello"}}}}
 }}

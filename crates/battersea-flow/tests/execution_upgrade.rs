@@ -29,6 +29,7 @@ fn node(id: &str, definition: &str) -> Value {
 
 fn old_flow() -> Value {
     json!({"version":1,"flow_key":"upgrade-fixture","title":"Upgrade fixture",
+        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "nodes":[node("hybrid","Hybrid"),node("z-source","Source"),node("a-source","Source"),node("stream","Stream"),node("sink","Sink")],
         "edges":[
             {"id":"dependency","source_node_id":"a-source","source_port":"out","target_node_id":"hybrid","target_port":"budget","order":7},
@@ -248,6 +249,7 @@ fn catalogue_accepts_token_fanout_but_requires_one_producer_per_input() {
     let catalogue = battersea_flow::catalog::Catalog::from_definitions(entries, registry).unwrap();
     let mut flow: FlowDocument = serde_json::from_value(json!({
         "version":battersea_flow::document::FLOW_DOCUMENT_VERSION,"flow_key":"fanout","title":"Fan-out",
+        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "execution":{"source_order":["source"],"limits":FlowExecutionLimits::default()},
         "nodes":[{"id":"source","definition_name":"Stream","instance_name":"Source"},{"id":"a","definition_name":"Sink","instance_name":"A"},{"id":"b","definition_name":"Sink","instance_name":"B"}],
         "edges":[{"id":"a","source_node_id":"source","source_port":"out","target_node_id":"a","target_port":"in","queue":battersea_flow::FlowQueueLimits::default()},

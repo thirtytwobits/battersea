@@ -11,6 +11,7 @@ fn definition() -> FlowNodeDefinition {
 }
 fn document(policy: Value) -> FlowDocument {
     serde_json::from_value(json!({"version":3,"flow_key":"failure","title":"Failure",
+        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "execution":{"source_order":[],"limits":FlowExecutionLimits::default()},
         "nodes":[{"id":"node","instance_name":"Node","definition_name":"Node","failure_policy":policy}]})).unwrap()
 }

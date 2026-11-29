@@ -187,6 +187,7 @@ fn signal(id: &str, source: (&str, &str), target: (&str, &str)) -> Value {
 fn flow(nodes: Value, edges: Value) -> FlowDocument {
     serde_json::from_value(json!({
         "version": FLOW_DOCUMENT_VERSION, "flow_key": "validation", "title": "Validation",
+        "output_encoding": "xml", "plain_fragment_delimiter": "blank_line", "whitespace_mode": "trim",
         "execution": {"source_order": [], "limits": FlowExecutionLimits::default()},
         "nodes": nodes, "edges": edges
     }))

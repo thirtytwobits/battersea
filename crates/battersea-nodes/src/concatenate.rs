@@ -84,7 +84,7 @@ impl ConcatenateConfig {
         definition: &FlowNodeDefinition,
         flow: &battersea_flow::FlowDocument,
     ) -> Self {
-        let flow_encoding = battersea_flow::output_encoding::flow_output_encoding(flow);
+        let flow_encoding = flow.output_encoding;
         let encoding =
             battersea_flow::output_encoding::read_output_encoding(node, definition, flow_encoding);
         let plain_fragment_delimiter =

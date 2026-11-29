@@ -456,14 +456,11 @@ impl EngineBackendCapabilities {
 }
 
 impl EngineChatParameters {
-    /// Neutral placeholder parameters for a backend that carries no real
-    /// model — the disabled "unavailable backend" sentinel and in-crate
-    /// tests. This is NOT a config fallback: the live config loader
-    /// (`resolve_chat_parameters`) never calls it and instead hard-errors
-    /// when a backend omits a required chat property. The `provider`
-    /// argument is retained only so existing test call-sites compile; it
-    /// no longer selects any provider- or model-specific value.
-    pub fn default_for_provider(_provider: &str) -> Self {
+    /// Neutral parameters for a backend that carries no model: the
+    /// "unavailable backend" sentinel, and tests. Configuration is never
+    /// completed from them: `resolve_chat_parameters` refuses a backend that
+    /// omits a required chat property.
+    pub fn neutral() -> Self {
         Self {
             response_format: None,
             output_modalities: None,

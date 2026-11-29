@@ -353,13 +353,6 @@ pub fn resolve_chat_parameters(
     Ok(chat)
 }
 pub fn merge_chat_parameters(
-    // The `provider` parameter is kept on the signature so callers
-    // don't have to thread a different shape through; the only
-    // historical user (provider-specific tool-execution fallbacks)
-    // was removed when `engine-orchestrated` became the sole
-    // supported mode. Underscore-prefixed to silence unused-arg
-    // warnings until a future refactor needs it again.
-    _provider: &str,
     mut chat: EngineChatParameters,
     configured: EngineChatConfigFile,
 ) -> std::result::Result<EngineChatParameters, String> {

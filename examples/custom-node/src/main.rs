@@ -343,6 +343,9 @@ fn run(id: &str) -> Run {
 flow 1 "example" {{
     version = 3;
     title = "Example";
+    output_encoding = "xml";
+    plain_fragment_delimiter = "blank_line";
+    whitespace_mode = "trim";
     execution = {{"source_order":["source"],"limits":{limits}}};
     node "source" "Source" {{"instance_name":"Source"}}
     node "sink" "Sink" {{"instance_name":"Sink"}}
