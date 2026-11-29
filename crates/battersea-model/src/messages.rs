@@ -43,22 +43,15 @@ pub enum ContentBlock {
         id: String,
         content: Value,
     },
+    /// Reasoning a service returned, replayed only to the binding it came from.
     Reasoning {
-        provider: String,
-        text: String,
-        signature: Option<String>,
-    },
-    NativeV2 {
-        origin: crate::ProviderContentOrigin,
-        payload: Value,
-    },
-    ReasoningV2 {
         origin: crate::ProviderContentOrigin,
         text: String,
         signature: Option<String>,
     },
+    /// A service's own content, replayed only to the binding it came from.
     Native {
-        provider: String,
+        origin: crate::ProviderContentOrigin,
         payload: Value,
     },
 }
@@ -89,12 +82,22 @@ impl Message {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The origin of a block that the binding `revision` of the fixture service returned.
+    fn origin(revision: &str) -> crate::ProviderContentOrigin {
+        crate::ProviderContentOrigin {
+            provider: "fixture".into(),
+            adapter: "fixture-protocol".into(),
+            binding_revision: revision.into(),
+        }
+    }
+
     #[test]
     fn native_content_round_trip_preserves_signature_and_unknown_fields() {
         let message = Message {
             role: Role::Assistant,
             content: vec![ContentBlock::Native {
-                provider: "fixture".into(),
+                origin: origin("accepted"),
                 payload: serde_json::json!({"signature": "signed-by-provider", "future": [true, {"opaque": "bytes"}]}),
             }],
         };
@@ -119,7 +122,7 @@ mod tests {
                 mime_type: "image/png".into(),
             },
             ContentBlock::Native {
-                provider: "fixture".into(),
+                origin: origin("accepted"),
                 payload: Value::Null,
             },
         ] {
@@ -139,5 +142,36 @@ mod tests {
             &[text, Message::text(Role::System, "instructions".into())]
         )
         .is_err());
+    }
+
+    #[test]
+    fn native_and_reasoning_content_is_admitted_only_for_the_provider_that_returned_it() {
+        let continuing = crate::ContentCapabilities {
+            native_continuation: true,
+            ..crate::ContentCapabilities::text()
+        };
+        let returned = origin("accepted");
+        let messages = [
+            ContentBlock::Native {
+                origin: returned.clone(),
+                payload: serde_json::json!({"opaque": true}),
+            },
+            ContentBlock::Reasoning {
+                origin: returned.clone(),
+                text: "thought".into(),
+                signature: Some("signed".into()),
+            },
+        ]
+        .map(|block| Message {
+            role: Role::Assistant,
+            content: vec![block],
+        });
+        for message in &messages {
+            let admit = |provider: &str| {
+                crate::validate_messages(provider, &continuing, std::slice::from_ref(message))
+            };
+            assert!(admit(&returned.provider).is_ok());
+            assert!(admit("another-provider").is_err());
+        }
     }
 }

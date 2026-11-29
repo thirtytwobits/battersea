@@ -9,7 +9,10 @@
     )),
     allow(dead_code)
 )]
-use battersea_model::{Authentication, ErrorKind, Failure, ProviderBinding, SecretString};
+use battersea_model::{
+    Authentication, EngineBackendConfig, ErrorKind, Failure, ProviderBinding,
+    ProviderContentOrigin, SecretString,
+};
 use reqwest::{
     header::{HeaderMap, HeaderName, HeaderValue},
     RequestBuilder,
@@ -28,6 +31,11 @@ pub(crate) fn required<'a>(
             ErrorKind::InvalidRequest,
         )
     })
+}
+
+/// The origin of the content `backend`'s service returns: the binding it is reached through.
+pub(crate) fn origin(backend: &EngineBackendConfig) -> Result<ProviderContentOrigin, Failure> {
+    Ok(required(&backend.provider, backend.binding.as_ref())?.origin())
 }
 
 pub(crate) fn headers(

@@ -233,27 +233,18 @@ pub(crate) fn messages(
                         _ => return Err(invalid(provider, "Unknown content encoder.")),
                     }
                 }
-                ContentBlock::NativeV2 { .. } | ContentBlock::ReasoningV2 { .. } => {
-                    return Err(invalid(
-                        provider,
-                        "Continuation was not admitted through its binding.",
-                    ))
-                }
-                ContentBlock::Native {
-                    provider: owner,
-                    payload,
-                } => {
-                    if owner != provider {
+                ContentBlock::Native { origin, payload } => {
+                    if origin.provider != provider {
                         return Err(invalid(provider, "Cross-provider native continuation."));
                     }
                     payload.clone()
                 }
                 ContentBlock::Reasoning {
-                    provider: owner,
+                    origin,
                     text,
                     signature,
                 } => {
-                    if owner != provider {
+                    if origin.provider != provider {
                         return Err(invalid(provider, "Cross-provider reasoning continuation."));
                     }
                     match protocol {

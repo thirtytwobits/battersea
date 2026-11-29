@@ -197,7 +197,9 @@ impl EngineAdapter for AnthropicEngineAdapter {
         let logger = self.logger.clone();
         let context = self.context.clone();
         let operation = request.shared.operation;
-        let decoder = Arc::new(std::sync::Mutex::new(AnthropicStreamDecoder::default()));
+        let decoder = Arc::new(std::sync::Mutex::new(AnthropicStreamDecoder::new(
+            crate::connection::origin(&self.backend)?,
+        )));
         let unfinished = decoder.clone();
         let stream = crate::http_payload::bounded_stream(response)
             .eventsource()
@@ -392,6 +394,7 @@ impl ToolConversation for AnthropicToolConversation {
         results: Vec<ExecutedToolCall>,
         events: &ToolEventSender,
     ) -> Result<Vec<EngineLocalToolCall>, Failure> {
+        let origin = crate::connection::origin(&self.backend)?;
         if !results.is_empty() {
             self.messages.push(
                 json!({"role": "user", "content": results.into_iter().map(|item| json!({
@@ -493,7 +496,7 @@ impl ToolConversation for AnthropicToolConversation {
                 events,
                 EngineTextStreamEvent::ContentBlock {
                     block: battersea_model::ContentBlock::Native {
-                        provider: "anthropic".into(),
+                        origin: origin.clone(),
                         payload: payload.clone(),
                     },
                 },
@@ -929,13 +932,23 @@ enum AnthropicStreamEvent {
     Unmodelled,
 }
 
-#[derive(Default)]
 struct AnthropicStreamDecoder {
+    /// The binding the stream's content comes from.
+    origin: battersea_model::ProviderContentOrigin,
     blocks: std::collections::BTreeMap<u32, Value>,
     arguments: std::collections::BTreeMap<u32, String>,
     stop: Option<(super::StopClass, Value)>,
 }
 impl AnthropicStreamDecoder {
+    fn new(origin: battersea_model::ProviderContentOrigin) -> Self {
+        Self {
+            origin,
+            blocks: Default::default(),
+            arguments: Default::default(),
+            stop: None,
+        }
+    }
+
     /// Takes the content blocks the stream opened and did not close. A block holds the text,
     /// thinking and signature received for it; tool arguments received for a block are its
     /// `partial_json`, as Anthropic names the fragments.
@@ -1011,7 +1024,7 @@ impl AnthropicStreamDecoder {
                     }
                     events.push(EngineTextStreamEvent::ContentBlock {
                         block: battersea_model::ContentBlock::Native {
-                            provider: "anthropic".into(),
+                            origin: self.origin.clone(),
                             payload,
                         },
                     });

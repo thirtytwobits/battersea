@@ -339,10 +339,10 @@ async fn services_sharing_an_adapter_keep_authentication_continuation_and_revisi
         .into_iter()
         .find_map(|e| {
             if let EngineTextStreamEvent::ContentBlock {
-                block: ContentBlock::NativeV2 { origin, payload },
+                block: block @ ContentBlock::Native { .. },
             } = e
             {
-                Some(ContentBlock::NativeV2 { origin, payload })
+                Some(block)
             } else {
                 None
             }
@@ -1164,25 +1164,6 @@ fn a_backend_states_no_address_or_credential_of_its_own() {
             "{stated:?} on a backend is refused"
         );
     }
-}
-
-#[test]
-fn explicit_content_upgrade_preserves_its_source() {
-    let origin = ProviderContentOrigin {
-        provider: "office".into(),
-        adapter: "openai-responses".into(),
-        binding_revision: "accepted".into(),
-    };
-    let message = Message {
-        role: Role::Assistant,
-        content: vec![ContentBlock::Native {
-            provider: "openai".into(),
-            payload: json!({"signature":"opaque"}),
-        }],
-    };
-    let upgraded = upgrade_provider_content(&message, "openai", &origin).unwrap();
-    assert!(matches!(&upgraded.content[0],ContentBlock::NativeV2 { origin:o,.. } if o==&origin));
-    assert!(matches!(&message.content[0], ContentBlock::Native { .. }));
 }
 
 fn media_configuration(protocol: &str, url: &str) -> ProviderConfiguration {

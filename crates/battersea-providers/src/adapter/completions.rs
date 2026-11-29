@@ -474,7 +474,7 @@ fn messages(provider: &str, messages: &[Message]) -> Result<Vec<Value>, Failure>
                 },
                 ContentBlock::ToolCall { id,name,arguments } => calls.push(json!({"id":id,"type":"function","function":{"name":local_tool_name(name),"arguments":arguments.to_string()}})),
                 ContentBlock::ToolResult { id,content } => { special=true;result.push(json!({"role":"tool","tool_call_id":id,"content":content.to_string()})); },
-                ContentBlock::Native { provider:owner,payload } if owner == provider && payload["role"] == "assistant" => { special=true;result.push(payload.clone()); },
+                ContentBlock::Native { origin,payload } if origin.provider == provider && payload["role"] == "assistant" => { special=true;result.push(payload.clone()); },
                 _ => return Err(Failure::new(provider,"Unsupported Chat Completions content.",ErrorKind::InvalidRequest)),
             }
         }
@@ -705,7 +705,7 @@ impl ToolConversation for Conversation {
             events,
             EngineTextStreamEvent::ContentBlock {
                 block: ContentBlock::Native {
-                    provider: provider.clone(),
+                    origin: crate::connection::origin(&self.backend)?,
                     payload: message.clone(),
                 },
             },
@@ -1004,11 +1004,7 @@ fn validate_completion_events(
             }
             EngineTextStreamEvent::ContentBlock { block } => {
                 let payload = match block {
-                    ContentBlock::Native {
-                        provider: owner,
-                        payload,
-                    } if owner == provider => payload,
-                    ContentBlock::NativeV2 { origin, payload }
+                    ContentBlock::Native { origin, payload }
                         if origin == &checkpoint.binding.origin =>
                     {
                         payload

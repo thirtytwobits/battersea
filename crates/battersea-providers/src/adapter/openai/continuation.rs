@@ -117,7 +117,13 @@ impl OpenAiEngineAdapter {
                     "Responses checkpoint does not match its request and binding.",
                 ));
             }
-            response_events(&self.backend.provider, request, &checkpoint.response, false)?;
+            response_events(
+                &self.backend.provider,
+                &binding.origin,
+                request,
+                &checkpoint.response,
+                false,
+            )?;
         }
         Ok(binding)
     }
@@ -202,26 +208,22 @@ impl OpenAiEngineAdapter {
                 "Responses calls differ from the retained response.",
             ));
         }
-        let expected =
-            response_events(&self.backend.provider, request, &checkpoint.response, true)?;
+        let expected = response_events(
+            &self.backend.provider,
+            &binding.origin,
+            request,
+            &checkpoint.response,
+            true,
+        )?;
         let mut actual = turn.events.clone();
         for event in &mut actual {
             match event {
                 EngineTextStreamEvent::MessageStart { turn_index } => *turn_index = 0,
                 EngineTextStreamEvent::TokenUsage { usage } => usage.turn_index = 0,
                 EngineTextStreamEvent::ContentBlock {
-                    block: block @ ContentBlock::NativeV2 { .. },
-                } => {
-                    let ContentBlock::NativeV2 { origin, payload } = block else {
-                        unreachable!()
-                    };
-                    if origin != &binding.origin {
-                        return Err(invalid("Responses event belongs to another binding."));
-                    }
-                    *block = ContentBlock::Native {
-                        provider: self.backend.provider.clone(),
-                        payload: payload.clone(),
-                    };
+                    block: ContentBlock::Native { origin, .. },
+                } if origin != &binding.origin => {
+                    return Err(invalid("Responses event belongs to another binding."));
                 }
                 _ => (),
             }
@@ -335,8 +337,14 @@ impl OpenAiEngineAdapter {
         // The completed native response determines durable events; partial stream observations
         // remain diagnostics and cannot disagree with restored output.
         let about = |failure| crate::http_payload::about(failure, &response);
-        let events =
-            response_events(&self.backend.provider, request, &response, false).map_err(about)?;
+        let events = response_events(
+            &self.backend.provider,
+            &binding.origin,
+            request,
+            &response,
+            false,
+        )
+        .map_err(about)?;
         let calls = collect_openai_function_calls(&response).map_err(about)?;
         emit_response(
             self.logger.as_ref(),
@@ -384,6 +392,7 @@ impl OpenAiEngineAdapter {
 /// Project completed native evidence in a fixed order. The registry adds final structured output.
 fn response_events(
     provider: &str,
+    origin: &battersea_model::ProviderContentOrigin,
     request: &ConversationRequest,
     response: &Value,
     structured: bool,
@@ -473,7 +482,7 @@ fn response_events(
     for item in output {
         events.push(EngineTextStreamEvent::ContentBlock {
             block: ContentBlock::Native {
-                provider: provider.into(),
+                origin: origin.clone(),
                 payload: item.clone(),
             },
         });

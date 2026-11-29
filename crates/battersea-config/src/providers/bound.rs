@@ -18,63 +18,34 @@ impl Context {
     fn invalid(&self, message: &'static str) -> Failure {
         Failure::new(&self.binding.provider, message, ErrorKind::InvalidRequest)
     }
-    fn admit(&self, request: &mut EngineTextStreamRequest) -> Result<(), Failure> {
-        for message in &mut request.shared.messages {
-            for block in &mut message.content {
-                *block = match block.clone() {
-                    ContentBlock::NativeV2 { origin, payload }
-                        if origin == self.binding.origin() =>
-                    {
-                        ContentBlock::Native {
-                            provider: origin.provider,
-                            payload,
-                        }
-                    }
-                    ContentBlock::ReasoningV2 {
-                        origin,
-                        text,
-                        signature,
-                    } if origin == self.binding.origin() => ContentBlock::Reasoning {
-                        provider: origin.provider,
-                        text,
-                        signature,
-                    },
-                    ContentBlock::NativeV2 { .. }
-                    | ContentBlock::ReasoningV2 { .. }
-                    | ContentBlock::Native { .. }
-                    | ContentBlock::Reasoning { .. } => return Err(self.invalid(
-                        "Continuation belongs to another binding or requires an explicit upgrade.",
-                    )),
-                    block => block,
-                };
-            }
+    /// Refuses `messages` that carry native or reasoning content another binding returned.
+    fn admit(&self, messages: &[Message]) -> Result<(), Failure> {
+        let own = self.binding.origin();
+        let foreign = messages
+            .iter()
+            .flat_map(|message| &message.content)
+            .any(|block| {
+                matches!(
+                    block,
+                    ContentBlock::Native { origin, .. } | ContentBlock::Reasoning { origin, .. }
+                        if origin != &own
+                )
+            });
+        if foreign {
+            return Err(self.invalid("Continuation belongs to another binding."));
         }
         Ok(())
     }
     fn event(&self, event: EngineTextStreamEvent) -> Result<EngineTextStreamEvent, Failure> {
+        if let EngineTextStreamEvent::ContentBlock {
+            block: ContentBlock::Native { origin, .. } | ContentBlock::Reasoning { origin, .. },
+        } = &event
+        {
+            if origin != &self.binding.origin() {
+                return Err(self.invalid("Adapter emitted content for another binding."));
+            }
+        }
         Ok(match event {
-            EngineTextStreamEvent::ContentBlock { block } => EngineTextStreamEvent::ContentBlock {
-                block: match block {
-                    ContentBlock::Native { payload, .. } => ContentBlock::NativeV2 {
-                        origin: self.binding.origin(),
-                        payload,
-                    },
-                    ContentBlock::Reasoning {
-                        text, signature, ..
-                    } => ContentBlock::ReasoningV2 {
-                        origin: self.binding.origin(),
-                        text,
-                        signature,
-                    },
-                    ContentBlock::NativeV2 { ref origin, .. }
-                    | ContentBlock::ReasoningV2 { ref origin, .. }
-                        if origin != &self.binding.origin() =>
-                    {
-                        return Err(self.invalid("Adapter emitted content for another binding."))
-                    }
-                    block => block,
-                },
-            },
             // A tool's failure travels in the event as well as in the stream's error.
             EngineTextStreamEvent::ToolCallCompleted {
                 id,
@@ -160,13 +131,10 @@ impl EngineAdapter for Chat {
         request: &ConversationRequest,
         state: Option<&serde_json::Value>,
     ) -> Result<ConversationBinding, Failure> {
-        let mut runtime = request.to_request();
-        self.context.admit(&mut runtime)?;
-        let mut admitted = request.clone();
-        admitted.shared = runtime.shared;
+        self.context.admit(&request.shared.messages)?;
         let binding = self
             .inner
-            .validate_conversation(&admitted, state)
+            .validate_conversation(request, state)
             .map_err(|e| self.context.error(e))?;
         if binding.origin != self.context.binding.origin() {
             return Err(self
@@ -182,13 +150,10 @@ impl EngineAdapter for Chat {
         results: &[ConversationToolResult],
         turn: &ConversationTurn,
     ) -> Result<ConversationBinding, Failure> {
-        let mut runtime = request.to_request();
-        self.context.admit(&mut runtime)?;
-        let mut admitted = request.clone();
-        admitted.shared = runtime.shared;
+        self.context.admit(&request.shared.messages)?;
         let binding = self
             .inner
-            .validate_conversation_turn(&admitted, previous, results, turn)
+            .validate_conversation_turn(request, previous, results, turn)
             .map_err(|e| self.context.error(e))?;
         if binding.origin != self.context.binding.origin() {
             return Err(self
@@ -205,13 +170,10 @@ impl EngineAdapter for Chat {
         command: &ConversationCommand,
         step: &ConversationStep,
     ) -> Result<ConversationBinding, Failure> {
-        let mut runtime = request.to_request();
-        self.context.admit(&mut runtime)?;
-        let mut admitted = request.clone();
-        admitted.shared = runtime.shared;
+        self.context.admit(&request.shared.messages)?;
         let binding = self
             .inner
-            .validate_conversation_step(&admitted, previous, results, command, step)
+            .validate_conversation_step(request, previous, results, command, step)
             .map_err(|e| self.context.error(e))?;
         if binding.origin != self.context.binding.origin() {
             return Err(self
@@ -222,15 +184,12 @@ impl EngineAdapter for Chat {
     }
     async fn conversation_step(
         &self,
-        mut request: ConversationRequest,
+        request: ConversationRequest,
         previous: Option<serde_json::Value>,
         results: Vec<ConversationToolResult>,
         command: ConversationCommand,
     ) -> Result<ConversationStep, Failure> {
         self.validate_conversation(&request, previous.as_ref())?;
-        let mut runtime = request.to_request();
-        self.context.admit(&mut runtime)?;
-        request.shared = runtime.shared;
         let mut step = self
             .inner
             .conversation_step(request, previous, results, command)
@@ -247,14 +206,11 @@ impl EngineAdapter for Chat {
     }
     async fn conversation_turn(
         &self,
-        mut request: ConversationRequest,
+        request: ConversationRequest,
         state: Option<serde_json::Value>,
         results: Vec<ConversationToolResult>,
     ) -> Result<ConversationTurn, Failure> {
         self.validate_conversation(&request, state.as_ref())?;
-        let mut runtime = request.to_request();
-        self.context.admit(&mut runtime)?;
-        request.shared = runtime.shared;
         let mut turn = self
             .inner
             .conversation_turn(request, state, results)
@@ -276,14 +232,14 @@ impl EngineAdapter for Chat {
     }
     async fn count_text_stream_input_tokens(
         &self,
-        mut request: EngineTextStreamRequest,
+        request: EngineTextStreamRequest,
     ) -> Result<u64, Failure> {
         if self.counting == TokenCounting::Unavailable {
             return Err(self
                 .context
                 .invalid("This binding does not support input token counting."));
         }
-        self.context.admit(&mut request)?;
+        self.context.admit(&request.shared.messages)?;
         self.inner
             .count_text_stream_input_tokens(request)
             .await
@@ -291,9 +247,9 @@ impl EngineAdapter for Chat {
     }
     async fn stream_text(
         &self,
-        mut request: EngineTextStreamRequest,
+        request: EngineTextStreamRequest,
     ) -> Result<EngineTextStream, Failure> {
-        self.context.admit(&mut request)?;
+        self.context.admit(&request.shared.messages)?;
         let stream = self
             .inner
             .stream_text(request)

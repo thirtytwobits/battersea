@@ -28,8 +28,7 @@ credentials. Account changes require a new host-supplied credential scope revisi
 
 The safe snapshot and configuration revision belong with the accepted run. Hosts verify the
 revision before resume and retain the accepted registry while remote jobs remain active.
-Parsing and inspection preserve stored values. `upgrade_provider_content` requires the host's
-retained origin evidence, and the host persists the converted copy.
+Parsing and inspection preserve stored values.
 
 A backend names its service and states no address or credential of its own. An adapter is made
 only for a backend bound to its service.
