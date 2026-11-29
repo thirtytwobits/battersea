@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- `ContentBlock` has one native and one reasoning variant, each carrying the
+  `ProviderContentOrigin` of the binding that returned it: `Native { origin, payload }` and
+  `Reasoning { origin, text, signature }`. `NativeV2` and `ReasoningV2` are removed, and an
+  adapter emits its content with its binding's origin. A binding refuses native or reasoning
+  content another binding returned.
+- `upgrade_provider_content` is removed.
+
 ## 0.32.0
 
 ### Breaking

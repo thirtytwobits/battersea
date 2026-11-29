@@ -492,43 +492,6 @@ impl ProtocolRegistry {
     }
 }
 
-/// Explicitly attach an origin using the host's retained legacy provider assignment.
-/// The caller supplies evidence that the legacy content belongs to the accepted binding.
-pub fn upgrade_provider_content(
-    message: &crate::Message,
-    legacy_provider: &str,
-    origin: &ProviderContentOrigin,
-) -> Result<crate::Message, ProviderConfigurationError> {
-    let mut result = message.clone();
-    for block in &mut result.content {
-        *block = match block.clone() {
-            crate::ContentBlock::Native { provider, payload } if provider == legacy_provider => {
-                crate::ContentBlock::NativeV2 {
-                    origin: origin.clone(),
-                    payload,
-                }
-            }
-            crate::ContentBlock::Reasoning {
-                provider,
-                text,
-                signature,
-            } if provider == legacy_provider => crate::ContentBlock::ReasoningV2 {
-                origin: origin.clone(),
-                text,
-                signature,
-            },
-            crate::ContentBlock::Native { .. } | crate::ContentBlock::Reasoning { .. } => {
-                return Err(ProviderConfigurationError::new(
-                    ProviderCode::IncompatibleContinuation,
-                    "content.origin",
-                ))
-            }
-            block => block,
-        };
-    }
-    Ok(result)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

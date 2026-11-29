@@ -5288,19 +5288,12 @@ pub battersea_model::messages::ContentBlock::Image
 pub battersea_model::messages::ContentBlock::Image::mime_type: alloc::string::String
 pub battersea_model::messages::ContentBlock::Image::url: alloc::string::String
 pub battersea_model::messages::ContentBlock::Native
+pub battersea_model::messages::ContentBlock::Native::origin: battersea_model::ProviderContentOrigin
 pub battersea_model::messages::ContentBlock::Native::payload: serde_json::value::Value
-pub battersea_model::messages::ContentBlock::Native::provider: alloc::string::String
-pub battersea_model::messages::ContentBlock::NativeV2
-pub battersea_model::messages::ContentBlock::NativeV2::origin: battersea_model::ProviderContentOrigin
-pub battersea_model::messages::ContentBlock::NativeV2::payload: serde_json::value::Value
 pub battersea_model::messages::ContentBlock::Reasoning
-pub battersea_model::messages::ContentBlock::Reasoning::provider: alloc::string::String
+pub battersea_model::messages::ContentBlock::Reasoning::origin: battersea_model::ProviderContentOrigin
 pub battersea_model::messages::ContentBlock::Reasoning::signature: core::option::Option<alloc::string::String>
 pub battersea_model::messages::ContentBlock::Reasoning::text: alloc::string::String
-pub battersea_model::messages::ContentBlock::ReasoningV2
-pub battersea_model::messages::ContentBlock::ReasoningV2::origin: battersea_model::ProviderContentOrigin
-pub battersea_model::messages::ContentBlock::ReasoningV2::signature: core::option::Option<alloc::string::String>
-pub battersea_model::messages::ContentBlock::ReasoningV2::text: alloc::string::String
 pub battersea_model::messages::ContentBlock::Text
 pub battersea_model::messages::ContentBlock::Text::text: alloc::string::String
 pub battersea_model::messages::ContentBlock::ToolCall
@@ -6287,7 +6280,6 @@ pub fn battersea_model::protocol::CredentialResolver::resolve(&self, &battersea_
 impl battersea_model::CredentialResolver for battersea_model::EnvironmentCredentials
 pub fn battersea_model::EnvironmentCredentials::resolve(&self, &battersea_model::CredentialReference) -> core::result::Result<battersea_model::ResolvedCredential, battersea_model::ProviderConfigurationError>
 pub fn battersea_model::protocol::configuration_digest(&serde_json::value::Value) -> alloc::string::String
-pub fn battersea_model::protocol::upgrade_provider_content(&battersea_model::Message, &str, &battersea_model::ProviderContentOrigin) -> core::result::Result<battersea_model::Message, battersea_model::ProviderConfigurationError>
 pub mod battersea_model::registry
 pub struct battersea_model::registry::ChatProvider
 pub battersea_model::registry::ChatProvider::background_modes: alloc::vec::Vec<alloc::string::String>
@@ -6588,19 +6580,12 @@ pub battersea_model::ContentBlock::Image
 pub battersea_model::ContentBlock::Image::mime_type: alloc::string::String
 pub battersea_model::ContentBlock::Image::url: alloc::string::String
 pub battersea_model::ContentBlock::Native
+pub battersea_model::ContentBlock::Native::origin: battersea_model::ProviderContentOrigin
 pub battersea_model::ContentBlock::Native::payload: serde_json::value::Value
-pub battersea_model::ContentBlock::Native::provider: alloc::string::String
-pub battersea_model::ContentBlock::NativeV2
-pub battersea_model::ContentBlock::NativeV2::origin: battersea_model::ProviderContentOrigin
-pub battersea_model::ContentBlock::NativeV2::payload: serde_json::value::Value
 pub battersea_model::ContentBlock::Reasoning
-pub battersea_model::ContentBlock::Reasoning::provider: alloc::string::String
+pub battersea_model::ContentBlock::Reasoning::origin: battersea_model::ProviderContentOrigin
 pub battersea_model::ContentBlock::Reasoning::signature: core::option::Option<alloc::string::String>
 pub battersea_model::ContentBlock::Reasoning::text: alloc::string::String
-pub battersea_model::ContentBlock::ReasoningV2
-pub battersea_model::ContentBlock::ReasoningV2::origin: battersea_model::ProviderContentOrigin
-pub battersea_model::ContentBlock::ReasoningV2::signature: core::option::Option<alloc::string::String>
-pub battersea_model::ContentBlock::ReasoningV2::text: alloc::string::String
 pub battersea_model::ContentBlock::Text
 pub battersea_model::ContentBlock::Text::text: alloc::string::String
 pub battersea_model::ContentBlock::ToolCall
@@ -10364,7 +10349,6 @@ pub async fn battersea_model::sleep(&dyn battersea_model::Clock, core::time::Dur
 pub fn battersea_model::terminal_failure(&str, battersea_model::output::StopClass, serde_json::value::Value, alloc::string::String) -> battersea_failure::Failure
 pub async fn battersea_model::timeout<F: core::future::future::Future>(&dyn battersea_model::Clock, core::time::Duration, F) -> core::result::Result<<F as core::future::future::Future>::Output, battersea_model::Elapsed>
 pub async fn battersea_model::timeout_at<F: core::future::future::Future>(&dyn battersea_model::Clock, tokio::time::instant::Instant, F) -> core::result::Result<<F as core::future::future::Future>::Output, battersea_model::Elapsed>
-pub fn battersea_model::upgrade_provider_content(&battersea_model::Message, &str, &battersea_model::ProviderContentOrigin) -> core::result::Result<battersea_model::Message, battersea_model::ProviderConfigurationError>
 pub fn battersea_model::utc_now(&dyn battersea_model::Clock) -> jiff::timestamp::Timestamp
 pub fn battersea_model::validate_chat_request(&battersea_model::EngineBackendConfig, &battersea_model::EngineTextStreamRequest) -> core::result::Result<(), battersea_failure::Failure>
 pub fn battersea_model::validate_messages(&str, &battersea_model::ContentCapabilities, &[battersea_model::Message]) -> core::result::Result<(), battersea_failure::Failure>

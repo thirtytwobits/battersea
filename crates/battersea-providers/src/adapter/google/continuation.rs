@@ -238,7 +238,7 @@ impl GoogleEngineAdapter {
                 return Err(invalid("Invalid retained Gemini function response."));
             }
         }
-        response_events(request, &checkpoint.response, false)?;
+        response_events(&binding.origin, request, &checkpoint.response, false)?;
         Ok(binding)
     }
 
@@ -305,25 +305,16 @@ impl GoogleEngineAdapter {
         if !same_calls(&calls, turn.calls.iter()) {
             return Err(invalid("Gemini calls differ from the retained response."));
         }
-        let expected = response_events(request, &checkpoint.response, true)?;
+        let expected = response_events(&binding.origin, request, &checkpoint.response, true)?;
         let mut actual = turn.events.clone();
         for event in &mut actual {
             match event {
                 EngineTextStreamEvent::MessageStart { turn_index } => *turn_index = 0,
                 EngineTextStreamEvent::TokenUsage { usage } => usage.turn_index = 0,
                 EngineTextStreamEvent::ContentBlock {
-                    block: block @ ContentBlock::NativeV2 { .. },
-                } => {
-                    let ContentBlock::NativeV2 { origin, payload } = block else {
-                        unreachable!()
-                    };
-                    if origin != &binding.origin {
-                        return Err(invalid("Gemini event belongs to another binding."));
-                    }
-                    *block = ContentBlock::Native {
-                        provider: "google".into(),
-                        payload: payload.clone(),
-                    };
+                    block: ContentBlock::Native { origin, .. },
+                } if origin != &binding.origin => {
+                    return Err(invalid("Gemini event belongs to another binding."));
                 }
                 _ => (),
             }
@@ -392,7 +383,7 @@ impl GoogleEngineAdapter {
     ) -> Result<ConversationTurn, Failure> {
         // The completed native response determines durable events and calls.
         let about = |failure| crate::http_payload::about(failure, &native);
-        let events = response_events(request, &native, false).map_err(about)?;
+        let events = response_events(&binding.origin, request, &native, false).map_err(about)?;
         let index = (contents.len() - original_len(&self.backend, request)?) / 2;
         let calls =
             model_calls(request, &native["candidates"][0]["content"], index).map_err(about)?;
@@ -441,6 +432,7 @@ impl GoogleEngineAdapter {
 
 /// Project completed native evidence in a fixed order. The registry adds final structured output.
 fn response_events(
+    origin: &battersea_model::ProviderContentOrigin,
     request: &ConversationRequest,
     response: &Value,
     structured: bool,
@@ -516,7 +508,7 @@ fn response_events(
     for part in parts {
         events.push(EngineTextStreamEvent::ContentBlock {
             block: ContentBlock::Native {
-                provider: "google".into(),
+                origin: origin.clone(),
                 payload: part.clone(),
             },
         });

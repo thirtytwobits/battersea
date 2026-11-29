@@ -1569,7 +1569,11 @@ async fn invalid_media_and_unsupported_native_output_are_rejected_before_io() {
                 mime_type: "image/png".into(),
             },
             ContentBlock::Native {
-                provider: "foreign-provider".into(),
+                origin: battersea_model::ProviderContentOrigin {
+                    provider: "foreign-provider".into(),
+                    adapter: "foreign-protocol".into(),
+                    binding_revision: "foreign".into(),
+                },
                 payload: json!({"signature":"opaque"}),
             },
         ] {

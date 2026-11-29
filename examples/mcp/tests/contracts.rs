@@ -1388,7 +1388,7 @@ async fn reconciled_and_reopened_calls_must_match_the_provider_transcript() {
                 7 => {
                     for event in &mut changed.events {
                         if let EngineTextStreamEvent::ContentBlock {
-                            block: ContentBlock::NativeV2 { payload, .. },
+                            block: ContentBlock::Native { payload, .. },
                         } = event
                         {
                             payload["content"] = json!("invented");
@@ -1407,7 +1407,7 @@ async fn reconciled_and_reopened_calls_must_match_the_provider_transcript() {
                     messages.last_mut().unwrap()["refusal"] = json!("refused");
                     for event in &mut changed.events {
                         if let EngineTextStreamEvent::ContentBlock {
-                            block: ContentBlock::NativeV2 { payload, .. },
+                            block: ContentBlock::Native { payload, .. },
                         } = event
                         {
                             payload["refusal"] = json!("refused");
@@ -1514,7 +1514,7 @@ async fn reconciled_and_reopened_calls_must_match_the_provider_transcript() {
                 1 => {
                     for event in &mut changed.events {
                         if let EngineTextStreamEvent::ContentBlock {
-                            block: ContentBlock::NativeV2 { payload, .. },
+                            block: ContentBlock::Native { payload, .. },
                         } = event
                         {
                             payload["content"] = json!("invented");
@@ -1623,7 +1623,7 @@ async fn reconciled_and_reopened_calls_must_match_the_provider_transcript() {
                     if mutation == 11 {
                         for event in &mut changed.events {
                             if let EngineTextStreamEvent::ContentBlock {
-                                block: ContentBlock::NativeV2 { payload, .. },
+                                block: ContentBlock::Native { payload, .. },
                             } = event
                             {
                                 payload["refusal"] = json!("refused");

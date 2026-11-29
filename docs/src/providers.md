@@ -98,10 +98,3 @@ Native continuation blocks carry a service ID, adapter ID and binding revision. 
 the same binding. Remote media jobs retain their binding for polling, cancellation and retrieval.
 For authenticated output downloads on another origin, list that HTTPS origin in
 `deliveryOrigins`; each redirect checks the destination again.
-
-## Stored provider content
-
-`upgrade_provider_content` copies native and reasoning blocks that name only a provider, using the
-host's retained provider assignment and accepted binding origin. Supply that origin only when
-retained records establish ownership. Hosts persist converted documents and preserve accepted-run
-records. Reading a document does not invoke the conversion.

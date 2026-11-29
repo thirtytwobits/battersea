@@ -249,70 +249,73 @@ impl EngineAdapter for GoogleEngineAdapter {
         let logger = self.logger.clone();
         let context = self.context.clone();
         let operation = request.shared.operation;
-        let stream =
-            crate::http_payload::bounded_stream(response)
-                .eventsource()
-                .map(move |event| {
-                    let logger = logger.clone();
-                    let context = context.clone();
-                    async move {
-                        match event {
-                            Ok(event) => {
-                                // Gemini's `:streamGenerateContent?alt=sse`
-                                // closes the stream by emitting nothing
-                                // further, not by sending a sentinel event.
-                                // Empty-data ticks are heartbeats we drop.
-                                if event.data.trim().is_empty() {
-                                    return Ok(Vec::new());
-                                }
-                                let malformed = |error: serde_json::Error| {
-                                    Failure::invalid_response(
-                                        "google",
-                                        "Gemini stream chunk is malformed.",
-                                    )
-                                    .with_native(
-                                        battersea_model::Reporter::Provider,
-                                        Value::String(event.data.clone()),
-                                    )
-                                    .caused_by(&error)
-                                };
-                                let raw: Value =
-                                    serde_json::from_str(&event.data).map_err(malformed)?;
-                                let parsed: GeminiGenerateContentResponse =
-                                    serde_json::from_value(raw.clone()).map_err(malformed)?;
-                                emit_stream_event(
-                                    logger.as_ref(),
-                                    &context,
-                                    operation,
-                                    "stream-chunk",
-                                    serde_json::to_value(&parsed).unwrap_or_else(|_| json!({})),
-                                )
-                                .await;
-                                let mut events: Vec<_> =
-                                    crate::retry::identified(raw.get("responseId"))
-                                        .into_iter()
-                                        .collect();
-                                events.extend(parsed.into_text_stream_events(&raw).map_err(
-                                    |failure| crate::http_payload::about(failure, &raw),
-                                )?);
-                                Ok(events)
+        let origin = crate::connection::origin(&self.backend)?;
+        let stream = crate::http_payload::bounded_stream(response)
+            .eventsource()
+            .map(move |event| {
+                let logger = logger.clone();
+                let context = context.clone();
+                let origin = origin.clone();
+                async move {
+                    match event {
+                        Ok(event) => {
+                            // Gemini's `:streamGenerateContent?alt=sse`
+                            // closes the stream by emitting nothing
+                            // further, not by sending a sentinel event.
+                            // Empty-data ticks are heartbeats we drop.
+                            if event.data.trim().is_empty() {
+                                return Ok(Vec::new());
                             }
-                            Err(error) => Err(crate::http_payload::event_stream_failure(
-                                Failure::transport("google", "Provider event stream failed."),
-                                error,
-                            )),
+                            let malformed = |error: serde_json::Error| {
+                                Failure::invalid_response(
+                                    "google",
+                                    "Gemini stream chunk is malformed.",
+                                )
+                                .with_native(
+                                    battersea_model::Reporter::Provider,
+                                    Value::String(event.data.clone()),
+                                )
+                                .caused_by(&error)
+                            };
+                            let raw: Value =
+                                serde_json::from_str(&event.data).map_err(malformed)?;
+                            let parsed: GeminiGenerateContentResponse =
+                                serde_json::from_value(raw.clone()).map_err(malformed)?;
+                            emit_stream_event(
+                                logger.as_ref(),
+                                &context,
+                                operation,
+                                "stream-chunk",
+                                serde_json::to_value(&parsed).unwrap_or_else(|_| json!({})),
+                            )
+                            .await;
+                            let mut events: Vec<_> =
+                                crate::retry::identified(raw.get("responseId"))
+                                    .into_iter()
+                                    .collect();
+                            events.extend(
+                                parsed
+                                    .into_text_stream_events(&raw, &origin)
+                                    .map_err(|failure| crate::http_payload::about(failure, &raw))?,
+                            );
+                            Ok(events)
                         }
+                        Err(error) => Err(crate::http_payload::event_stream_failure(
+                            Failure::transport("google", "Provider event stream failed."),
+                            error,
+                        )),
                     }
-                })
-                .buffer_unordered(1)
-                .flat_map(|result| {
-                    let events = match result {
-                        Ok(events) => events.into_iter().map(Ok).collect::<Vec<_>>(),
-                        Err(error) => vec![Err(error)],
-                    };
-                    stream::iter(events)
-                })
-                .boxed();
+                }
+            })
+            .buffer_unordered(1)
+            .flat_map(|result| {
+                let events = match result {
+                    Ok(events) => events.into_iter().map(Ok).collect::<Vec<_>>(),
+                    Err(error) => vec![Err(error)],
+                };
+                stream::iter(events)
+            })
+            .boxed();
 
         Ok(super::with_stream_idle_watchdog(
             Box::pin(stream::once(std::future::ready(Ok(opened))).chain(stream)),
@@ -516,7 +519,8 @@ impl ToolConversation for GoogleToolConversation {
         if let Some(content) = raw.pointer("/candidates/0/content") {
             self.contents.push(content.clone());
         }
-        for event in payload.into_text_stream_events(&raw)? {
+        let origin = crate::connection::origin(&self.backend)?;
+        for event in payload.into_text_stream_events(&raw, &origin)? {
             send_event(events, event).await?;
         }
         Ok(calls)
@@ -921,7 +925,12 @@ impl GeminiGenerateContentResponse {
     /// part flagged as `thought: true`. Token usage rides on the
     /// final chunk and is forwarded as a single `TokenUsage` event.
     /// `raw` is the chunk as the provider sent it; a terminal event carries it whole.
-    fn into_text_stream_events(self, raw: &Value) -> Result<Vec<EngineTextStreamEvent>, Failure> {
+    /// Native content is `origin`'s.
+    fn into_text_stream_events(
+        self,
+        raw: &Value,
+        origin: &battersea_model::ProviderContentOrigin,
+    ) -> Result<Vec<EngineTextStreamEvent>, Failure> {
         let mut events = Vec::new();
         for candidate in &self.candidates {
             let Some(content) = &candidate.content else {
@@ -931,7 +940,7 @@ impl GeminiGenerateContentResponse {
                 if part.extra.contains_key("thoughtSignature") {
                     events.push(EngineTextStreamEvent::ContentBlock {
                         block: battersea_model::ContentBlock::Native {
-                            provider: "google".into(),
+                            origin: origin.clone(),
                             payload: serde_json::to_value(part).expect("part serializes"),
                         },
                     });
@@ -975,7 +984,7 @@ impl GeminiGenerateContentResponse {
                             }
                         } else {
                             battersea_model::ContentBlock::Native {
-                                provider: "google".into(),
+                                origin: origin.clone(),
                                 payload: serde_json::to_value(part).expect("part serializes"),
                             }
                         };
@@ -1398,7 +1407,12 @@ mod tests {
             response_id: None,
         };
 
-        let events = chunk.into_text_stream_events(&Value::Null).unwrap();
+        let events = chunk
+            .into_text_stream_events(
+                &Value::Null,
+                &crate::test_binding::chat("google", "https://service.invalid/v1").origin(),
+            )
+            .unwrap();
         assert_eq!(events.len(), 4);
         assert!(matches!(
             &events[0],
@@ -1448,7 +1462,12 @@ mod tests {
             usage_metadata: None,
             response_id: None,
         };
-        let events = chunk.into_text_stream_events(&Value::Null).unwrap();
+        let events = chunk
+            .into_text_stream_events(
+                &Value::Null,
+                &crate::test_binding::chat("google", "https://service.invalid/v1").origin(),
+            )
+            .unwrap();
         assert!(events.is_empty());
     }
 

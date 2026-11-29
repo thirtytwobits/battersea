@@ -203,7 +203,12 @@ fn completed_stop_reason(response: &Value) -> super::StopClass {
     }
 }
 
-fn openai_events(event: &ResponseStreamEvent, raw: &Value) -> Vec<EngineTextStreamEvent> {
+/// The events of `event`, whose native content `origin` returned.
+fn openai_events(
+    event: &ResponseStreamEvent,
+    raw: &Value,
+    origin: &battersea_model::ProviderContentOrigin,
+) -> Vec<EngineTextStreamEvent> {
     if matches!(event, ResponseStreamEvent::ResponseCompleted(_)) {
         let response = &raw["response"];
         let mut events = response["output"]
@@ -212,7 +217,7 @@ fn openai_events(event: &ResponseStreamEvent, raw: &Value) -> Vec<EngineTextStre
             .flatten()
             .map(|payload| EngineTextStreamEvent::ContentBlock {
                 block: battersea_model::ContentBlock::Native {
-                    provider: "openai".into(),
+                    origin: origin.clone(),
                     payload: payload.clone(),
                 },
             })
@@ -223,14 +228,17 @@ fn openai_events(event: &ResponseStreamEvent, raw: &Value) -> Vec<EngineTextStre
         });
         events
     } else {
-        openai_text_stream_events(event)
+        openai_text_stream_events(event, origin)
     }
 }
 
-fn openai_text_stream_events(event: &ResponseStreamEvent) -> Vec<EngineTextStreamEvent> {
+fn openai_text_stream_events(
+    event: &ResponseStreamEvent,
+    origin: &battersea_model::ProviderContentOrigin,
+) -> Vec<EngineTextStreamEvent> {
     match event {
         ResponseStreamEvent::ResponseCompleted(item) => {
-            openai_events(event, &json!({"response": item.response}))
+            openai_events(event, &json!({"response": item.response}), origin)
         }
         ResponseStreamEvent::ResponseOutputTextDelta(item) => {
             vec![EngineTextStreamEvent::TextDelta {
@@ -326,6 +334,7 @@ impl EngineAdapter for OpenAiEngineAdapter {
             };
         }
 
+        let origin = crate::connection::origin(&self.backend)?;
         let body = build_stream_body(&self.backend, &request)?;
         battersea_model::adapter::payload::check_payload(&body, "openai")?;
         emit_request(
@@ -370,6 +379,7 @@ impl EngineAdapter for OpenAiEngineAdapter {
             .then(move |event| {
                 let logger = logger.clone();
                 let context = context.clone();
+                let origin = origin.clone();
                 async move {
                     let mut events: Vec<_> = event
                         .as_ref()
@@ -397,7 +407,7 @@ impl EngineAdapter for OpenAiEngineAdapter {
                                 // zero or more neutral text-stream events. Usage frames (which
                                 // share variants with text frames at the protocol level) are
                                 // appended below.
-                                let text_events = openai_events(&event, &event_value);
+                                let text_events = openai_events(&event, &event_value, &origin);
                                 match &event {
                                     ResponseStreamEvent::ResponseFailed(_) => {
                                         return Err(Failure::invalid_response(
@@ -573,6 +583,7 @@ impl OpenAiEngineAdapter {
         &self,
         request: EngineTextStreamRequest,
     ) -> Result<EngineTextStream, Failure> {
+        let origin = crate::connection::origin(&self.backend)?;
         let body = to_background_body(build_stream_body(&self.backend, &request)?);
         battersea_model::adapter::payload::check_payload(&body, "openai")?;
         emit_request(
@@ -613,8 +624,10 @@ impl OpenAiEngineAdapter {
             };
             match response {
                 Ok(response) => {
-                    emit_background_terminal_response(&logger, &context, operation, &response, &tx)
-                        .await;
+                    emit_background_terminal_response(
+                        &logger, &context, operation, &response, &origin, &tx,
+                    )
+                    .await;
                 }
                 Err(error) => {
                     let _ = tx.send(Err(error)).await;
@@ -940,6 +953,7 @@ impl OpenAiToolConversation {
         idle_ms: u64,
         begun: &mut BTreeMap<u64, Value>,
     ) -> Result<Value, Failure> {
+        let origin = crate::connection::origin(&self.backend)?;
         let (opened, mut stream) = open_response_stream(
             &self.http_client,
             &self.base_url,
@@ -999,7 +1013,7 @@ impl OpenAiToolConversation {
                 }
                 _ => {}
             }
-            for event in openai_events(&event, &value) {
+            for event in openai_events(&event, &value, &origin) {
                 if !matches!(&event, EngineTextStreamEvent::TextDelta { text } | EngineTextStreamEvent::ReasoningDelta { text } if text.is_empty())
                 {
                     send_event(events, event).await?;
@@ -1327,6 +1341,7 @@ async fn emit_background_terminal_response(
     context: &EngineAdapterDebugContext,
     operation: super::EngineOperation,
     response: &Value,
+    origin: &battersea_model::ProviderContentOrigin,
     tx: &mpsc::Sender<Result<EngineTextStreamEvent, Failure>>,
 ) {
     let output_text = read_openai_output_text(response);
@@ -1367,7 +1382,7 @@ async fn emit_background_terminal_response(
         if tx
             .send(Ok(EngineTextStreamEvent::ContentBlock {
                 block: battersea_model::ContentBlock::Native {
-                    provider: "openai".into(),
+                    origin: origin.clone(),
                     payload: payload.clone(),
                 },
             }))
@@ -1438,6 +1453,7 @@ async fn drive_background_stream(
     tx: &mpsc::Sender<Result<EngineTextStreamEvent, Failure>>,
 ) -> Result<Value, Failure> {
     let headers = build_openai_headers(backend)?;
+    let origin = crate::connection::origin(backend)?;
     let deadline = clock.instant() + std::time::Duration::from_millis(max_wait_ms);
     let mut guard = BackgroundResponseGuard {
         client: http_client.clone(),
@@ -1550,7 +1566,7 @@ async fn drive_background_stream(
                     let Some(event) = decode_stream_event(&value)? else {
                         continue;
                     };
-                    for text_event in openai_events(&event, &value) {
+                    for text_event in openai_events(&event, &value, &origin) {
                         if matches!(text_event, EngineTextStreamEvent::MessageStop { .. }) {
                             continue;
                         }
@@ -2534,18 +2550,19 @@ mod tests {
             refusal: "no".to_string(),
         });
 
+        let origin = crate::test_binding::chat("openai", "https://service.invalid/v1").origin();
         assert_eq!(
-            openai_text_stream_events(&delta),
+            openai_text_stream_events(&delta, &origin),
             vec![EngineTextStreamEvent::TextDelta {
                 text: "hello".to_string()
             }]
         );
         assert!(
-            openai_text_stream_events(&done).is_empty(),
+            openai_text_stream_events(&done, &origin).is_empty(),
             "done text repeats the completed output and must not be appended"
         );
         assert!(
-            openai_text_stream_events(&refusal_done).is_empty(),
+            openai_text_stream_events(&refusal_done, &origin).is_empty(),
             "done refusal repeats the completed refusal and must not be appended"
         );
     }
@@ -2837,6 +2854,7 @@ mod tests {
             &test_debug_context(),
             EngineOperation::FlowTextStream,
             &response,
+            &crate::test_binding::chat("openai", "https://service.invalid/v1").origin(),
             &tx,
         )
         .await;
@@ -2868,6 +2886,7 @@ mod tests {
             &test_debug_context(),
             EngineOperation::FlowTextStream,
             &response,
+            &crate::test_binding::chat("openai", "https://service.invalid/v1").origin(),
             &tx,
         )
         .await;

@@ -134,6 +134,8 @@ fn validate_local_schema(value: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Checks `messages` against `capabilities`. Native and reasoning blocks are admitted only
+/// from `provider`.
 pub fn validate_messages(
     provider: &str,
     capabilities: &ContentCapabilities,
@@ -207,28 +209,19 @@ pub fn validate_messages(
                         ));
                     }
                 }
-                ContentBlock::NativeV2 { .. } | ContentBlock::ReasoningV2 { .. } => {
-                    return Err(invalid(
-                        "Versioned continuation requires its configured provider binding.",
-                    ));
-                }
-                ContentBlock::Native {
-                    provider: owner,
-                    payload,
-                } if owner != provider
-                    || !capabilities.native_continuation
-                    || message.role != Role::Assistant
-                    || !payload.is_object() =>
+                ContentBlock::Native { origin, payload }
+                    if origin.provider != provider
+                        || !capabilities.native_continuation
+                        || message.role != Role::Assistant
+                        || !payload.is_object() =>
                 {
                     return Err(invalid(
                         "Native continuation requires its owning provider and an assistant object block.",
                     ));
                 }
                 ContentBlock::Reasoning {
-                    provider: owner,
-                    signature,
-                    ..
-                } if owner != provider
+                    origin, signature, ..
+                } if origin.provider != provider
                     || !capabilities.native_continuation
                     || message.role != Role::Assistant
                     || signature.as_deref().is_none_or(str::is_empty) =>
