@@ -52,6 +52,22 @@ fn old_version_is_retained_without_interpreting_executable_fields() {
 }
 
 #[test]
+fn an_upgrade_states_the_rendering_fields_a_version_1_document_omits_and_keeps_one_it_states() {
+    let definitions = definitions();
+    let limits = FlowExecutionLimits::default;
+    let omitting = old_flow();
+    assert!(omitting.get("output_encoding").is_none());
+    let upgraded = upgrade_v1_document(&omitting.to_string(), &definitions, limits()).unwrap();
+    load_document(&serialize_canonical_document(&upgraded).unwrap()).unwrap();
+
+    let authored = battersea_flow::output_encoding::OutputEncoding::Plain;
+    let mut stating = old_flow();
+    stating["output_encoding"] = json!(authored);
+    let upgraded = upgrade_v1_document(&stating.to_string(), &definitions, limits()).unwrap();
+    assert_eq!(upgraded.output_encoding, authored);
+}
+
+#[test]
 fn explicit_upgrade_preserves_authored_content_and_captures_source_order() {
     let before = old_flow();
     let source = before.to_string();
@@ -248,6 +264,7 @@ fn catalogue_accepts_token_fanout_but_requires_one_producer_per_input() {
     let catalogue = battersea_flow::catalog::Catalog::from_definitions(entries, registry).unwrap();
     let mut flow: FlowDocument = serde_json::from_value(json!({
         "version":battersea_flow::document::FLOW_DOCUMENT_VERSION,"flow_key":"fanout","title":"Fan-out",
+        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "execution":{"source_order":["source"],"limits":FlowExecutionLimits::default()},
         "nodes":[{"id":"source","definition_name":"Stream","instance_name":"Source"},{"id":"a","definition_name":"Sink","instance_name":"A"},{"id":"b","definition_name":"Sink","instance_name":"B"}],
         "edges":[{"id":"a","source_node_id":"source","source_port":"out","target_node_id":"a","target_port":"in","queue":battersea_flow::FlowQueueLimits::default()},

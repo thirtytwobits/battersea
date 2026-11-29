@@ -4,6 +4,7 @@
 
 /// Opaque client-owned editor state, keyed by namespace.
 pub type ClientLayoutState = BTreeMap<String, Value>;
+use crate::output_encoding::{OutputEncoding, PlainFragmentDelimiter, WhitespaceMode};
 use crate::{FlowExecutionPolicy, FlowPortMode, FlowPortPhase, FlowQueueLimits};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -485,28 +486,13 @@ pub struct FlowDocument {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "String")]
     pub description: Option<String>,
-    /// Flow-wide rendering encoding for nodes whose `output_encoding`
-    /// parameter is set to `"inherit"` (the per-node default). One of
-    /// `"markdown"`, `"xml"`, or `"plain"`. Missing values (legacy flows
-    /// authored before this field existed) fall back to `"xml"` via
-    /// [`default_flow_output_encoding`], matching the substrate's
-    /// historical default.
-    #[serde(default = "default_flow_output_encoding")]
-    pub output_encoding: String,
-    /// Flow-wide field delimiter used when a node emits the `plain`
-    /// encoding and that encoding came from inheriting the flow's choice.
-    /// Catalog enum token: `comma`, `blank_line`, `newline`, `space`, or
-    /// `none`. Defaults to `blank_line` for legacy flows.
-    #[serde(default = "default_flow_plain_fragment_delimiter")]
-    pub plain_fragment_delimiter: String,
-    /// Flow-wide whitespace handling for nodes whose `whitespace_mode`
-    /// parameter is set to `"inherit"` (the per-node default). One of
-    /// `"trim"`, `"preserve"`, or `"compact"`. Missing values (legacy flows
-    /// authored before this field existed) fall back to `"trim"` via
-    /// [`default_flow_whitespace_mode`], matching Concatenate's historical
-    /// default.
-    #[serde(default = "default_flow_whitespace_mode")]
-    pub whitespace_mode: String,
+    /// The encoding of each node whose `output_encoding` parameter is `"inherit"`.
+    pub output_encoding: OutputEncoding,
+    /// The field delimiter of each node that emits the `plain` encoding it inherits from the
+    /// flow.
+    pub plain_fragment_delimiter: PlainFragmentDelimiter,
+    /// The whitespace handling of each node whose `whitespace_mode` parameter is `"inherit"`.
+    pub whitespace_mode: WhitespaceMode,
     #[serde(default)]
     pub nodes: Vec<FlowNode>,
     #[serde(default)]
@@ -519,26 +505,6 @@ pub struct FlowDocument {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Value")]
     pub metadata: Option<Value>,
-}
-
-/// Default flow-level output encoding when a flow document omits the field.
-/// Matches the substrate's historical fallback so flows authored before this
-/// field existed keep their tagged XML output.
-pub fn default_flow_output_encoding() -> String {
-    "xml".to_string()
-}
-
-/// Default flow-level plain-fragment delimiter when omitted. Matches the
-/// historical Concatenate `plain_delimiter` default so legacy flows keep
-/// their blank-line-separated plain emissions.
-pub fn default_flow_plain_fragment_delimiter() -> String {
-    "blank_line".to_string()
-}
-
-/// Default flow-level whitespace mode when omitted. Matches the historical
-/// Concatenate `whitespace_mode` default.
-pub fn default_flow_whitespace_mode() -> String {
-    "trim".to_string()
 }
 
 /// One validation failure. Consumers branch on `code`; `message` is for people.

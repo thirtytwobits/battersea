@@ -163,7 +163,7 @@ fn backend() -> EngineBackendConfig {
         endpoint: String::new(),
         model: "fixture".into(),
         display_order: None,
-        chat: EngineChatParameters::default_for_provider("mock"),
+        chat: EngineChatParameters::neutral(),
         capabilities: EngineBackendCapabilities::mock(),
         context_window_tokens: 8192,
         options: EngineBackendOptions {

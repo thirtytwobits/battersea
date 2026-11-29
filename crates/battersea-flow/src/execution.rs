@@ -3,6 +3,7 @@ use crate::{
     catalog::node_definition,
     document::FLOW_DOCUMENT_VERSION,
     issue_codes,
+    output_encoding::{OutputEncoding, PlainFragmentDelimiter, WhitespaceMode},
     ports::{
         expanded_automation_ports_for_node, expanded_input_ports_for_node,
         expanded_output_ports_for_node,
@@ -342,6 +343,24 @@ fn check_execution_contract(
     Ok(())
 }
 
+/// States the flow-wide rendering fields in `raw`, a document of an earlier version, where it
+/// omits them: `xml`, `blank_line` and `trim`, as documents of those versions rendered.
+fn state_rendering_fields(raw: &mut Value) {
+    let Some(document) = raw.as_object_mut() else {
+        return;
+    };
+    for (field, value) in [
+        ("output_encoding", serde_json::json!(OutputEncoding::Xml)),
+        (
+            "plain_fragment_delimiter",
+            serde_json::json!(PlainFragmentDelimiter::BlankLine),
+        ),
+        ("whitespace_mode", serde_json::json!(WhitespaceMode::Trim)),
+    ] {
+        document.entry(field).or_insert(value);
+    }
+}
+
 /// Upgrade v2 only on explicit invocation. The caller owns fenced publication.
 pub fn upgrade_v2_document(
     source: &str,
@@ -363,6 +382,7 @@ pub fn upgrade_v2_document(
         return Err("A v2 document cannot author failure policies.".into());
     }
     raw["version"] = serde_json::json!(FLOW_DOCUMENT_VERSION);
+    state_rendering_fields(&mut raw);
     let flow: FlowDocument = serde_json::from_value(raw).map_err(|e| e.to_string())?;
     validate_execution_contract(&flow, definitions).map_err(|issue| issue.message)?;
     Ok(flow)
@@ -405,6 +425,7 @@ pub fn upgrade_v1_document(
         limits,
     })
     .map_err(|error| error.to_string())?;
+    state_rendering_fields(&mut raw);
     let mut flow: FlowDocument = serde_json::from_value(raw).map_err(|error| error.to_string())?;
     flow.execution.source_order = source_ids(&flow, definitions)?;
     flow.execution.source_order = ordered_sources(&flow, definitions)?;

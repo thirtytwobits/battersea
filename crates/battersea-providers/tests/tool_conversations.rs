@@ -117,7 +117,7 @@ fn backend(provider: &str, url: &str, mode: &str) -> EngineBackendConfig {
             response_format: None,
             output_modalities: None,
             max_output_tokens: Some(1024),
-            ..EngineChatParameters::default_for_provider(provider)
+            ..EngineChatParameters::neutral()
         },
         capabilities: EngineBackendCapabilities::mock(),
         context_window_tokens: 8192,

@@ -101,6 +101,9 @@ fn flow(key: &str, body: &str) -> String {
         r#"flow 1 "{key}" {{
     version = 3;
     title = "{key}";
+    output_encoding = "xml";
+    plain_fragment_delimiter = "blank_line";
+    whitespace_mode = "trim";
     execution = {{"source_order": ["source"], "limits": {limits}}};
     node "source" "ConformanceSource" {{"instance_name": "Source"}}
 {body}

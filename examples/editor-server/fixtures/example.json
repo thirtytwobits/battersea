@@ -2,6 +2,9 @@
   "version": 3,
   "flow_key": "example",
   "title": "Text processing",
+  "output_encoding": "xml",
+  "plain_fragment_delimiter": "blank_line",
+  "whitespace_mode": "trim",
   "nodes": [
     {
       "id": "text",

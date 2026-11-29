@@ -11,6 +11,7 @@ fn definition() -> FlowNodeDefinition {
 }
 fn document(policy: Value) -> FlowDocument {
     serde_json::from_value(json!({"version":3,"flow_key":"failure","title":"Failure",
+        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "execution":{"source_order":[],"limits":FlowExecutionLimits::default()},
         "nodes":[{"id":"node","instance_name":"Node","definition_name":"Node","failure_policy":policy}]})).unwrap()
 }
@@ -62,6 +63,27 @@ fn failure_port_names_phases_and_wiring_are_validated() {
         .output_ports
         .push(definition().failure_ports[0].as_port());
     assert!(validate_failure_ports(&definitions["Node"]).is_err());
+}
+
+#[test]
+fn the_v2_upgrade_states_the_rendering_fields_a_version_2_document_omits() {
+    let definitions = HashMap::from([("Node".into(), definition())]);
+    let mut raw = serde_json::to_value(document(json!("fail"))).unwrap();
+    raw["version"] = json!(2);
+    let document = raw.as_object_mut().unwrap();
+    for field in [
+        "output_encoding",
+        "plain_fragment_delimiter",
+        "whitespace_mode",
+    ] {
+        document.remove(field).unwrap();
+    }
+    raw["nodes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("failure_policy");
+    let upgraded = upgrade_v2_document(&raw.to_string(), &definitions).unwrap();
+    load_document(&serialize_canonical_document(&upgraded).unwrap()).unwrap();
 }
 
 #[test]

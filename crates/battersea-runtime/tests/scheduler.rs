@@ -664,7 +664,7 @@ fn document(nodes: Vec<Value>, edges: Vec<Value>) -> FlowDocument {
         .filter(|n| n["definition_name"] == "Source")
         .map(|n| n["id"].as_str().unwrap().to_string())
         .collect::<Vec<_>>();
-    serde_json::from_value(json!({"version":battersea_flow::document::FLOW_DOCUMENT_VERSION,"flow_key":"test","title":"test","execution":{"source_order":sources,"limits":FlowExecutionLimits::default()},"nodes":nodes,"edges":edges})).unwrap()
+    serde_json::from_value(json!({"version":battersea_flow::document::FLOW_DOCUMENT_VERSION,"flow_key":"test","title":"test","output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim","execution":{"source_order":sources,"limits":FlowExecutionLimits::default()},"nodes":nodes,"edges":edges})).unwrap()
 }
 fn fixture(nodes: Vec<Value>, edges: Vec<Value>, mode: &str) -> (Host, Run) {
     let flow = document(nodes, edges);

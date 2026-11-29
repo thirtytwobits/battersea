@@ -1365,7 +1365,7 @@ mod tests {
                 output_modalities: None,
                 temperature: 0.2,
                 max_output_tokens: Some(512),
-                ..EngineChatParameters::default_for_provider("anthropic")
+                ..EngineChatParameters::neutral()
             },
             capabilities: budget_capabilities(),
             context_window_tokens: 200_000,
@@ -1411,7 +1411,7 @@ mod tests {
                     output_modalities: None,
                     temperature: 0.65,
                     max_output_tokens: Some(1400),
-                    ..EngineChatParameters::default_for_provider("anthropic")
+                    ..EngineChatParameters::neutral()
                 },
                 debug_rules: None,
             },

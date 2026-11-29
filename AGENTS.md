@@ -23,6 +23,10 @@ watchdogs are behaviour and are tested by advancing the clock.
 Record source commits, paths and copyright notices when extracting code. Read the relevant
 contract before changing behaviour. Reads cannot upgrade stored formats.
 
+There is one path for each job. A change replaces what it supersedes in the same change, with
+its tests, schemas and documentation. Nothing is named legacy or deprecated, kept for
+compatibility or read in an earlier shape, and a parameter nobody reads is removed.
+
 `release.json` records release metadata. Keep the MIT licence and source notices in every
 package. Keep package versions synchronised; review public API snapshots when the contract changes.
 Registry publication is disabled; releases deliver tagged Cargo sources and npm tarballs.

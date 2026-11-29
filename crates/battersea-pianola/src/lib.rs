@@ -28,8 +28,8 @@ pub struct Roll<S, A, E> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tee: Option<RollTee>,
     /// Optional criteria-based grading: which strike errors are excused
-    /// (not failures) and what gates the roll. Absent = legacy behaviour
-    /// (every expectation hard; the gate is "no failures").
+    /// (not failures) and what gates the roll. Absent: every expectation is
+    /// hard, and the gate is "no failures".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub criteria: Option<RollCriteria>,
 }

@@ -161,7 +161,7 @@ pub(crate) async fn count(
     if messages.is_empty() {
         return Ok(0);
     }
-    let chat = EngineChatParameters::default_for_provider(crate::NAME);
+    let chat = EngineChatParameters::neutral();
     let rounds = chat.max_tool_rounds();
     engine
         .count_text_stream_input_tokens(request(messages, chat, &ToolPlan::default(), rounds))
@@ -285,7 +285,7 @@ mod tests {
                 endpoint: String::new(),
                 model: "validating".into(),
                 display_order: None,
-                chat: EngineChatParameters::default_for_provider("test"),
+                chat: EngineChatParameters::neutral(),
                 capabilities: EngineBackendCapabilities::mock(),
                 context_window_tokens: 1_000,
                 options: Default::default(),

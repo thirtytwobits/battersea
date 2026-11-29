@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- A flow document states `output_encoding`, `plain_fragment_delimiter` and `whitespace_mode`, each
+  a value of its enumeration. A document that omits one, or gives it another value, is refused.
+  Flow text source states them as it states `title`. The upgrades from versions 1 and 2 state
+  them for a document that omits them.
+- `FlowDocument::output_encoding`, `plain_fragment_delimiter` and `whitespace_mode` are
+  `OutputEncoding`, `PlainFragmentDelimiter` and `WhitespaceMode`, in Rust and in TypeScript.
+  `flow_output_encoding`, `flow_whitespace_mode`, `OutputEncoding::from_param_value`,
+  `WhitespaceMode::from_param_value` and the `default_flow_*` functions are removed.
+- A node-definition manifest's root is a document that holds `node_definitions`. A root that is a
+  list is refused, by `battersea-flow` and by `battersea-kit`.
+- The editor reads a stored selection from `selectedTarget`.
+- `EngineChatParameters::neutral` replaces `default_for_provider`, and `merge_chat_parameters`
+  takes no provider.
+
 ## 0.30.0
 
 ### Breaking

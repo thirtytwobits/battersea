@@ -224,7 +224,7 @@ fn request() -> ConversationRequest {
         shared: EngineAdapterRequest {
             operation: EngineOperation::FlowTextStream,
             messages: vec![Message::text(Role::User, "Write".into())],
-            chat: engine::EngineChatParameters::default_for_provider("mock"),
+            chat: engine::EngineChatParameters::neutral(),
             debug_rules: None,
         },
         tools: vec![EngineLocalToolDefinition {

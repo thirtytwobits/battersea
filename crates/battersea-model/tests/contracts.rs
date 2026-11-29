@@ -14,7 +14,7 @@ use tokio_util::sync::CancellationToken;
 fn backend() -> EngineBackendConfig {
     serde_json::from_value(json!({
         "id":"contract", "provider":"external", "label":"Contract", "enabled":true,
-        "endpoint":"", "model":"configured", "chat":EngineChatParameters::default_for_provider("external"),
+        "endpoint":"", "model":"configured", "chat":EngineChatParameters::neutral(),
         "capabilities":EngineBackendCapabilities::mock(), "context_window_tokens":8192,
         "options":{"timeoutMs":20}, "auth":{"auth_type":"none","api_key_env":"","header":null,"version_header":null,"version":null,"has_api_key":false}
     })).unwrap()

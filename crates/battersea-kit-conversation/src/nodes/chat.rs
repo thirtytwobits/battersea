@@ -338,7 +338,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         let budget = unsigned(node, definition, "budget").unwrap_or(8000);
         let max_output_tokens = unsigned(node, definition, "max_output_tokens").unwrap_or(1024);
         let plan = host.tool_plan(runtime, &node.id)?;
-        let mut chat = EngineChatParameters::default_for_provider(crate::NAME);
+        let mut chat = EngineChatParameters::neutral();
         chat.max_output_tokens = Some(u32::try_from(max_output_tokens).unwrap_or(u32::MAX));
         let rounds = tool_rounds(
             &mut chat,
@@ -529,7 +529,7 @@ mod tests {
 
     #[test]
     fn the_round_limit_is_capped_by_the_plan_and_normalised_to_the_adapters_range() {
-        let mut chat = EngineChatParameters::default_for_provider(crate::NAME);
+        let mut chat = EngineChatParameters::neutral();
         assert_eq!(tool_rounds(&mut chat, 4, 0), 4);
         assert_eq!(tool_rounds(&mut chat, 4, 2), 2);
         assert_eq!(tool_rounds(&mut chat, 0, 0), 1);

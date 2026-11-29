@@ -55,6 +55,9 @@ fn authored_source_handles_comments_multiline_json_and_quoted_identifiers() {
 flow 1 "manual" {{
  version = 3;
  title = "Manual";
+ output_encoding = "xml";
+ plain_fragment_delimiter = "blank_line";
+ whitespace_mode = "trim";
  execution = {{"source_order":["s"],"limits":{limits}}};
  node "s" "Source" {{"instance_name":"S", "parameter_values":{{"text":"https://x"}}}}
  node "t" "Sink" {{"instance_name":"T"}}
@@ -67,6 +70,7 @@ flow 1 "manual" {{
     let document = parse_flow_dsl(&source).unwrap();
     let expected: FlowDocument = serde_json::from_value(json!({
         "version":3,"flow_key":"manual","title":"Manual",
+        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "execution":{"source_order":["s"],"limits":FlowExecutionLimits::default()},
         "nodes":[{"id":"s","definition_name":"Source","instance_name":"S","parameter_values":{"text":"https://x"}},
                  {"id":"t","definition_name":"Sink","instance_name":"T"}],
@@ -165,4 +169,15 @@ fn typed_errors_point_to_the_authored_declaration() {
         .unwrap()
         + 1;
     assert_eq!(parse_flow_dsl(&broken).unwrap_err().line, line);
+}
+
+#[test]
+fn the_contracts_example_is_flow_source_that_parses() {
+    let contract = include_str!("../../../contracts/text-source.md");
+    let example = contract
+        .split("```text\n")
+        .nth(1)
+        .and_then(|rest| rest.split("```").next())
+        .expect("the contract shows an example");
+    parse_flow_dsl(example).unwrap();
 }
