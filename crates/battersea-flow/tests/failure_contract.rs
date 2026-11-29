@@ -1,4 +1,4 @@
-//! Authored failure policy and explicit upgrade boundaries.
+//! Authored failure policy.
 use battersea_flow::{document::*, execution::*, failure::*, registry::Registry, *};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -66,52 +66,15 @@ fn failure_port_names_phases_and_wiring_are_validated() {
 }
 
 #[test]
-fn the_v2_upgrade_states_the_rendering_fields_a_version_2_document_omits() {
-    let definitions = HashMap::from([("Node".into(), definition())]);
-    let mut raw = serde_json::to_value(document(json!("fail"))).unwrap();
-    raw["version"] = json!(2);
-    let document = raw.as_object_mut().unwrap();
-    for field in [
-        "output_encoding",
-        "plain_fragment_delimiter",
-        "whitespace_mode",
-    ] {
-        document.remove(field).unwrap();
-    }
-    raw["nodes"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("failure_policy");
-    let upgraded = upgrade_v2_document(&raw.to_string(), &definitions).unwrap();
-    load_document(&serialize_canonical_document(&upgraded).unwrap()).unwrap();
-}
-
-#[test]
-fn explicit_v2_upgrade_preserves_bytes_until_invoked_and_defaults_to_fail() {
-    let definitions = HashMap::from([("Node".into(), definition())]);
+fn a_node_that_omits_its_failure_policy_authors_fail() {
     let mut raw = serde_json::to_value(document(json!("skip"))).unwrap();
-    raw["version"] = json!(2);
     raw["nodes"][0]
         .as_object_mut()
         .unwrap()
-        .remove("failure_policy");
-    raw["metadata"] = json!({"opaque":[1,"雪"]});
-    raw["layout"] = json!({"host":{"x":12}});
-    let source = serde_json::to_string_pretty(&raw).unwrap();
-    let before = source.clone();
-    assert!(matches!(
-        inspect_document(&source).unwrap(),
-        DocumentInspection::Incompatible { version: 2, .. }
-    ));
-    assert!(load_document(&source).is_err());
-    let upgraded = upgrade_v2_document(&source, &definitions).unwrap();
-    assert_eq!(source, before);
-    assert_eq!(upgraded.nodes[0].failure_policy, FlowFailurePolicy::Fail);
-    raw["version"] = json!(3);
-    assert_eq!(serde_json::to_value(upgraded).unwrap(), raw);
-    let mut smuggled: Value = serde_json::from_str(&source).unwrap();
-    smuggled["nodes"][0]["failure_policy"] = json!("emit");
-    assert!(upgrade_v2_document(&smuggled.to_string(), &definitions).is_err());
+        .remove("failure_policy")
+        .unwrap();
+    let omitting: FlowDocument = serde_json::from_value(raw).unwrap();
+    assert_eq!(omitting, document(json!("fail")));
 }
 
 #[test]

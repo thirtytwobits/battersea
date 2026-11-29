@@ -35,7 +35,7 @@ Syntax and document versions are explicit and independent. Unsupported versions 
 conversion. Duplicate attributes, JSON keys, node IDs and edge IDs fail instead of overwriting.
 Attributes cannot override identities or endpoints declared by the syntax. Unknown fields and
 invalid typed payloads fail. Diagnostics carry one-based line and column. Parsing is pure;
-catalogue/graph validation and explicit document upgrades are separate operations.
+catalogue/graph validation is a separate operation.
 
 `NodeDefinition` supplies one inline manifest through a Rust derive. Definition construction uses
 `parse_definition_manifest` with the host registry. Catalogue assembly then applies the same

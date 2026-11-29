@@ -1,9 +1,8 @@
-//! Versioned execution policy, source ordering and the explicitly invoked v1 upgrade.
+//! Versioned execution policy and source ordering.
 use crate::{
     catalog::node_definition,
     document::FLOW_DOCUMENT_VERSION,
     issue_codes,
-    output_encoding::{OutputEncoding, PlainFragmentDelimiter, WhitespaceMode},
     ports::{
         expanded_automation_ports_for_node, expanded_input_ports_for_node,
         expanded_output_ports_for_node,
@@ -11,7 +10,6 @@ use crate::{
     FlowDocument, FlowEdgeKind, FlowNodeClass, FlowNodeDefinition, FlowValidationIssue,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -125,7 +123,7 @@ fn source_ids(
             }
             Some(_) => None,
             None => Some(Err(format!(
-                "Unknown node definition {:?}; resolve its execution contract before upgrading.",
+                "Unknown node definition {:?}.",
                 node.definition_name
             ))),
         })
@@ -208,7 +206,7 @@ pub fn validate_execution_contract(
         return Err(FlowValidationIssue::new(
             issue_codes::UNSUPPORTED_DOCUMENT_VERSION,
             format!(
-                "Flow version {} requires an explicit upgrade.",
+                "Unsupported flow document version {}; supported version is {FLOW_DOCUMENT_VERSION}.",
                 flow.version
             ),
         ));
@@ -341,111 +339,4 @@ fn check_execution_contract(
         }
     }
     Ok(())
-}
-
-/// States the flow-wide rendering fields in `raw`, a document of an earlier version, where it
-/// omits them: `xml`, `blank_line` and `trim`, as documents of those versions rendered.
-fn state_rendering_fields(raw: &mut Value) {
-    let Some(document) = raw.as_object_mut() else {
-        return;
-    };
-    for (field, value) in [
-        ("output_encoding", serde_json::json!(OutputEncoding::Xml)),
-        (
-            "plain_fragment_delimiter",
-            serde_json::json!(PlainFragmentDelimiter::BlankLine),
-        ),
-        ("whitespace_mode", serde_json::json!(WhitespaceMode::Trim)),
-    ] {
-        document.entry(field).or_insert(value);
-    }
-}
-
-/// Upgrade v2 only on explicit invocation. The caller owns fenced publication.
-pub fn upgrade_v2_document(
-    source: &str,
-    definitions: &HashMap<String, FlowNodeDefinition>,
-) -> Result<FlowDocument, String> {
-    let mut raw: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
-    if raw.get("version").and_then(Value::as_u64) != Some(2) {
-        return Err("The v2 upgrade requires document version 2.".into());
-    }
-    if raw
-        .get("nodes")
-        .and_then(Value::as_array)
-        .is_some_and(|nodes| {
-            nodes
-                .iter()
-                .any(|node| node.get("failure_policy").is_some())
-        })
-    {
-        return Err("A v2 document cannot author failure policies.".into());
-    }
-    raw["version"] = serde_json::json!(FLOW_DOCUMENT_VERSION);
-    state_rendering_fields(&mut raw);
-    let flow: FlowDocument = serde_json::from_value(raw).map_err(|e| e.to_string())?;
-    validate_execution_contract(&flow, definitions).map_err(|issue| issue.message)?;
-    Ok(flow)
-}
-
-/// Convert a v1 document only when explicitly invoked. The caller owns revision
-/// fencing, a recoverable original and publication. Unknown catalogue entries fail.
-pub fn upgrade_v1_document(
-    source: &str,
-    definitions: &HashMap<String, FlowNodeDefinition>,
-    limits: FlowExecutionLimits,
-) -> Result<FlowDocument, String> {
-    let mut raw: Value = serde_json::from_str(source).map_err(|error| error.to_string())?;
-    if raw.get("version").and_then(Value::as_u64) != Some(1) {
-        return Err("The v1 upgrade requires document version 1.".into());
-    }
-    if raw
-        .get("nodes")
-        .and_then(Value::as_array)
-        .is_some_and(|nodes| {
-            nodes
-                .iter()
-                .any(|node| node.get("failure_policy").is_some())
-        })
-    {
-        return Err("A v1 document cannot author failure policies.".into());
-    }
-    if raw.get("execution").is_some()
-        || raw
-            .get("edges")
-            .and_then(Value::as_array)
-            .is_some_and(|edges| edges.iter().any(|edge| edge.get("queue").is_some()))
-    {
-        return Err("A v1 document cannot declare v2 execution policy.".into());
-    }
-    limits.validate()?;
-    raw["version"] = serde_json::json!(FLOW_DOCUMENT_VERSION);
-    raw["execution"] = serde_json::to_value(FlowExecutionPolicy {
-        source_order: Vec::new(),
-        limits,
-    })
-    .map_err(|error| error.to_string())?;
-    state_rendering_fields(&mut raw);
-    let mut flow: FlowDocument = serde_json::from_value(raw).map_err(|error| error.to_string())?;
-    flow.execution.source_order = source_ids(&flow, definitions)?;
-    flow.execution.source_order = ordered_sources(&flow, definitions)?;
-    for edge in &mut flow.edges {
-        if edge.kind != FlowEdgeKind::Token {
-            continue;
-        }
-        let node = flow
-            .nodes
-            .iter()
-            .find(|node| node.id == edge.source_node_id)
-            .ok_or("Edge has an unknown source.")?;
-        let port = expanded_output_ports_for_node(definitions, node)?
-            .into_iter()
-            .find(|port| port.name == edge.source_port)
-            .ok_or("Edge has an unknown source port.")?;
-        if port.mode == FlowPortMode::Stream {
-            edge.queue = Some(flow.execution.limits.provider_queue.clone());
-        }
-    }
-    validate_execution_contract(&flow, definitions).map_err(|issue| issue.message)?;
-    Ok(flow)
 }

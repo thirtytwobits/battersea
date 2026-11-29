@@ -24,7 +24,7 @@ editor-server-example --root /tmp/battersea-example battersea run activate examp
 
 The activation prints each execution event as an NDJSON line, then its outcome. With a daemon
 running, `battersea --help` lists the operations the token's grant can discover. Administrative
-operations, such as `battersea flow upgrade`, require `--yes`, including for `--dry-run`.
+operations, such as `battersea run resume`, require `--yes`.
 
 The sample stores acceptance and terminal records under `runs/`. Restarting the server retains
 those files; its live API addresses activations started by that process. It does not redispatch

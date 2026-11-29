@@ -29,5 +29,6 @@ Download `SHA256SUMS` from the same release to verify package and documentation 
 The npm packages' manifests record their supported peer versions. Repository development
 uses Node 22 and the lockfile in `typescript/`.
 
-Upgrading the installed package does not upgrade saved flows or execution journals.
-See the [execution](contracts/execution.md) and [recovery](contracts/recovery.md) contracts.
+Upgrading the installed package leaves saved flows and execution journals as stored. A flow
+or journal of another version is reported as incompatible; see the
+[execution](contracts/execution.md) and [recovery](contracts/recovery.md) contracts.

@@ -373,7 +373,7 @@ export declare const DEFAULT_FLOW_EXECUTION_LIMITS: {
 
 // execution.d.ts
 import type { FlowDocument, FlowExecutionPolicy, FlowFailurePolicy, FlowNodeDefinition } from "./contract.js";
-/** Execution policy for a newly authored document. Stored documents require an explicit upgrade. */
+/** Execution policy for a newly authored document. */
 export declare function createFlowExecutionPolicy(sourceOrder?: string[]): FlowExecutionPolicy;
 /** Version admission; complete graph validation belongs to the catalogue. */
 export declare function requireSupportedFlowVersion(document: Pick<FlowDocument, "version" | "execution">): void;

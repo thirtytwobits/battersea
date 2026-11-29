@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- A flow document of another version is reported as incompatible and refused; no step converts
+  it. `upgrade_v1_document`, `upgrade_v2_document` and `document::Upgrades` are removed.
+- `battersea.flow.upgrade` is removed, with `UpgradeRequest`, `FlowUpgrade`,
+  `FlowHost::plan_upgrade` and `FlowHost::apply_upgrade`, the codes `stale_upgrade_revision`
+  and `upgrade_revision_required`, and the scope `battersea:flows:admin`.
+- `validate_execution_contract` and `requireSupportedFlowVersion` report a document of another
+  version as an unsupported version, in `load_document`'s words.
 - `ContentBlock` has one native and one reasoning variant, each carrying the
   `ProviderContentOrigin` of the binding that returned it: `Native { origin, payload }` and
   `Reasoning { origin, text, signature }`. `NativeV2` and `ReasoningV2` are removed, and an

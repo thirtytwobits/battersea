@@ -91,7 +91,7 @@ pub fn export_flow_dsl(flow: &FlowDocument) -> anyhow::Result<String> {
     Ok(source)
 }
 
-/// Parse a source document. Graph validation and document upgrades are explicit operations.
+/// Parse a source document. Graph validation is a separate operation.
 pub fn parse_flow_dsl(source: &str) -> Result<FlowDocument, ParseError> {
     let mut parser = Parser { source, offset: 0 };
     let start = parser.position();

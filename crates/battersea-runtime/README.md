@@ -44,5 +44,5 @@ measure process RSS. Event storage has its own host-owned retention policy. Cust
 must account for payloads they copy out of received values.
 
 `examples/custom-node` implements a complete host without a product session.
-`examples/editor-server` demonstrates an owned provider pump, explicit document upgrades,
-and durable completion through its HTTP and CLI clients.
+`examples/editor-server` demonstrates an owned provider pump and durable completion through
+its HTTP and CLI clients.

@@ -23,36 +23,15 @@ pub struct FlowSummary {
     pub unavailable_reason: Option<String>,
 }
 
-/// The explicit format upgrade of one stored flow, fenced on the revision it upgrades from.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct FlowUpgrade {
-    pub flow_key: String,
-    /// The host's revision of the stored bytes and everything the upgrade depends on.
-    pub source_revision: String,
-    /// The upgraded document.
-    pub document: FlowDocument,
-    /// Whether the stored flow was replaced.
-    pub applied: bool,
-}
-
 /// The application's stored flows.
 #[async_trait]
 pub trait FlowHost: Send + Sync {
     /// Every stored flow, in key order.
     async fn list(&self) -> Result<Vec<FlowSummary>, Refusal>;
-    /// The stored flow `flow_key`. Reading never upgrades it.
+    /// The stored flow `flow_key`.
     async fn get(&self, flow_key: &str) -> Result<FlowDocument, Refusal>;
     /// The stored flow `flow_key`, validated against the host's catalogue.
     async fn validate(&self, flow_key: &str) -> Result<FlowValidationResult, Refusal>;
-    /// The upgrade of `flow_key` the host would apply, without applying it.
-    async fn plan_upgrade(&self, flow_key: &str) -> Result<FlowUpgrade, Refusal>;
-    /// Applies the upgrade of `flow_key` when its source revision is `expected_revision`.
-    async fn apply_upgrade(
-        &self,
-        flow_key: &str,
-        expected_revision: &str,
-    ) -> Result<FlowUpgrade, Refusal>;
 }
 
 /// A request to activate a node of a stored flow.

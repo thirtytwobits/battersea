@@ -21,9 +21,6 @@ pub mod codes {
     pub const INVALID_PARAMETER_WRITE: &str = "invalid_parameter_write";
     pub const INVALID_EXPORTER: &str = "invalid_exporter";
     pub const CAPTURE_FAILED: &str = "capture_failed";
-    pub const UPGRADE_REFUSED: &str = "upgrade_refused";
-    pub const FLOW_KEY_MISMATCH: &str = "flow_key_mismatch";
-    pub const STALE_UPGRADE_REVISION: &str = "stale_upgrade_revision";
 }
 #[derive(Debug)]
 pub struct Error {

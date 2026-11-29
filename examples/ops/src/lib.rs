@@ -4,10 +4,7 @@
 //! holds the same state, so each front end of the conformance matrix sees the same results.
 use async_trait::async_trait;
 use battersea_flow::{
-    document::{
-        canonicalize_document, inspect_document, load_document, serialize_canonical_document,
-        DocumentInspection,
-    },
+    document::{inspect_document, load_document, DocumentInspection},
     FlowDocument, FlowValidationResult,
 };
 use battersea_model::{engine::*, *};
@@ -34,7 +31,6 @@ pub const AUDIENCE: &str = "https://battersea.example.com";
 /// Every scope Battersea's operations require.
 pub const SCOPES: &[&str] = &[
     "battersea:flows:read",
-    "battersea:flows:admin",
     "battersea:runs:read",
     "battersea:runs:write",
     "battersea:runs:admin",
@@ -393,18 +389,6 @@ impl Host {
         }
         Ok(run)
     }
-
-    fn plan(&self, flow_key: &str) -> Result<FlowUpgrade, Refusal> {
-        let source = self.source(flow_key)?;
-        let document = load_document(&source)
-            .map_err(|error| codes::refusal(codes::INVALID_FLOW, error.to_string()))?;
-        Ok(FlowUpgrade {
-            flow_key: flow_key.into(),
-            source_revision: configuration_digest(&json!({ "source": source })),
-            document: canonicalize_document(&document),
-            applied: false,
-        })
-    }
 }
 
 #[async_trait]
@@ -444,27 +428,6 @@ impl FlowHost for Host {
             valid: true,
             issues: Vec::new(),
         })
-    }
-    async fn plan_upgrade(&self, flow_key: &str) -> Result<FlowUpgrade, Refusal> {
-        self.plan(flow_key)
-    }
-    async fn apply_upgrade(
-        &self,
-        flow_key: &str,
-        expected_revision: &str,
-    ) -> Result<FlowUpgrade, Refusal> {
-        let mut plan = self.plan(flow_key)?;
-        if plan.source_revision != expected_revision {
-            return Err(codes::refusal(
-                codes::STALE_UPGRADE_REVISION,
-                "The flow changed; preview the upgrade again.",
-            ));
-        }
-        let upgraded = serialize_canonical_document(&plan.document)
-            .map_err(|error| codes::refusal(codes::HOST_FAILURE, error.to_string()))?;
-        self.flows.lock().unwrap().insert(flow_key.into(), upgraded);
-        plan.applied = true;
-        Ok(plan)
     }
 }
 

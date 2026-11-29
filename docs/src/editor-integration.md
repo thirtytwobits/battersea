@@ -20,7 +20,7 @@ a field. Layout is an injected function; the default loads Dagre on demand. The 
 not import application CSS or own application storage.
 
 Connections require compatible token types and matching consumption modes. Inspection and
-validation preserve document fields and do not infer upgrades. See the [editor package guide](editor.md)
+validation preserve document fields. See the [editor package guide](editor.md)
 and the [execution contract](contracts/execution.md).
 
 For a complete application, follow the [editor-server example](editor-server.md). It connects
