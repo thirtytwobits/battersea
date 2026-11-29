@@ -29,7 +29,6 @@ fn node(id: &str, definition: &str) -> Value {
 
 fn old_flow() -> Value {
     json!({"version":1,"flow_key":"upgrade-fixture","title":"Upgrade fixture",
-        "output_encoding":"xml","plain_fragment_delimiter":"blank_line","whitespace_mode":"trim",
         "nodes":[node("hybrid","Hybrid"),node("z-source","Source"),node("a-source","Source"),node("stream","Stream"),node("sink","Sink")],
         "edges":[
             {"id":"dependency","source_node_id":"a-source","source_port":"out","target_node_id":"hybrid","target_port":"budget","order":7},
@@ -50,6 +49,22 @@ fn old_version_is_retained_without_interpreting_executable_fields() {
     assert_eq!(retained, raw);
     assert!(load_document(&source).is_err());
     assert_eq!(source, raw.to_string());
+}
+
+#[test]
+fn an_upgrade_states_the_rendering_fields_a_version_1_document_omits_and_keeps_one_it_states() {
+    let definitions = definitions();
+    let limits = FlowExecutionLimits::default;
+    let omitting = old_flow();
+    assert!(omitting.get("output_encoding").is_none());
+    let upgraded = upgrade_v1_document(&omitting.to_string(), &definitions, limits()).unwrap();
+    load_document(&serialize_canonical_document(&upgraded).unwrap()).unwrap();
+
+    let authored = battersea_flow::output_encoding::OutputEncoding::Plain;
+    let mut stating = old_flow();
+    stating["output_encoding"] = json!(authored);
+    let upgraded = upgrade_v1_document(&stating.to_string(), &definitions, limits()).unwrap();
+    assert_eq!(upgraded.output_encoding, authored);
 }
 
 #[test]

@@ -6,7 +6,8 @@
 
 - A flow document states `output_encoding`, `plain_fragment_delimiter` and `whitespace_mode`, each
   a value of its enumeration. A document that omits one, or gives it another value, is refused.
-  Flow text source states them as it states `title`.
+  Flow text source states them as it states `title`. The upgrades from versions 1 and 2 state
+  them for a document that omits them.
 - `FlowDocument::output_encoding`, `plain_fragment_delimiter` and `whitespace_mode` are
   `OutputEncoding`, `PlainFragmentDelimiter` and `WhitespaceMode`, in Rust and in TypeScript.
   `flow_output_encoding`, `flow_whitespace_mode`, `OutputEncoding::from_param_value`,

@@ -13,6 +13,9 @@ flow 1 "example" {
     }
   };
   title = "Example";
+  output_encoding = "xml";
+  plain_fragment_delimiter = "blank_line";
+  whitespace_mode = "trim";
   node "source" "Source" {"instance_name": "Source", "parameter_values": {}}
   node "sink" "Sink" {"instance_name": "Sink"}
   edge "delivery" "source"."text" -> "sink"."text" {"order": 0}

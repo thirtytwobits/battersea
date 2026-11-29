@@ -170,3 +170,14 @@ fn typed_errors_point_to_the_authored_declaration() {
         + 1;
     assert_eq!(parse_flow_dsl(&broken).unwrap_err().line, line);
 }
+
+#[test]
+fn the_contracts_example_is_flow_source_that_parses() {
+    let contract = include_str!("../../../contracts/text-source.md");
+    let example = contract
+        .split("```text\n")
+        .nth(1)
+        .and_then(|rest| rest.split("```").next())
+        .expect("the contract shows an example");
+    parse_flow_dsl(example).unwrap();
+}
