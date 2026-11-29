@@ -3,7 +3,9 @@ pub mod battersea_config::providers
 pub struct battersea_config::providers::ConfiguredProviders
 impl battersea_config::ConfiguredProviders
 pub fn battersea_config::ConfiguredProviders::chat(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>>
+pub fn battersea_config::ConfiguredProviders::chat_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::ConfiguredProviders::media(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::media::MediaGenerationAdapter>>
+pub fn battersea_config::ConfiguredProviders::media_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::ConfiguredProviders::revision(&self) -> &str
 pub fn battersea_config::ConfiguredProviders::snapshot(&self) -> &serde_json::value::Value
 pub fn battersea_config::ConfiguredProviders::verify_revision(&self, &str) -> core::result::Result<(), battersea_model::protocol::ProviderConfigurationError>
@@ -277,7 +279,9 @@ pub fn battersea_config::providers::upgrade_legacy_providers(&alloc::collections
 pub struct battersea_config::ConfiguredProviders
 impl battersea_config::ConfiguredProviders
 pub fn battersea_config::ConfiguredProviders::chat(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>>
+pub fn battersea_config::ConfiguredProviders::chat_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::ConfiguredProviders::media(&self, &str) -> core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::media::MediaGenerationAdapter>>
+pub fn battersea_config::ConfiguredProviders::media_refusal(&self, &str) -> core::option::Option<&battersea_model::protocol::ProviderConfigurationError>
 pub fn battersea_config::ConfiguredProviders::revision(&self) -> &str
 pub fn battersea_config::ConfiguredProviders::snapshot(&self) -> &serde_json::value::Value
 pub fn battersea_config::ConfiguredProviders::verify_revision(&self, &str) -> core::result::Result<(), battersea_model::protocol::ProviderConfigurationError>

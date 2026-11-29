@@ -11,6 +11,8 @@ invalid options fail with `ProviderCode`, a declaration path and, where a lower 
 declaration, that check's explanation as `cause`.
 
 Binding resolves each used service operation's credential once and constructs immutable adapters.
+A backend whose service's credential does not resolve has no adapter, and `chat_refusal` or
+`media_refusal` gives the refusal; the other backends are bound.
 The validated configuration retains its adapter registrations. The host retains the configured
 registry for the operation's lifetime; rebinding creates a separate generation. Construction
 performs no provider I/O.

@@ -432,6 +432,8 @@ fn restrict_parameters(
 pub struct ConfiguredProviders {
     chat: BTreeMap<String, Arc<dyn EngineAdapter>>,
     media: BTreeMap<String, Arc<dyn MediaGenerationAdapter>>,
+    chat_refusals: BTreeMap<String, ProviderConfigurationError>,
+    media_refusals: BTreeMap<String, ProviderConfigurationError>,
     snapshot: serde_json::Value,
     revision: String,
 }
@@ -441,6 +443,16 @@ impl ConfiguredProviders {
     }
     pub fn media(&self, backend: &str) -> Option<&Arc<dyn MediaGenerationAdapter>> {
         self.media.get(backend)
+    }
+    /// Why the enabled chat backend `backend` has no adapter: its service's credential did not
+    /// resolve.
+    pub fn chat_refusal(&self, backend: &str) -> Option<&ProviderConfigurationError> {
+        self.chat_refusals.get(backend)
+    }
+    /// Why the enabled media backend `backend` has no adapter: its service's credential did
+    /// not resolve.
+    pub fn media_refusal(&self, backend: &str) -> Option<&ProviderConfigurationError> {
+        self.media_refusals.get(backend)
     }
     pub fn snapshot(&self) -> &serde_json::Value {
         &self.snapshot
@@ -463,8 +475,10 @@ impl ValidatedProviderConfiguration {
     pub fn configuration(&self) -> &ProviderConfiguration {
         &self.configuration
     }
-    /// Creates the configured adapters. `clock` drives their deadlines, backoff, polling and
-    /// idle watchdogs.
+    /// Creates the adapter of each enabled backend whose service's credential resolves.
+    /// A backend whose service's credential does not resolve has no adapter, and
+    /// [`ConfiguredProviders::chat_refusal`] or [`ConfiguredProviders::media_refusal`] says why.
+    /// `clock` drives the adapters' deadlines, backoff, polling and idle watchdogs.
     pub fn bind(
         &self,
         credentials: &dyn CredentialResolver,
@@ -551,14 +565,30 @@ impl ValidatedProviderConfiguration {
             bindings.insert(key, (binding.clone(), auth.clone()));
             Ok((binding, auth))
         };
+        // The services whose credential did not resolve, each resolved once.
+        let mut refused = BTreeMap::<(String, String), ProviderConfigurationError>::new();
         let mut chat = BTreeMap::new();
         let mut media = BTreeMap::new();
+        let mut chat_refusals = BTreeMap::new();
+        let mut media_refusals = BTreeMap::new();
         for (id, file) in &self.configuration.backends {
             if !file.enabled {
                 continue;
             }
             let adapter = &self.adapters[&(file.provider.clone(), "chat".into())];
-            let (binding, auth) = resolve(&file.provider, "chat")?;
+            let service = (file.provider.clone(), "chat".to_owned());
+            let resolved = match refused.get(&service) {
+                Some(refusal) => Err(refusal.clone()),
+                None => resolve(&file.provider, "chat"),
+            };
+            let (binding, auth) = match resolved {
+                Ok(resolved) => resolved,
+                Err(refusal) => {
+                    refused.insert(service, refusal.clone());
+                    chat_refusals.insert(id.clone(), refusal);
+                    continue;
+                }
+            };
             let mut backend = crate::merge_backend(id, file.clone()).expect("validated backend");
             backend.endpoint = binding.connection.base_url.clone();
             backend.auth = auth;
@@ -603,7 +633,19 @@ impl ValidatedProviderConfiguration {
                 continue;
             }
             let adapter = &self.adapters[&(file.provider.clone(), "media".into())];
-            let (binding, auth) = resolve(&file.provider, "media")?;
+            let service = (file.provider.clone(), "media".to_owned());
+            let resolved = match refused.get(&service) {
+                Some(refusal) => Err(refusal.clone()),
+                None => resolve(&file.provider, "media"),
+            };
+            let (binding, auth) = match resolved {
+                Ok(resolved) => resolved,
+                Err(refusal) => {
+                    refused.insert(service, refusal.clone());
+                    media_refusals.insert(id.clone(), refusal);
+                    continue;
+                }
+            };
             let mut backend = crate::merge_media_backend(id, file.clone());
             backend.endpoint = binding.connection.base_url.clone();
             backend.auth = auth;
@@ -641,6 +683,8 @@ impl ValidatedProviderConfiguration {
         Ok(ConfiguredProviders {
             chat,
             media,
+            chat_refusals,
+            media_refusals,
             snapshot,
             revision,
         })

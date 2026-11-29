@@ -1798,21 +1798,21 @@ async fn credentials_are_redacted_and_rotation_requires_a_new_binding() {
         wire.requests.lock().unwrap()[1].1["authorization"],
         "Bearer A+b/ c"
     );
+    let refused = config
+        .validate(&protocols())
+        .unwrap()
+        .bind(
+            &FixedCredential {
+                value: "invalid\nheader",
+                scope: "account-1",
+            },
+            None,
+            clock(),
+        )
+        .unwrap();
+    assert!(refused.chat("office-chat").is_none());
     assert_eq!(
-        config
-            .validate(&protocols())
-            .unwrap()
-            .bind(
-                &FixedCredential {
-                    value: "invalid\nheader",
-                    scope: "account-1"
-                },
-                None,
-                clock()
-            )
-            .err()
-            .unwrap()
-            .code,
+        refused.chat_refusal("office-chat").unwrap().code,
         ProviderCode::InvalidAuthentication
     );
     task.abort();
@@ -2015,8 +2015,73 @@ async fn configured_google_service_accepts_protocol_owned_storage_references() {
     task.abort();
 }
 
+/// Resolves every credential but the one `missing` names.
+struct AllBut {
+    missing: &'static str,
+    calls: AtomicUsize,
+}
+impl CredentialResolver for AllBut {
+    fn resolve(
+        &self,
+        reference: &CredentialReference,
+    ) -> Result<ResolvedCredential, ProviderConfigurationError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let (CredentialReference::Host(name) | CredentialReference::Env(name)) = reference;
+        if name == self.missing {
+            return Err(ProviderConfigurationError::new(
+                ProviderCode::MissingCredential,
+                "auth.credential",
+            ));
+        }
+        Ok(ResolvedCredential {
+            value: format!("secret-{name}").into(),
+            scope_revision: format!("account-{name}-1"),
+        })
+    }
+}
+
 #[test]
-fn missing_credentials_and_unsupported_modes_fail_during_binding_or_validation() {
+fn binding_serves_each_service_whose_credential_resolves_and_names_each_it_refuses() {
+    let mut config = configuration("openai-chat-completions", "https://service.example/v1/");
+    // A second service, with two backends, whose credential does not resolve.
+    let mut branch = config.providers["office"].clone();
+    branch.chat.as_mut().unwrap().auth = Authentication::Bearer {
+        credential: CredentialReference::Host("branch-key".into()),
+    };
+    config.providers.insert("branch".into(), branch);
+    for id in ["branch-chat", "branch-notes"] {
+        let mut backend = config.backends["office-chat"].clone();
+        backend.provider = "branch".into();
+        config.backends.insert(id.into(), backend);
+    }
+    let credentials = AllBut {
+        missing: "branch-key",
+        calls: AtomicUsize::new(0),
+    };
+
+    let bound = config
+        .validate(&protocols())
+        .unwrap()
+        .bind(&credentials, None, clock())
+        .unwrap();
+
+    assert!(bound.chat("office-chat").is_some());
+    assert!(bound.chat_refusal("office-chat").is_none());
+    for id in ["branch-chat", "branch-notes"] {
+        assert!(bound.chat(id).is_none(), "{id}");
+        let refusal = bound.chat_refusal(id).unwrap();
+        assert_eq!(refusal.code, ProviderCode::MissingCredential, "{id}");
+        assert_eq!(refusal.provider.as_deref(), Some("branch"), "{id}");
+    }
+    // Each service's credential is resolved once, whether or not it resolves.
+    assert_eq!(
+        credentials.calls.load(Ordering::SeqCst),
+        config.providers.len()
+    );
+}
+
+#[test]
+fn a_missing_credential_refuses_its_backend_and_unsupported_modes_fail_validation() {
     let mut config = configuration("openai-chat-completions", "https://service.example/v1/");
     let binding = config
         .providers
@@ -2028,7 +2093,7 @@ fn missing_credentials_and_unsupported_modes_fail_during_binding_or_validation()
     binding.auth = Authentication::Bearer {
         credential: CredentialReference::Env("BATTERSEA_ISSUE_5_MISSING_CREDENTIAL_7F1A".into()),
     };
-    let error = config
+    let bound = config
         .validate(&protocols())
         .unwrap()
         .bind(
@@ -2038,8 +2103,9 @@ fn missing_credentials_and_unsupported_modes_fail_during_binding_or_validation()
             None,
             clock(),
         )
-        .err()
         .unwrap();
+    assert!(bound.chat("office-chat").is_none());
+    let error = bound.chat_refusal("office-chat").unwrap();
     assert_eq!(error.code, ProviderCode::MissingCredential);
     assert_eq!(error.provider.as_deref(), Some("office"));
     config
