@@ -1,7 +1,6 @@
 # Execution contract
 
-Status: implemented. Saved flows use document version 3, reached through an explicitly
-invoked upgrade.
+Status: implemented. Saved flows use document version 3.
 
 ## Ownership and admission
 
@@ -22,9 +21,9 @@ Each flow declares a total source order by node identity. Every snapshot source 
 exactly once; duplicates, omissions and unknown nodes are invalid. Source dependencies
 take precedence over this order. The driver selects the earliest declared source among
 ready sources. Only inputs declared for the snapshot phase create source dependencies;
-final-execution inputs do not order materialisation. The upgrade maps v1 source-display
-inputs to snapshot-phase inputs. A source-dependency cycle is an error. Renaming a node's title, changing layout,
-or permuting the stored node array does not change execution order.
+final-execution inputs do not order materialisation. A source-dependency cycle is an error.
+Renaming a node's title, changing layout, or permuting the stored node array does not change
+execution order.
 
 Edges from one token output are delivered in `(order, edge id)` order. Each input has at
 most one incoming edge. Tokens from a producer retain FIFO order, including across
@@ -187,19 +186,10 @@ The node inspector exposes the failure policy and catalogue-declared failure por
 Policy changes participate in undo/redo and persist through draft restoration, clone,
 save and reload. The complete graph is validated before activation.
 
-## Upgrade and verification
+## Versions and verification
 
-The explicit upgrade records the source order produced by the v1 materialisation rule,
-assigns port modes from the pinned catalogue, and adds finite execution limits. It
-reports ambiguous custom-node modes for author resolution. It preserves edge identity,
-edge order, parameters, extension metadata and layout. Reading, importing, listing or
-validating v1 retains its bytes and reports incompatibility. The host fences the upgrade
-by revision and preserves a recoverable original before replacing a stored document.
-Session-bound graph copies require the host's explicit session upgrade as well.
-
-The v2-to-v3 upgrade preserves authored fields and assigns the default `fail` policy.
-The v1 upgrade includes that step. Inspection, import, listing and validation preserve
-older bytes; replacing a stored flow requires explicit, revision-fenced host publication.
+Reading, importing, listing or validating a document of another version retains its bytes
+and reports incompatibility; loading and activation refuse it.
 
 | Clause | Distinguishing proof |
 |---|---|
@@ -211,7 +201,7 @@ older bytes; replacing a stored flow requires explicit, revision-fenced host pub
 | Signals | Full data queues cannot prevent cancellation; preflight disable precedes dispatch; cycle diagnostics |
 | Failure policies | Fail/emit/skip across every callback; handled middle fan-out continues; partial streams skip final execution |
 | Failure boundaries | Cancellation, capacity, journal and unresolved effects retain their control outcomes |
-| Upgrade | Read/import leave bytes, timestamps and ownership unchanged; explicit fenced upgrade retains original |
+| Versions | Read/import of another version leave bytes, timestamps and ownership unchanged; load and activation refuse it |
 | Application | Story memory and media preserve attributed outputs and durable completion |
 
 Playback of recorded events, deterministic re-execution and effectful resume are separate

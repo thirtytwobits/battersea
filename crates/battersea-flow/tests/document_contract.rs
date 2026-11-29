@@ -1,23 +1,39 @@
 use battersea_flow::document::{
     canonicalize_document, inspect_document, load_document, serialize_canonical_document,
-    DocumentInspection, Upgrades,
+    DocumentInspection, FLOW_DOCUMENT_VERSION,
 };
 use serde_json::json;
 
 #[test]
-fn unknown_versions_are_inspected_without_interpreting_or_upgrading_their_payload() {
-    let future = json!({"version": 72, "flow_key": "future", "title": "Future graph", "nodes": {"new_format": true}}).to_string();
-    let before = future.clone();
-    let DocumentInspection::Incompatible { raw, .. } = inspect_document(&future).unwrap() else {
-        panic!("unknown version must be retained");
-    };
-    assert_eq!(
-        raw,
-        serde_json::from_str::<serde_json::Value>(&future).unwrap()
-    );
-    assert!(load_document(&future).is_err());
-    assert!(Upgrades::default().to_supported_version(&future).is_err());
-    assert_eq!(future, before);
+fn a_document_of_another_version_is_retained_without_interpreting_its_payload() {
+    for version in [
+        0,
+        u64::from(FLOW_DOCUMENT_VERSION) - 1,
+        u64::from(FLOW_DOCUMENT_VERSION) + 1,
+        u64::MAX,
+    ] {
+        let (flow_key, title) = ("another", "Another graph");
+        let source = json!({"version": version, "flow_key": flow_key, "title": title, "nodes": {"another_format": true}}).to_string();
+        let before = source.clone();
+        let inspected = inspect_document(&source).unwrap();
+        assert_eq!((inspected.flow_key(), inspected.title()), (flow_key, title));
+        assert!(inspected.supported().is_err(), "{version}");
+        let DocumentInspection::Incompatible {
+            version: reported,
+            raw,
+            ..
+        } = inspected
+        else {
+            panic!("version {version} must be retained");
+        };
+        assert_eq!(reported, version);
+        assert_eq!(
+            raw,
+            serde_json::from_str::<serde_json::Value>(&source).unwrap()
+        );
+        assert!(load_document(&source).is_err(), "{version}");
+        assert_eq!(source, before);
+    }
 }
 
 #[test]
@@ -61,37 +77,4 @@ fn a_flow_wide_rendering_field_outside_its_enumeration_is_refused() {
         unknown[field] = json!("no-such-value");
         assert!(load_document(&unknown.to_string()).is_err(), "{field}");
     }
-}
-
-#[test]
-fn only_explicit_upgrade_invocation_runs_a_registered_transformation() {
-    use std::sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    };
-    let called = Arc::new(AtomicBool::new(false));
-    let flag = called.clone();
-    let mut upgrades = Upgrades::default();
-    upgrades
-        .register(0, 3, move |mut value| {
-            flag.store(true, Ordering::SeqCst);
-            let current = document();
-            for field in ["version", "execution"]
-                .into_iter()
-                .chain(FLOW_WIDE_RENDERING_FIELDS)
-            {
-                value[field] = current[field].clone();
-            }
-            Ok(value)
-        })
-        .unwrap();
-    let source = json!({"version": 0, "flow_key": "old", "title": "Old graph"}).to_string();
-    assert!(matches!(
-        inspect_document(&source).unwrap(),
-        DocumentInspection::Incompatible { .. }
-    ));
-    assert!(!called.load(Ordering::SeqCst));
-    let upgraded = upgrades.to_supported_version(&source).unwrap();
-    assert!(called.load(Ordering::SeqCst));
-    assert!(load_document(&upgraded).is_ok());
 }

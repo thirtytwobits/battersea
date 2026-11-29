@@ -31,17 +31,6 @@ pub struct Flows {
     pub flows: Vec<FlowSummary>,
 }
 
-/// An upgrade of a stored flow, fenced on the source revision a preview reported.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct UpgradeRequest {
-    pub flow_key: String,
-    /// Required to apply the upgrade; a preview reports the revision to supply.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(with = "String")]
-    pub expected_revision: Option<String>,
-}
-
 /// The identity of a run.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -224,7 +213,7 @@ impl BatterseaOps {
         Self::default()
     }
 
-    /// Contributes `battersea.flow.list`, `.get`, `.validate` and `.upgrade` over `flows`.
+    /// Contributes `battersea.flow.list`, `.get` and `.validate` over `flows`.
     pub fn with_flows(mut self, flows: Arc<dyn FlowHost>) -> Self {
         self.flows = Some(flows);
         self
@@ -305,7 +294,7 @@ fn flow_operations(contribution: Contribution, flows: Arc<dyn FlowHost>) -> Cont
         .typed_operation(
             descriptor::<FlowKey, FlowDocument>(
                 "flow.get",
-                "Read a stored flow document without upgrading it.",
+                "Read a stored flow document.",
                 Effect::Query,
                 read,
             )
@@ -322,47 +311,9 @@ fn flow_operations(contribution: Contribution, flows: Arc<dyn FlowHost>) -> Cont
                 read,
             )
             .positional(["flow_key"]),
-            over(flows.clone(), |flows, _, input: FlowKey| async move {
+            over(flows, |flows, _, input: FlowKey| async move {
                 flows.validate(&input.flow_key).await
             }),
-        )
-        .typed_operation(
-            descriptor::<UpgradeRequest, FlowUpgrade>(
-                "flow.upgrade",
-                "Upgrade a stored flow's document format, fenced on the source revision a \
-                 preview reports.",
-                Effect::Administrative,
-                "battersea:flows:admin",
-            )
-            .positional(["flow_key"])
-            .preview(true),
-            over(
-                flows,
-                |flows, call: Call, input: UpgradeRequest| async move {
-                    if call.preview {
-                        let plan = flows.plan_upgrade(&input.flow_key).await?;
-                        if input
-                            .expected_revision
-                            .as_ref()
-                            .is_some_and(|expected| *expected != plan.source_revision)
-                        {
-                            return Err(codes::refusal(
-                                codes::STALE_UPGRADE_REVISION,
-                                "The flow or its catalogue changed; preview the upgrade again.",
-                            ));
-                        }
-                        return Ok(plan);
-                    }
-                    let expected = input.expected_revision.ok_or_else(|| {
-                        codes::refusal(
-                            codes::UPGRADE_REVISION_REQUIRED,
-                            "Preview the upgrade and supply its source revision.",
-                        )
-                        .with_evidence(Evidence::NotDispatched)
-                    })?;
-                    flows.apply_upgrade(&input.flow_key, &expected).await
-                },
-            ),
         )
 }
 

@@ -26,12 +26,8 @@ codes! {
     UNKNOWN_RUN = "unknown_run", NotFound;
     /// The host holds no MCP connection with the requested server identity.
     UNKNOWN_MCP_SERVER = "unknown_mcp_server", NotFound;
-    /// A stored flow's document cannot be read or upgraded.
+    /// A stored flow's document cannot be read.
     INVALID_FLOW = "invalid_flow", InvalidInput;
-    /// An upgrade names a revision other than the one the host would upgrade from.
-    STALE_UPGRADE_REVISION = "stale_upgrade_revision", Conflict;
-    /// An upgrade that changes the flow names no expected revision.
-    UPGRADE_REVISION_REQUIRED = "upgrade_revision_required", Usage;
     /// A reconciliation's completed result is not a tool result.
     INVALID_RECONCILIATION = "invalid_reconciliation", InvalidInput;
     /// The decision comes from the grant the run's own agent holds.

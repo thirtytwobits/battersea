@@ -1041,7 +1041,6 @@ version = "0.31.0"
 dependencies = [
  "async-trait",
  "axum",
- "base16ct",
  "battersea-flow",
  "battersea-model",
  "battersea-nodes",
@@ -1056,7 +1055,6 @@ dependencies = [
  "futures-util",
  "serde",
  "serde_json",
- "sha2 0.11.2",
  "tempfile",
  "tokio",
  "tokio-util",

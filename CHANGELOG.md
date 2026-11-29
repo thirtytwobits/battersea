@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- A flow document of another version is reported as incompatible and refused; no step converts
+  it. `upgrade_v1_document`, `upgrade_v2_document` and `document::Upgrades` are removed.
+- `battersea.flow.upgrade` is removed, with `UpgradeRequest`, `FlowUpgrade`,
+  `FlowHost::plan_upgrade` and `FlowHost::apply_upgrade`, the codes `stale_upgrade_revision`
+  and `upgrade_revision_required`, and the scope `battersea:flows:admin`.
+- `validate_execution_contract` and `requireSupportedFlowVersion` report a document of another
+  version as an unsupported version, in `load_document`'s words.
+
 ## 0.31.0
 
 ### Breaking

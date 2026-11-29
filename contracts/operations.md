@@ -11,7 +11,6 @@ OAuth grant.
 | Operation | Effect | Scope | Capability |
 |---|---|---|---|
 | `battersea.flow.list`, `.get`, `.validate` | query | `battersea:flows:read` | `FlowHost` |
-| `battersea.flow.upgrade` | administrative, preview | `battersea:flows:admin` | `FlowHost` |
 | `battersea.run.activate` | mutation, streams | `battersea:runs:write` | `RunHost` |
 | `battersea.run.status` | query | `battersea:runs:read` | `RunHost` |
 | `battersea.run.watch` | query, streams | `battersea:runs:read` | `RunHost` |
@@ -55,8 +54,6 @@ An approval operation that refuses for a tool [failure](failures.md) carries tha
 |---|---|
 | `unknown_flow`, `unknown_run`, `unknown_mcp_server` | `not_found` |
 | `invalid_flow`, `invalid_reconciliation` | `invalid_input` |
-| `stale_upgrade_revision` | `conflict` |
-| `upgrade_revision_required` | `usage` |
 | `own_grant_decision` | `refused` |
 | `host_unavailable` | `unavailable` |
 | `host_failure` | `internal` |
@@ -64,14 +61,11 @@ An approval operation that refuses for a tool [failure](failures.md) carries tha
 A durable executor's refusal carries its tool code. A storage refusal reports `uncertain`
 evidence, since the write may have committed.
 
-## Flow upgrade
+## Flows
 
-`flow.upgrade` supports a dry run. A preview returns the upgrade `FlowHost::plan_upgrade` would
-apply, with `applied: false` and its `source_revision`, and is refused as
-`stale_upgrade_revision` when it names a different expected revision. Applying the upgrade
-requires `expected_revision`; without it the call is refused as `upgrade_revision_required`
-before dispatch. `FlowHost::apply_upgrade` fences on the revision and returns the same shape
-with `applied: true`. Reading a flow never upgrades it.
+`flow.list` reports every stored flow. A flow whose document cannot be read, such as one of
+another version, is listed with its `unavailable_reason`, and `flow.get` and `flow.validate`
+refuse it as `invalid_flow`.
 
 ## Streams
 

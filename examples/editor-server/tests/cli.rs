@@ -166,24 +166,8 @@ fn an_unknown_flow_is_refused_with_its_category_exit_code() {
     let daemon = Daemon::start();
     for args in [
         &["battersea", "flow", "get", "missing"][..],
+        &["battersea", "flow", "validate", "missing"],
         &["battersea", "run", "activate", "missing", "text"],
-        &[
-            "battersea",
-            "flow",
-            "upgrade",
-            "missing",
-            "--dry-run",
-            "--yes",
-        ],
-        &[
-            "battersea",
-            "flow",
-            "upgrade",
-            "missing",
-            "--expected_revision",
-            "any",
-            "--yes",
-        ],
     ] {
         let output = daemon.run(args);
         assert_eq!(output.status.code(), Some(66), "{args:?}: {output:?}");
@@ -208,17 +192,8 @@ fn an_unreadable_flow_is_refused_as_invalid() {
         std::fs::write(daemon.root.join(format!("flows/{name}.json")), source).unwrap();
         for args in [
             &["battersea", "flow", "get", name][..],
+            &["battersea", "flow", "validate", name],
             &["battersea", "run", "activate", name, "text"],
-            &["battersea", "flow", "upgrade", name, "--dry-run", "--yes"],
-            &[
-                "battersea",
-                "flow",
-                "upgrade",
-                name,
-                "--expected_revision",
-                "any",
-                "--yes",
-            ],
         ] {
             let output = daemon.run(args);
             assert_eq!(output.status.code(), Some(65), "{args:?}: {output:?}");

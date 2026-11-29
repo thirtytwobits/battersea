@@ -22,5 +22,5 @@ Provider retry and dispatch certainty follow the [provider contract](contracts/p
 Bind services through the [declarative provider configuration](providers.md) and retain its
 revision with accepted runs.
 
-The standalone editor server demonstrates filesystem documents, revision fencing, explicit
-upgrades, activation endpoints, and durable completion. See [examples](examples.md).
+The standalone editor server demonstrates filesystem documents, activation endpoints, and
+durable completion. See [examples](examples.md).

@@ -75,7 +75,7 @@ observation attempts; observation event identities retain their attempt componen
 
 Execution and scheduler checkpoints use version 3 for failure state. Unsupported versions remain
 inspectable and refuse resume. Inspection cannot upgrade a journal or replace its pinned
-graph. Explicit authored-flow upgrades apply to new activations.
+graph.
 
 Required proof includes interruption before failure classification, after settlement and
 before/after checkpoint publication, including commit followed by lost acknowledgement.

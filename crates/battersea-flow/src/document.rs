@@ -1,9 +1,9 @@
-//! Version-first document inspection, canonicalisation and explicit upgrades.
+//! Version-first document inspection and canonicalisation.
 use crate::FlowDocument;
 use anyhow::{bail, ensure, Result};
 use serde::Serialize;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 
 pub const FLOW_DOCUMENT_VERSION: u32 = 3;
 
@@ -98,59 +98,6 @@ pub fn serialize_canonical_document(flow: &FlowDocument) -> Result<String> {
     );
     let value = CanonicalValue::from(serde_json::to_value(canonicalize_document(flow))?);
     Ok(serde_json::to_string_pretty(&value)?)
-}
-
-type Upgrade = dyn Fn(Value) -> Result<Value> + Send + Sync;
-/// Explicit format upgrades. Registration is separate from loading and inspection.
-#[derive(Default)]
-pub struct Upgrades {
-    steps: HashMap<u64, (u64, Box<Upgrade>)>,
-}
-impl Upgrades {
-    pub fn register(
-        &mut self,
-        from: u64,
-        to: u64,
-        upgrade: impl Fn(Value) -> Result<Value> + Send + Sync + 'static,
-    ) -> Result<()> {
-        ensure!(from != to, "An upgrade must change the version");
-        ensure!(
-            !self.steps.contains_key(&from),
-            "An upgrade from version {from} is already registered"
-        );
-        self.steps.insert(from, (to, Box::new(upgrade)));
-        Ok(())
-    }
-    /// Produce upgraded bytes only when explicitly called. The caller owns persistence.
-    pub fn to_supported_version(&self, source: &str) -> Result<String> {
-        if matches!(inspect_document(source)?, DocumentInspection::Supported(_)) {
-            return Ok(source.into());
-        }
-        let mut raw: Value = serde_json::from_str(source)?;
-        let mut visited = HashSet::new();
-        loop {
-            let version = raw
-                .get("version")
-                .and_then(Value::as_u64)
-                .ok_or_else(|| anyhow::anyhow!("An upgrade must produce a document version"))?;
-            if version == u64::from(FLOW_DOCUMENT_VERSION) {
-                let flow: FlowDocument = serde_json::from_value(raw)?;
-                return serialize_canonical_document(&flow);
-            }
-            ensure!(
-                visited.insert(version),
-                "Flow upgrade cycle at version {version}"
-            );
-            let (target, upgrade) = self.steps.get(&version).ok_or_else(|| {
-                anyhow::anyhow!("No explicit flow upgrade from version {version} is registered")
-            })?;
-            raw = upgrade(raw)?;
-            ensure!(
-                raw.get("version").and_then(Value::as_u64) == Some(*target),
-                "An upgrade must produce its registered target version {target}"
-            );
-        }
-    }
 }
 
 impl From<FlowDocument> for DocumentInspection {

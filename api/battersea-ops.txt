@@ -6,11 +6,9 @@ pub const battersea_ops::codes::HOST_UNAVAILABLE: &str
 pub const battersea_ops::codes::INVALID_FLOW: &str
 pub const battersea_ops::codes::INVALID_RECONCILIATION: &str
 pub const battersea_ops::codes::OWN_GRANT_DECISION: &str
-pub const battersea_ops::codes::STALE_UPGRADE_REVISION: &str
 pub const battersea_ops::codes::UNKNOWN_FLOW: &str
 pub const battersea_ops::codes::UNKNOWN_MCP_SERVER: &str
 pub const battersea_ops::codes::UNKNOWN_RUN: &str
-pub const battersea_ops::codes::UPGRADE_REVISION_REQUIRED: &str
 pub fn battersea_ops::codes::category(&str) -> core::option::Option<clapham::refusal::Category>
 pub fn battersea_ops::codes::declared() -> alloc::collections::btree::map::BTreeMap<alloc::string::String, clapham::refusal::Category>
 pub fn battersea_ops::codes::refusal(&str, impl core::convert::Into<alloc::string::String>) -> clapham::refusal::Refusal
@@ -506,64 +504,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_ops::FlowSummary where T:
 impl<T> typenum::type_operators::Same for battersea_ops::FlowSummary
 pub type battersea_ops::FlowSummary::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_ops::FlowSummary where T: ?core::marker::Sized
-pub struct battersea_ops::FlowUpgrade
-pub battersea_ops::FlowUpgrade::applied: bool
-pub battersea_ops::FlowUpgrade::document: battersea_flow::types::FlowDocument
-pub battersea_ops::FlowUpgrade::flow_key: alloc::string::String
-pub battersea_ops::FlowUpgrade::source_revision: alloc::string::String
-impl core::clone::Clone for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::clone(&self) -> Self
-impl core::cmp::PartialEq for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_ops::FlowUpgrade
-impl schemars::JsonSchema for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::inline_schema() -> bool
-pub fn battersea_ops::FlowUpgrade::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_ops::FlowUpgrade::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_ops::FlowUpgrade::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_ops::FlowUpgrade
-impl core::marker::Send for battersea_ops::FlowUpgrade
-impl core::marker::Sync for battersea_ops::FlowUpgrade
-impl core::marker::Unpin for battersea_ops::FlowUpgrade
-impl core::marker::UnsafeUnpin for battersea_ops::FlowUpgrade
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_ops::FlowUpgrade
-impl core::panic::unwind_safe::UnwindSafe for battersea_ops::FlowUpgrade
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_ops::FlowUpgrade where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_ops::FlowUpgrade where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_ops::FlowUpgrade where U: core::convert::From<T>
-pub fn battersea_ops::FlowUpgrade::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_ops::FlowUpgrade where U: core::convert::Into<T>
-pub type battersea_ops::FlowUpgrade::Error = never
-pub fn battersea_ops::FlowUpgrade::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_ops::FlowUpgrade where U: core::convert::TryFrom<T>
-pub type battersea_ops::FlowUpgrade::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_ops::FlowUpgrade::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_ops::FlowUpgrade where T: core::clone::Clone
-pub type battersea_ops::FlowUpgrade::Owned = T
-pub fn battersea_ops::FlowUpgrade::clone_into(&self, &mut T)
-pub fn battersea_ops::FlowUpgrade::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_ops::FlowUpgrade where T: 'static + ?core::marker::Sized
-pub fn battersea_ops::FlowUpgrade::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_ops::FlowUpgrade where T: ?core::marker::Sized
-pub fn battersea_ops::FlowUpgrade::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_ops::FlowUpgrade where T: ?core::marker::Sized
-pub fn battersea_ops::FlowUpgrade::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_ops::FlowUpgrade where T: core::clone::Clone
-pub unsafe fn battersea_ops::FlowUpgrade::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_ops::FlowUpgrade
-pub fn battersea_ops::FlowUpgrade::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_ops::FlowUpgrade where T: core::clone::Clone
-pub fn battersea_ops::FlowUpgrade::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_ops::FlowUpgrade where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_ops::FlowUpgrade
-pub type battersea_ops::FlowUpgrade::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_ops::FlowUpgrade where T: ?core::marker::Sized
 pub struct battersea_ops::Flows
 pub battersea_ops::Flows::flows: alloc::vec::Vec<battersea_ops::FlowSummary>
 impl core::clone::Clone for battersea_ops::Flows
@@ -1059,68 +999,13 @@ impl<T> serde_core::de::DeserializeOwned for battersea_ops::RunStatus where T: f
 impl<T> typenum::type_operators::Same for battersea_ops::RunStatus
 pub type battersea_ops::RunStatus::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_ops::RunStatus where T: ?core::marker::Sized
-pub struct battersea_ops::UpgradeRequest
-pub battersea_ops::UpgradeRequest::expected_revision: core::option::Option<alloc::string::String>
-pub battersea_ops::UpgradeRequest::flow_key: alloc::string::String
-impl core::clone::Clone for battersea_ops::UpgradeRequest
-pub fn battersea_ops::UpgradeRequest::clone(&self) -> Self
-impl core::fmt::Debug for battersea_ops::UpgradeRequest
-pub fn battersea_ops::UpgradeRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl schemars::JsonSchema for battersea_ops::UpgradeRequest
-pub fn battersea_ops::UpgradeRequest::inline_schema() -> bool
-pub fn battersea_ops::UpgradeRequest::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_ops::UpgradeRequest::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_ops::UpgradeRequest::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_ops::UpgradeRequest
-pub fn battersea_ops::UpgradeRequest::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_ops::UpgradeRequest
-pub fn battersea_ops::UpgradeRequest::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_ops::UpgradeRequest
-impl core::marker::Send for battersea_ops::UpgradeRequest
-impl core::marker::Sync for battersea_ops::UpgradeRequest
-impl core::marker::Unpin for battersea_ops::UpgradeRequest
-impl core::marker::UnsafeUnpin for battersea_ops::UpgradeRequest
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_ops::UpgradeRequest
-impl core::panic::unwind_safe::UnwindSafe for battersea_ops::UpgradeRequest
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_ops::UpgradeRequest where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_ops::UpgradeRequest where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_ops::UpgradeRequest where U: core::convert::From<T>
-pub fn battersea_ops::UpgradeRequest::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_ops::UpgradeRequest where U: core::convert::Into<T>
-pub type battersea_ops::UpgradeRequest::Error = never
-pub fn battersea_ops::UpgradeRequest::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_ops::UpgradeRequest where U: core::convert::TryFrom<T>
-pub type battersea_ops::UpgradeRequest::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_ops::UpgradeRequest::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_ops::UpgradeRequest where T: core::clone::Clone
-pub type battersea_ops::UpgradeRequest::Owned = T
-pub fn battersea_ops::UpgradeRequest::clone_into(&self, &mut T)
-pub fn battersea_ops::UpgradeRequest::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_ops::UpgradeRequest where T: 'static + ?core::marker::Sized
-pub fn battersea_ops::UpgradeRequest::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_ops::UpgradeRequest where T: ?core::marker::Sized
-pub fn battersea_ops::UpgradeRequest::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_ops::UpgradeRequest where T: ?core::marker::Sized
-pub fn battersea_ops::UpgradeRequest::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_ops::UpgradeRequest where T: core::clone::Clone
-pub unsafe fn battersea_ops::UpgradeRequest::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_ops::UpgradeRequest
-pub fn battersea_ops::UpgradeRequest::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_ops::UpgradeRequest where T: core::clone::Clone
-pub fn battersea_ops::UpgradeRequest::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_ops::UpgradeRequest where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_ops::UpgradeRequest
-pub type battersea_ops::UpgradeRequest::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_ops::UpgradeRequest where T: ?core::marker::Sized
 pub const battersea_ops::NAMESPACE: &str
 pub trait battersea_ops::ApprovalHost: core::marker::Send + core::marker::Sync
 pub fn battersea_ops::ApprovalHost::agent<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_ops::GrantIdentity, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_ops::ApprovalHost::approvals<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::rcs::arc::Arc<battersea_tools::durable::DurableToolExecutor>, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub trait battersea_ops::FlowHost: core::marker::Send + core::marker::Sync
-pub fn battersea_ops::FlowHost::apply_upgrade<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 str, &'life2 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_ops::FlowUpgrade, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_ops::FlowHost::get<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_flow::types::FlowDocument, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_ops::FlowHost::list<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_ops::FlowSummary>, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_ops::FlowHost::plan_upgrade<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_ops::FlowUpgrade, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_ops::FlowHost::validate<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_flow::types::FlowValidationResult, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub trait battersea_ops::McpHost: core::marker::Send + core::marker::Sync
 pub fn battersea_ops::McpHost::refresh<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 str) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_ops::McpServer, clapham::refusal::Refusal>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
