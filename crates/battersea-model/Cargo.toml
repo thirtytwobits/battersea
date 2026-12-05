@@ -14,7 +14,7 @@ include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
 workspace = true
 
 [dependencies]
-battersea-failure = { path = "../battersea-failure", version = "0.33.0" }
+battersea-failure = { path = "../battersea-failure", version = "0.34.0" }
 async-trait.workspace = true
 jiff.workspace = true
 futures-util.workspace = true
