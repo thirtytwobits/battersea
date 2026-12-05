@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- Battersea builds on Clapham 0.10.1. A host that also depends on Clapham takes the `v0.10.1`
+  tag; Cargo treats each Git tag as a separate `clapham` crate.
+
 ## 0.33.0
 
 ### Breaking
