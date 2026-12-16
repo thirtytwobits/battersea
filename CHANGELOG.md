@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- Battersea builds on Clapham 0.12.0. Hosts that share Clapham types with Battersea must
+  use the same `v0.12.0` Git tag. Await `McpConnection::close` before reaping a child.
+
 ## 0.35.0
 
 ### Breaking
