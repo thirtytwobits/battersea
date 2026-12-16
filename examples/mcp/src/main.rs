@@ -123,7 +123,7 @@ async fn main() -> Result<()> {
             },
         )
         .await?;
-        connection.close();
+        connection.close().await;
     }
     assert_eq!(fixture::effect_count(&ledger)?, 3);
     println!("Three effects recorded across stdio, HTTP JSON and HTTP SSE; provider retries reused each result.");
