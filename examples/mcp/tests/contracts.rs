@@ -214,7 +214,7 @@ impl Remote {
         }
     }
     async fn close(self) {
-        self.connection.close();
+        self.connection.close().await;
         if let Some(stdio) = self.stdio {
             stdio.close().await.unwrap();
         }
@@ -484,7 +484,7 @@ async fn changed_definitions_stop_a_pinned_provider_conversation() {
             ToolCallOutcome::NotDispatched
         );
         assert_eq!(fixture::effect_count(&ledger).unwrap(), 0);
-        connection.close();
+        connection.close().await;
     }
 }
 
@@ -524,7 +524,7 @@ async fn catalogue_admission_and_alias_collisions_use_shared_registry_rules() {
         .downcast::<Failure>()
         .unwrap();
     assert_eq!(error.tool_code, Some(ToolCode::DuplicateTool));
-    connection.close();
+    connection.close().await;
 }
 
 #[tokio::test]
