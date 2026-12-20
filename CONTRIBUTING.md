@@ -32,7 +32,7 @@ updating a snapshot. See the [upstream API tool](https://github.com/cargo-public
 for its toolchain contract.
 
 For co-development, use uncommitted Cargo path patches and locally packed npm tarballs in the
-consumer. Committed Primrose dependencies must name one published Battersea release.
+consumer.
 
 ## Debugging in VS Code
 

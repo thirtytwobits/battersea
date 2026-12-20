@@ -20,8 +20,6 @@ deploys the documentation archive of every published release to GitHub Pages; se
 API snapshots accompany intentional contract changes. Package versions do not authorise
 upgrading a stored flow or journal format.
 
-<!-- newsletter:begin releasing · maintained in thirtytwobits/london -->
-
 ## Rules
 
 - `CHANGELOG.md` holds the next release under `## Unreleased` and each release under
@@ -32,8 +30,6 @@ upgrading a stored flow or journal format.
   workflow instead.
 - The push to `main` builds the release files once. The tag workflow and publication build
   nothing.
-- `tools/release.py`, `.github/workflows/release.yml` and `.github/workflows/verify.yml` are sent
-  from thirtytwobits/london; change them there.
 
 ## Procedure
 
@@ -60,8 +56,5 @@ build keeps.
    1.95, and runs the verify steps. Run the workflow by hand with the tag to check
    a release again.
 
-CI runs on Rust 1.99.0; the libraries support Rust 1.95 and later. The
-London Project sets the minimum for every piece. It raises it only when a dependency or a feature
-needs a newer Rust, and only to a stable release at least six months old.
-
-<!-- newsletter:end releasing -->
+CI runs on Rust 1.99.0; the libraries support Rust 1.95 and later. The minimum rises only when a
+dependency or a feature needs a newer Rust, and only to a stable release at least six months old.

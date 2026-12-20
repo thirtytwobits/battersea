@@ -1,5 +1,4 @@
 //! Copyright (c) Scott A Dixon
-//! Extracted from Primrose Hill flow_api.rs at 20ccd7134.
 use crate::dispatch::*;
 use crate::*;
 use async_trait::async_trait;

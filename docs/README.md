@@ -55,8 +55,8 @@ versions. Local dirty builds are useful for review; the publisher refuses to dep
 ## Sources and coverage
 
 Edit the handbook in `docs/src/`, with navigation in `SUMMARY.md`. The build copies contracts
-from `contracts/` without editing them. Repository and package guides, licence, notices,
-release notes, and provenance are also staged from their original sources. The first-flow
+from `contracts/` without editing them. Repository and package guides, licence, notices and
+release notes are also staged from their original sources. The first-flow
 walkthrough includes the independently compiled catalogue example. Provider feature lists
 are generated from the package manifest. Installation examples use `release.json`'s version.
 

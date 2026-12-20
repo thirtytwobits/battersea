@@ -83,4 +83,3 @@ Battersea is licensed under the [MIT License](LICENSE).
 
 The backend is a Cargo workspace. TypeScript packages have a separate workspace in `typescript/`.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for validation and [RELEASING.md](RELEASING.md) for delivery.
-Source attribution is recorded in [provenance.json](provenance.json).

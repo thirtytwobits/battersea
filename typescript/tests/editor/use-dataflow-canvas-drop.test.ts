@@ -25,7 +25,7 @@ function buildNodeDefinition(): WireFlowNodeDefinition {
     class_name: "ChatAPI",
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.chat-api",
+    handler_id: "example.chat-api",
     input_ports: [],
     interfaces: [],
     kind: "inline",

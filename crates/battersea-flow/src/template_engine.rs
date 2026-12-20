@@ -510,8 +510,8 @@ mod tests {
 
     fn bindings() -> Map<String, Value> {
         let mut bindings = Map::new();
-        bindings.insert("title".to_string(), json!("Primrose Hill"));
-        bindings.insert("world".to_string(), json!({"title": "Primrose Hill"}));
+        bindings.insert("title".to_string(), json!("Battersea Park"));
+        bindings.insert("world".to_string(), json!({"title": "Battersea Park"}));
         bindings.insert("tags".to_string(), json!(["night", "suspense"]));
         bindings
     }
@@ -555,7 +555,7 @@ mod tests {
     fn renders_string_placeholders() {
         let rendered =
             render_template_string("Series title: {title}.", &bindings()).expect("rendered");
-        assert_eq!(rendered, "Series title: Primrose Hill.");
+        assert_eq!(rendered, "Series title: Battersea Park.");
     }
 
     #[test]
@@ -572,7 +572,7 @@ mod tests {
 
         assert_eq!(
             rendered,
-            "Primrose Hill / Primrose Hill / 3 /  / { title } / {title-name}"
+            "Battersea Park / Battersea Park / 3 /  / { title } / {title-name}"
         );
 
         let missing_error = render_template_string("{missing}", &bindings).expect_err("missing");
@@ -594,8 +594,8 @@ mod tests {
             "summary": "Series title: {title}.",
         });
         let rendered = render_template_value(&template, &bindings()).expect("rendered");
-        assert_eq!(rendered["world"]["title"], "Primrose Hill");
-        assert_eq!(rendered["summary"], "Series title: Primrose Hill.");
+        assert_eq!(rendered["world"]["title"], "Battersea Park");
+        assert_eq!(rendered["summary"], "Series title: Battersea Park.");
     }
 
     #[test]
@@ -669,11 +669,11 @@ mod tests {
         let port = formatter_port(Some(formatter.clone()));
 
         let rendered_default = render_port_formatter(&port, None, &bindings()).expect("default");
-        assert_eq!(rendered_default, "default Primrose Hill");
+        assert_eq!(rendered_default, "default Battersea Park");
 
         let rendered_variant =
             render_port_formatter(&port, Some("alt"), &bindings()).expect("variant");
-        assert_eq!(rendered_variant, "variant Primrose Hill");
+        assert_eq!(rendered_variant, "variant Battersea Park");
 
         let resolved_default =
             resolve_port_formatter_definition(&formatter, "output", None).expect("definition");
@@ -753,12 +753,12 @@ mod tests {
             ],
         });
         let sequence_bindings = Map::from_iter([
-            ("title".to_string(), json!("Primrose Hill")),
+            ("title".to_string(), json!("Battersea Park")),
             ("empty".to_string(), json!("   ")),
         ]);
         let rendered_sequence =
             render_flow_prompt_template_node(&sequence, &sequence_bindings).expect("sequence");
-        assert_eq!(rendered_sequence, "Primrose Hill | tail");
+        assert_eq!(rendered_sequence, "Battersea Park | tail");
 
         let optional_template = FlowPromptTemplateNode::Optional(FlowPromptOptionalTemplateNode {
             binding: "binding".to_string(),
@@ -883,7 +883,7 @@ mod tests {
             &bindings(),
         )
         .expect("definition");
-        assert_eq!(rendered_definition, "Hello Primrose Hill");
+        assert_eq!(rendered_definition, "Hello Battersea Park");
     }
 
     #[test]
@@ -1007,8 +1007,8 @@ mod tests {
         }
 
         assert_eq!(
-            render_inline_value("title", &json!("Primrose")).expect("string"),
-            "Primrose"
+            render_inline_value("title", &json!("Battersea")).expect("string"),
+            "Battersea"
         );
         assert_eq!(
             render_inline_value("count", &json!(7)).expect("number"),
@@ -1022,7 +1022,7 @@ mod tests {
             render_inline_value("empty", &Value::Null).expect("null"),
             ""
         );
-        assert!(render_inline_value("world", &json!({"title": "Primrose"})).is_err());
+        assert!(render_inline_value("world", &json!({"title": "Battersea"})).is_err());
         assert!(render_inline_value("tags", &json!(["night"])).is_err());
 
         let matches: Vec<_> = placeholder_regex()

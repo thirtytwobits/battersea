@@ -157,12 +157,6 @@ fn dependency_errors(metadata: &Value, policy: &Value, root: &Path) -> Vec<Strin
             if target_name == "rmcp" {
                 errors.push(format!("{name} reaches rmcp outside Clapham's MCP crates"));
             }
-            if target_name.starts_with("primrose-") || target_name.starts_with("clerkenwell-") {
-                errors.push(format!("{name} reaches product dependency {target_name}"));
-            }
-            if target_name.starts_with("walthamstow-") {
-                errors.push(format!("{name} reaches London piece {target_name}"));
-            }
             if target_name.starts_with("clapham") && !allows(target_name) {
                 errors.push(format!(
                     "{name} reaches {target_name} without a dependency policy"
@@ -722,17 +716,6 @@ mod tests {
         ]}})
     }
     #[test]
-    fn a_transitive_product_dependency_is_rejected_even_when_renamed() {
-        for name in ["primrose-protocol", "clerkenwell-doc"] {
-            let errors = dependency_errors(
-                &metadata(name, json!("git"), "/cache/Cargo.toml"),
-                &json!({"battersea-flow":[]}),
-                Path::new("/repo"),
-            );
-            assert!(errors.iter().any(|e| e.contains(name)));
-        }
-    }
-    #[test]
     fn an_external_path_dependency_is_rejected_but_registry_dependencies_are_allowed() {
         let policy = json!({"battersea-flow":[]});
         assert!(!dependency_errors(
@@ -775,21 +758,13 @@ mod tests {
         .is_empty());
     }
     #[test]
-    fn a_london_piece_is_reached_only_where_the_policy_names_it() {
-        for (name, policy) in [
-            ("clapham", json!({"battersea-flow":[]})),
-            (
-                "walthamstow-workspace",
-                json!({"battersea-flow":["walthamstow-workspace"]}),
-            ),
-        ] {
-            let errors = dependency_errors(
-                &metadata(name, json!("git"), "/cache/Cargo.toml"),
-                &policy,
-                Path::new("/repo"),
-            );
-            assert!(errors.iter().any(|e| e.contains(name)), "{name}");
-        }
+    fn clapham_is_reached_only_where_the_policy_names_it() {
+        let errors = dependency_errors(
+            &metadata("clapham", json!("git"), "/cache/Cargo.toml"),
+            &json!({"battersea-flow":[]}),
+            Path::new("/repo"),
+        );
+        assert!(errors.iter().any(|e| e.contains("clapham")));
         assert!(dependency_errors(
             &metadata("clapham", json!("git"), "/cache/Cargo.toml"),
             &json!({"battersea-flow":["clapham"]}),

@@ -14,7 +14,7 @@
   - [Connect MCP tools](mcp.md)
 - [Project overview](overview.md)
 - [Contracts](contracts.md)
-  - [Extraction boundary](contracts/extraction.md)
+  - [Ownership boundary](contracts/ownership.md)
   - [Text source](contracts/text-source.md)
   - [Execution](contracts/execution.md)
   - [Recovery](contracts/recovery.md)

@@ -2,11 +2,9 @@
 """Prepare, check, tag, draft and verify a release. Run the commands in the order listed.
 
 A release is an annotated v<VERSION> tag on main. `release.json` records the version and the
-piece's own steps; `CHANGELOG.md` holds the next release under `## Unreleased` and each release
+project's own steps; `CHANGELOG.md` holds the next release under `## Unreleased` and each release
 under `## VERSION`. The push to main builds the release files once; the tag workflow attaches
 that build's files to a draft release and builds nothing.
-
-The newsletter sends this file from thirtytwobits/london; change it there.
 """
 
 from __future__ import annotations
@@ -56,11 +54,11 @@ def run(*command: str, cwd: Path = ROOT, capture: bool = False) -> str:
 
 @dataclass
 class Record:
-    """The fields of `release.json` this tool reads. Other fields belong to the piece.
+    """The fields of `release.json` this tool reads. Other fields belong to the project.
 
     `files` are the patterns the main build's `release-files` artifact must match; `consumer` is the
     crate `verify` adds to a new consumer; `steps` maps `prepare`, `gates` and `verify` to the
-    piece's own commands, in which `{version}`, `{previous}` and `{tag}` are replaced.
+    project's own commands, in which `{version}`, `{previous}` and `{tag}` are replaced.
     """
 
     version: str
@@ -175,7 +173,7 @@ def member_manifests(root: Path) -> list[Path]:
 
 
 def consumer_manifest(manifest: str) -> str:
-    """The manifest of a new consumer of the piece whose root manifest is `manifest`.
+    """The manifest of a new consumer of the project whose root manifest is `manifest`.
 
     Its own `[workspace]` keeps Cargo from joining, or editing, a workspace above it.
     """
@@ -188,7 +186,7 @@ def consumer_manifest(manifest: str) -> str:
 def consumer_patches(manifest: str) -> str:
     """The `[patch]` tables of `manifest` that a consumer of the release carries, as TOML.
 
-    Workspace patches do not propagate to consumers. Entries that point at a path in the piece are left out.
+    Workspace patches do not propagate to consumers. Entries that point at a path in the project are left out.
     """
 
     def value(item: object) -> str:
@@ -406,7 +404,7 @@ def matched(directory: Path, patterns: list[str]) -> list[Path]:
 
 
 def prepare(arguments: argparse.Namespace) -> None:
-    """On a release branch: set the version, name the Unreleased changelog entry and run the piece's prepare steps."""
+    """On a release branch: set the version, name the Unreleased changelog entry and run the project's prepare steps."""
     root = arguments.root
     require_clean(root)
     if run("git", "branch", "--show-current", cwd=root, capture=True) == "main":
@@ -444,7 +442,7 @@ def check(arguments: argparse.Namespace) -> None:
 
 
 def gates(arguments: argparse.Namespace) -> None:
-    """Before merging the release pull request: run the checks and the piece's gates."""
+    """Before merging the release pull request: run the checks and the project's gates."""
     root = arguments.root
     _, record = load(root)
     require(root, record, f"v{record.version}")
@@ -558,7 +556,7 @@ def draft(arguments: argparse.Namespace) -> None:
 
 
 def verify(arguments: argparse.Namespace) -> None:
-    """After publication, in the verify workflow: check the release, a Git consumer and the piece's verify steps."""
+    """After publication, in the verify workflow: check the release, a Git consumer and the project's verify steps."""
     root = arguments.root
     _, record = load(root)
     name = f"v{record.version}"

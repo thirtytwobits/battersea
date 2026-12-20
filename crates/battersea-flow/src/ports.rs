@@ -774,7 +774,7 @@ mod tests {
             short_description: "Test node".to_string(),
             long_description: "Test node definition".to_string(),
             kind: FlowNodeClass::Inline,
-            handler_id: "primrose.test".to_string(),
+            handler_id: "example.test".to_string(),
             interfaces: Vec::new(),
             activation_parameters: Vec::new(),
             parameters: vec![
