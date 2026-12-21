@@ -1,7 +1,7 @@
 # Node isolation evaluation
 
 Status: evaluated 2026-10-10. Nodes are trusted Rust code linked by the application. The consuming
-Primrose application requested evaluation, without untrusted-node execution. A sandbox ABI needs
+application requested evaluation, without untrusted-node execution. A sandbox ABI needs
 a separate design tied to an actual isolation requirement.
 
 ## Trust and candidates

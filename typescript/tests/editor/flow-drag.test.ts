@@ -22,7 +22,7 @@ const USER_PROMPT_DEFINITION: WireFlowNodeDefinition = {
   class_name: "UserPrompt",
   dynamic_input_ports: [],
   dynamic_output_ports: [],
-  handler_id: "primrose.user-prompt",
+  handler_id: "example.user-prompt",
   input_ports: [],
   interfaces: ["IFlowNodeActivate"],
   kind: "source",
@@ -145,7 +145,7 @@ const CHARACTER_LIST_DEFINITION: WireFlowNodeDefinition = {
   class_name: "CharacterList",
   dynamic_input_ports: [],
   dynamic_output_ports: [],
-  handler_id: "primrose.string-list",
+  handler_id: "example.string-list",
   input_ports: [],
   interfaces: [],
   kind: "source",
@@ -204,7 +204,7 @@ const RESPONSE_PARSER_DEFINITION: WireFlowNodeDefinition = {
   class_name: "ChatResponseParser",
   dynamic_input_ports: [],
   dynamic_output_ports: [],
-  handler_id: "primrose.chat-response-parser",
+  handler_id: "example.chat-response-parser",
   input_ports: [
     {
       mode: "final_value",
@@ -299,7 +299,7 @@ test("createFlowNodeDragPayload marks nodes with controller outputs", () => {
     }],
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.session-output",
+    handler_id: "example.session-output",
     input_ports: [{
       mode: "final_value",
       phase: "execution",

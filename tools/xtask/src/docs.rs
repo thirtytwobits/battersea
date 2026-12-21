@@ -118,7 +118,6 @@ pub fn build(root: &Path) -> Result<()> {
             "typescript/packages/editor/THIRD_PARTY_NOTICES.md",
             "THIRD_PARTY_NOTICES.md",
         ),
-        ("provenance.json", "provenance.json"),
         ("LICENSE", "LICENSE"),
         ("NOTICE", "NOTICE"),
     ] {

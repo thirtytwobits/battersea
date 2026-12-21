@@ -34,7 +34,6 @@ pub fn mcp_config(timeout: Duration, clock: Arc<dyn Clock>) -> McpConfig {
 pub struct StdioHost {
     pub connection: McpConnection,
     child: tokio::process::Child,
-    shutdown: CancellationToken,
 }
 impl StdioHost {
     pub async fn start(
@@ -55,24 +54,20 @@ impl StdioHost {
             .stderr(Stdio::inherit())
             .kill_on_drop(true)
             .spawn()?;
-        let shutdown = CancellationToken::new();
         let connection = McpConnection::stdio(
             child.stdout.take().unwrap(),
             child.stdin.take().unwrap(),
-            shutdown.clone(),
+            CancellationToken::new(),
             config,
         )
         .await?;
-        Ok(Self {
-            connection,
-            child,
-            shutdown,
-        })
+        Ok(Self { connection, child })
     }
     pub async fn close(mut self) -> Result<()> {
-        self.connection.close();
-        self.shutdown.cancelled().await;
-        self.child.kill().await?;
+        self.connection.close().await;
+        if self.child.try_wait()?.is_none() {
+            self.child.kill().await?;
+        }
         Ok(())
     }
 }

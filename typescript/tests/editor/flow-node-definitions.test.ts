@@ -28,7 +28,7 @@ test("definitionHasControllers treats controller actions as UI controllers", () 
     }],
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.session-compaction-control",
+    handler_id: "example.session-compaction-control",
     input_ports: [],
     interfaces: [],
     kind: "control",
@@ -173,7 +173,7 @@ test("buildResolvedNodeData preserves fixed input and output port parameters", (
       class_name: "ChatResponseParser",
       dynamic_input_ports: [],
       dynamic_output_ports: [],
-      handler_id: "primrose.chat-response-parser",
+      handler_id: "example.chat-response-parser",
       input_ports: [{
         mode: "final_value",
         phase: "execution",

@@ -41,5 +41,4 @@ accepted work during startup. The separate backend example demonstrates provider
 | `DELETE /api/activations/{id}` | Requests server-side cancellation |
 | `/mcp` | Battersea's flow and run operations over Streamable HTTP, under a local token's grant |
 
-The browser polls an activation until terminal state and detaches on unmount. Primrose supplies
-its own worker/projection adapter to the same editor contracts.
+The browser polls an activation until terminal state and detaches on unmount.

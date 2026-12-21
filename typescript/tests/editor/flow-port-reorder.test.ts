@@ -323,7 +323,7 @@ test("swapNodeControllerPortPlacementInWorkspace flips controller ports between 
       class_name: "UserPrompt",
       dynamic_input_ports: [],
       dynamic_output_ports: [],
-      handler_id: "primrose.user-prompt",
+      handler_id: "example.user-prompt",
       input_ports: [],
       interfaces: ["IFlowNodeActivate"],
       kind: "source",

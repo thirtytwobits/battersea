@@ -59,7 +59,7 @@ const DEFINITIONS: WireFlowNodeDefinition[] = [
     class_name: "UserPrompt",
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.user-prompt",
+    handler_id: "example.user-prompt",
     input_ports: [],
     interfaces: ["IFlowNodeActivate"],
     kind: "source",
@@ -133,7 +133,7 @@ const DEFINITIONS: WireFlowNodeDefinition[] = [
     class_name: "RulesQuery",
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.query",
+    handler_id: "example.query",
     input_ports: [],
     interfaces: [],
     kind: "source",
@@ -262,7 +262,7 @@ const DEFINITIONS: WireFlowNodeDefinition[] = [
     class_name: "ChatAPI",
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.chat-api",
+    handler_id: "example.chat-api",
     input_ports: [
       {
         mode: "final_value",
@@ -354,7 +354,7 @@ const DEFINITIONS: WireFlowNodeDefinition[] = [
     class_name: "SessionOutput",
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.session-output",
+    handler_id: "example.session-output",
     input_ports: [
       {
         mode: "final_value",
@@ -599,7 +599,7 @@ test("port parameter values survive a workspace round trip unchanged", () => {
     class_name: "ChatResponseParser",
     dynamic_input_ports: [],
     dynamic_output_ports: [],
-    handler_id: "primrose.chat-response-parser",
+    handler_id: "example.chat-response-parser",
     input_ports: [],
     interfaces: [],
     kind: "hybrid" as const,
@@ -1787,7 +1787,7 @@ test("reconcileFlowWorkspaceDefinitions refreshes persisted ports from current d
       class_name: "ChatResponseParser",
       dynamic_input_ports: [],
       dynamic_output_ports: [],
-      handler_id: "primrose.chat-response-parser",
+      handler_id: "example.chat-response-parser",
       input_ports: [
         {
           mode: "final_value",

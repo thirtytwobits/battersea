@@ -7,9 +7,8 @@ Rust builds and tests must work without Node. Cargo-backed commands run sequenti
 Keep product sessions, storage policy, owned media and UI composition in the consuming application.
 The conversation nodes and compaction over the application's transcript are
 `battersea-kit-conversation`'s, reached through its port.
-Public crates and npm packages must not depend on Primrose, Clerkenwell or any London piece but
-Clapham, and only where `contracts/dependencies.json` names it. A future optional integration
-belongs in an explicit adapter package.
+Public crates and npm packages depend on Clapham only where `contracts/dependencies.json` names
+it. A future optional integration belongs in an explicit adapter package.
 
 Use `cargo xtask --help` and `npm run` for the available gates. Add behaviour tests from contracts.
 
@@ -31,8 +30,6 @@ compatibility or read in an earlier shape, and a parameter nobody reads is remov
 package. Keep package versions synchronised; review public API snapshots when the contract changes.
 Registry publication is disabled; releases deliver tagged Cargo sources and npm tarballs.
 `RELEASING.md` holds the changelog and release rules.
-
-<!-- newsletter:begin shared · maintained in thirtytwobits/london -->
 
 ## Prefer Python over Shell Scripts
 
@@ -229,5 +226,3 @@ Do not enumerate actual options as an "example" for something that is meant to b
 This pollutes a higher-level API with knowledge of identifiers that may or may not be valid or remain valid.
 
 > ✅ // Provide one of the backend implementations. See [documentation link] for supported values.
-
-<!-- newsletter:end shared -->

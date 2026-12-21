@@ -7,7 +7,7 @@ Hosts supply `FlowEditorPorts`, lifecycle/interaction services, presentation and
 
 Import React Flow's base stylesheet in the host. The kit imports no CSS. Its semantic classes
 and presentation slots allow the host to supply its design system. Layout computation is an
-injected function; the default lazily loads Dagre. Primrose supplies its data worker.
+injected function; the default lazily loads Dagre.
 
 A parameter renderer returns `undefined` to delegate to the primitive control or `null` to hide
 its field. Custom source resolution and storage remain host responsibilities. Document inspection

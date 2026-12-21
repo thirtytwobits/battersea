@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0
+
+### Breaking
+
+- Battersea builds on Clapham 0.12.0. Hosts that share Clapham types with Battersea must
+  use the same `v0.12.0` Git tag. Await `McpConnection::close` before reaping a child.
+
 ## 0.35.0
 
 ### Breaking
@@ -317,7 +324,7 @@
 
 ### Documentation
 
-- `RELEASING.md` holds the release procedure the London Project shares among its pieces.
+- `RELEASING.md` holds the release procedure.
 
 ## 0.20.0
 
@@ -349,8 +356,8 @@
 
 ## 0.18.0
 
-- Take [Clapham](https://github.com/thirtytwobits/clapham) v0.3.0, the operations contract of
-  the London set. Every crate requires Rust 1.88.
+- Take [Clapham](https://github.com/thirtytwobits/clapham) v0.3.0, the operations contract.
+  Every crate requires Rust 1.88.
 - Breaking Rust API: `ToolRegistry::new` offers a selection of a Clapham composed set under the
   run's verified OAuth grant, and dispatches each call through `ComposedSet::call`. `register` and
   `Default` are removed; hosts contribute their tools as Clapham operations. Profiles are named

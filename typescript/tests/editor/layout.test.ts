@@ -122,7 +122,7 @@ const WORLD_GEO_GRAPH: LayoutGraph = {
   nodes: [
     geoNode("greater-london", 51.5074, -0.1278),
     geoNode("bloomsbury", 51.522, -0.1244),
-    geoNode("primrose-hill", 51.5388, -0.161),
+    geoNode("regents-park", 51.5313, -0.157),
     geoNode("archway", 51.5654, -0.1353),
     geoNode("archway-building", 51.5655, -0.1352),
     geoNode("edmonton", 51.625, -0.064),
@@ -165,8 +165,8 @@ test("the geographic engine keeps order inside a crowded cluster", () => {
   const positions = runGeographicLayout(WORLD_GEO_GRAPH);
   // Bloomsbury (central London) must stay north of Shere, which is far south in Surrey.
   assert.ok(positions.bloomsbury!.y < positions.shere!.y, "Bloomsbury should be north of Shere");
-  // Edmonton is east of Primrose Hill, even though both are crowded into north London.
-  assert.ok(positions.edmonton!.x > positions["primrose-hill"]!.x, "Edmonton should be east of Primrose Hill");
+  // Edmonton is east of Regent's Park, even though both are crowded into north London.
+  assert.ok(positions.edmonton!.x > positions["regents-park"]!.x, "Edmonton should be east of Regent's Park");
 });
 
 test("the geographic engine places Birmingham south-east of Edinburgh", () => {
@@ -276,7 +276,7 @@ test("the compact geographic engine keeps clusters distinct, ordered, and locall
 
   // Locally faithful: within the London cluster the real arrangement survives.
   assert.ok(positions.bloomsbury!.y < positions.shere!.y, "Bloomsbury should stay north of Shere");
-  assert.ok(positions.edmonton!.x > positions["primrose-hill"]!.x, "Edmonton should stay east of Primrose Hill");
+  assert.ok(positions.edmonton!.x > positions["regents-park"]!.x, "Edmonton should stay east of Regent's Park");
 });
 
 test("the compact geographic engine loads from the registry", async () => {
