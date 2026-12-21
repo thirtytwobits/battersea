@@ -152,8 +152,9 @@ that calls tools and the turns answering its calls, in the tool or the user role
 kept or dropped together, so the history is a request `validate_messages` accepts.
 
 `ConversationBuffer` holds at most `retain` bytes of collected text and refuses a stream that
-exceeds it with the runtime's `capacity_exhausted`. `ConversationTranscriptOutput` stages turns in
-delivery order; a `conversation.turns` value stages each turn in turn.
+exceeds it with the runtime's `capacity_exhausted`; `retain` declares `shapes_output: false`.
+`ConversationTranscriptOutput` stages turns in delivery order; a `conversation.turns` value stages
+each turn in turn.
 `ConversationCompactionRequest` measures the turns it receives with the transcript's memory and
 evaluates with the `after_run` trigger. `ConversationCompactionParser` reads the response as the
 summary's text, covering the turns it was given through the last, and names the job in the

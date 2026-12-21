@@ -528,6 +528,7 @@ async fn the_reference_host_converts_automation_writes_with_the_kits_registry() 
         controller: None,
         short_description: None,
         long_description: None,
+        shapes_output: true,
     };
     let state = kit.state(scheduler(&kit, "writes"), vec![]);
     let node = state.flow.nodes[0].clone();

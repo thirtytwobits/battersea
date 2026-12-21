@@ -16,10 +16,12 @@ workspace = true
 [dependencies]
 battersea-failure = { path = "../battersea-failure", version = "0.36.0" }
 anyhow = "1"
+base16ct = { version = "1", features = ["alloc"] }
 regex-lite = "0.1"
 schemars = { version = "1", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 serde_path_to_error = "0.1"
 serde_yaml = "0.9"
+sha2 = "0.11"
 jsonschema = { version = "0.61", default-features = false }

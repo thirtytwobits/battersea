@@ -20,6 +20,7 @@ pub mod issue_codes;
 pub mod output_encoding;
 pub mod ports;
 pub mod prompt_markdown;
+pub mod recipe;
 pub mod registry;
 pub mod schema;
 pub mod template_engine;

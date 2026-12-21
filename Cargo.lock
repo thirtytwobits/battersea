@@ -288,6 +288,7 @@ name = "battersea-flow"
 version = "0.36.0"
 dependencies = [
  "anyhow",
+ "base16ct",
  "battersea-failure",
  "jsonschema",
  "regex-lite",
@@ -296,6 +297,7 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "serde_yaml",
+ "sha2 0.11.3",
 ]
 
 [[package]]

@@ -242,6 +242,7 @@ node_definitions:
           min: 1
           default_value: 65536
         short_description: The bytes the buffer may hold.
+        shapes_output: false
     input_ports:
       - name: stream
         kind: input

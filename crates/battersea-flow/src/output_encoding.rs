@@ -324,6 +324,7 @@ mod tests {
             controller: None,
             short_description: None,
             long_description: None,
+            shapes_output: true,
         }
     }
 
