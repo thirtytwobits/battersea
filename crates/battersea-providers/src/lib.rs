@@ -1,7 +1,8 @@
-//! Chat and media providers using Battersea's shared model and tool contracts.
+//! Chat, media and embedding providers using Battersea's shared model and tool contracts.
 pub mod adapter;
 mod connection;
 mod content;
+pub mod embedding;
 #[cfg(any(
     feature = "openai",
     feature = "anthropic",

@@ -21,11 +21,16 @@ google = []
 runway = []
 replicate = ["dep:hmac", "dep:sha2"]
 mock = ["dep:ab_glyph", "dep:png"]
+local-embedding = ["dep:model2vec-rs", "dep:tokenizers", "dep:sha2", "dep:base16ct"]
 
 [dependencies]
 hmac = { version = "0.13", optional = true }
 sha2 = { version = "0.11", optional = true }
 battersea-model = { path = "../battersea-model", version = "0.36.0" }
+base16ct = { version = "1", features = ["alloc"], optional = true }
+model2vec-rs = { version = "0.6.1", default-features = false, features = ["local-only"], optional = true }
+# Selects the regular-expression engine of the tokenizer model2vec-rs builds on.
+tokenizers = { version = "0.21", default-features = false, features = ["fancy-regex"], optional = true }
 ab_glyph = { version = "0.2.33", optional = true }
 anyhow.workspace = true
 async-openai = { workspace = true, optional = true }

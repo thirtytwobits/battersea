@@ -23,6 +23,7 @@
   - [Application tools](contracts/tools.md)
   - [Operations](contracts/operations.md)
   - [Media jobs](contracts/media-jobs.md)
+  - [Embeddings](contracts/embeddings.md)
   - [Observation and accounting](contracts/observability.md)
   - [Untrusted execution](contracts/isolation.md)
   - [Kits](contracts/kits.md)
