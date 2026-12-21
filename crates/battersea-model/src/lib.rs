@@ -2,6 +2,8 @@
 pub mod adapter;
 pub mod clock;
 pub use clock::*;
+pub mod embedding;
+pub use embedding::*;
 pub mod engine;
 pub mod media;
 pub use adapter::error::*;

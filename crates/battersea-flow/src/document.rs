@@ -68,9 +68,10 @@ pub fn canonicalize_document(flow: &FlowDocument) -> FlowDocument {
     canonical
 }
 
+/// A JSON value whose objects serialise with their keys in order.
 #[derive(Serialize)]
 #[serde(untagged)]
-enum CanonicalValue {
+pub(crate) enum CanonicalValue {
     Object(BTreeMap<String, CanonicalValue>),
     Array(Vec<CanonicalValue>),
     Scalar(Value),

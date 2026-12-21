@@ -175,6 +175,30 @@ A node cannot reapply its policy to its own failure publication.
 The driver records the original failure, selected policy and handling result under the
 originating node. Handled node failure and activation outcome are separate observations.
 
+## Recipe digest
+
+`battersea_flow::recipe::digest` digests the part of a flow that decides the tokens a node
+receives and produces: the node, every node with a path of edges to it, and the edges that
+arrive at those nodes. A host records the digest with a stored output and, after an edit,
+compares it to decide whether the output still stands. The digest reads the document and the
+catalogue; a host combines it with its provider binding revisions.
+
+The digest covers:
+
+- each node's identity, class and authored port order;
+- the effective value of each parameter and port parameter, which is the authored value or
+  else the catalogue default;
+- each port formatter, with every template it declares;
+- each edge's endpoints, kind, order and queue policy, in delivery order;
+- the declared order of the sources among those nodes;
+- the flow's output encoding, plain fragment delimiter and whitespace mode.
+
+The digest excludes titles, port names, layout, metadata, the flow key, edge identities, queue
+and activation capacities and failure policies. A catalogue parameter that only bounds
+resources declares `shapes_output: false` and is excluded. The stored value of a parameter
+that a connected automation port writes is excluded; the automation edge and its source are
+digested in its place.
+
 ## Authoring
 
 The editor exposes source priority, activation limits, provider capacity and connection
@@ -199,6 +223,7 @@ and reports incompatibility; loading and activation refuse it.
 | Retention | Hold a received delivery; producer cannot refill its permits; oversize payload fails before delivery |
 | Fan-out | Permute edge arrays; observe declared order; fail an unhandled middle branch; no later delivery or redispatch |
 | Signals | Full data queues cannot prevent cancellation; preflight disable precedes dispatch; cycle diagnostics |
+| Recipe digest | Permute arrays, rename titles, move nodes, change capacities and edit a branch off the path; observe one digest. Change a template, a parameter or an edge on the path; observe another |
 | Failure policies | Fail/emit/skip across every callback; handled middle fan-out continues; partial streams skip final execution |
 | Failure boundaries | Cancellation, capacity, journal and unresolved effects retain their control outcomes |
 | Versions | Read/import of another version leave bytes, timestamps and ownership unchanged; load and activation refuse it |

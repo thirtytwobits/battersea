@@ -1052,6 +1052,10 @@
         "name": {
           "type": "string"
         },
+        "shapes_output": {
+          "description": "Whether the parameter's value changes the tokens its node produces. A parameter that\nonly bounds resources declares `false`, and `battersea_flow::recipe::digest` excludes\nits value.",
+          "type": "boolean"
+        },
         "short_description": {
           "type": "string"
         }

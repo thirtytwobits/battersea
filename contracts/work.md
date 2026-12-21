@@ -1,0 +1,196 @@
+# Work coordinator
+
+Status: proposed; designed in [#142](https://github.com/thirtytwobits/battersea/issues/142).
+
+A run is a worker: it takes inputs, works through them and ends. The work coordinator assigns
+work to runs over time and collects what they return. It decides what is due, leases it to one
+run at a time and records what each run committed. It never activates a flow.
+
+## Parts
+
+| Part | Form |
+|---|---|
+| Crate | `battersea-work`, naming `battersea-model` for `Clock` and `battersea-failure` |
+| Records | `Subject`, `Pass`, `Entry`, `Assignment`, `Staged`, `Digest` |
+| Due policies | `trait DuePolicy`; `OnChange`, `Threshold`, `Idle`, `Any` |
+| Coordinator | `Coordinator<S: Store>` |
+| Store | `trait Store`; `MemoryStore` |
+| Conformance | `conformance::run`, behind the `conformance` feature |
+
+The crate holds no nodes and no storage. Kits and applications may name it.
+
+## Records
+
+A `Subject` is what a piece of work is about: a `SubjectId`, the `ScopeId` it belongs to and a
+content `Digest`. The caller names scopes and subjects.
+
+A `Pass` is a named kind of work with a shape:
+
+| Shape | Unit | An assignment leases |
+|---|---|---|
+| `Map { batch }` | A subject | Up to `batch` due subjects of one scope |
+| `Reduce { input }` | A scope | One scope |
+
+A pass also states its due policy, its recipe, its `priority`, its `Bounds` on open assignments
+(`runs` overall and `runs_per_scope`), its `lease` and its `max_attempts`. A pass without a due
+policy is due only when the application makes an entry due. A reduce pass with an `input`
+pass is assigned a scope only when every entry of the input pass in that scope is done, and
+the scope's content digest is the digest of those entries' outputs.
+
+An `Entry` is the state of one unit in one pass, under its `EntryKey` (`pass`, `scope`,
+`unit`):
+
+| State | Meaning |
+|---|---|
+| `waiting` | Due, with no output |
+| `assigned` | Leased to an open assignment |
+| `done` | Holds the output of a committed run |
+| `stale` | Due again, holding the output it was last done with |
+| `failed` | Released after the pass's `max_attempts` claims; due again only when made due |
+
+An entry holds the content `digest` the caller last reported, what it was `done` under (the
+content digest at the claim, the recipe, the output digest, the time and the `Cost`), its
+`attempts` since it was last done, its count of `claims`, the `Evidence` of why it last became
+due and the lease it is assigned under. An entry exists once its unit first becomes due.
+
+An `Assignment` is the entries leased to one run: its `AssignmentId`, pass, scope, entries, the
+recipe at the claim, `assigned_at` and `expires_at`. The coordinator names an assignment from
+its first entry and that entry's count of claims: `PASS/SCOPE#N` for a scope and
+`PASS/SCOPE/SUBJECT#N` for a subject. The run receives the identity as an activation value.
+
+A `Digest` is opaque: the coordinator compares digests and never reads one. A recipe is the
+digest the caller supplies for what produces a pass's outputs;
+[`battersea_flow::recipe::digest`](execution.md#recipe-digest) is one. A timestamp is
+milliseconds since the Unix epoch on the coordinator's clock.
+
+## Due policies
+
+A `DuePolicy` is pure. `evaluate(trigger, observation, standing)` returns `Evidence`: the
+trigger, the decision `due` or `hold`, what was measured and the bounds applied. The trigger is
+`changed`, `after_run`, `idle` or `direct`. An `Observation` is what the caller measured: a
+content digest, named measures and bounds that replace a threshold's own for that evaluation.
+`Standing` is what the unit was last done under and the pass's recipe.
+
+| Policy | Due when |
+|---|---|
+| `OnChange` | The unit was never done, or its content digest or the pass's recipe differs from what it was done under |
+| `Threshold` | A measure exceeds its bound, on any trigger but `idle` |
+| `Idle` | The trigger is `idle`, and a measure exceeds a bound where the policy has bounds |
+| `Any` | Any of its policies is due |
+
+`DuePolicy::idle` is how long a scope goes without a run before its idle timer elapses; `Any`
+takes the shortest of its policies'.
+
+## Coordinator
+
+`Coordinator::new(store, clock, passes)` refuses passes that repeat a name, a map pass with a
+batch of zero and a reduce pass whose input is absent or reduces it in turn, as
+`work.invalid_pass`. It reads nothing from the store: an application that opens a coordinator
+over entries done under another recipe calls `recipe_changed`.
+
+The application tells the coordinator what happened:
+
+| Operation | Effect |
+|---|---|
+| `subject_changed(subject)` | Each map pass with a policy evaluates the subject with `changed` |
+| `run_ended(pass, scope, observation)` | The reduce pass evaluates the scope with `after_run`; the scope's idle timer is armed afresh where the policy has an idle duration and disarmed otherwise |
+| `observe(pass, scope, trigger, observation)` | The reduce pass evaluates the scope with `trigger` |
+| `make_due(key, digest)` | The entry is due with `direct` evidence, whatever the pass's policy |
+| `recipe_changed(pass, recipe)` | The pass is under `recipe`, and each entry done under another recipe becomes stale |
+| `assignment_ended(id, outcome)` | The assignment closes, `committed` or `abandoned` |
+
+An evaluation that decides `due` creates the entry `waiting`, or makes a done entry `stale`.
+An entry that is already waiting, stale or assigned is unchanged. A stale entry keeps its
+output until a committed run replaces it.
+
+`idle_elapsed()` completes when a scope's idle timer elapses on the clock, naming the pass and
+the scope. The caller then measures the scope and evaluates it with `observe` and `idle`. The
+coordinator holds idle timers in memory; `run_ended` arms them.
+
+`next()` yields the next assignment, or none while the coordinator is paused, nothing is due
+or no bound permits. It first releases every assignment past its expiry. It takes passes by
+priority, the greater first; among passes of one priority, waiting entries before stale ones
+and passes in the order given; and entries in the store's order. `expire()` releases expired
+assignments without yielding.
+
+`stage(id, staged)` holds an output digest and its cost against an open assignment, for an
+entry that assignment leases. An assignment that is not open is `work.unknown_assignment`; an
+entry it does not lease is `work.not_assigned`. The coordinator holds digests only: the
+output itself is the application's.
+
+`assignment_ended(id, Outcome::Committed)` makes the staged outputs done, in staging order,
+and releases the assignment's other entries. `Outcome::Abandoned` releases every entry and
+discards what was staged. A released entry is `waiting`, `stale` where it holds an output, or
+`failed` once its claims since it was last done reach its pass's `max_attempts`. An entry
+becomes stale when its run commits if, while it was leased, its pass's recipe changed or its
+content digest changed and the pass's policy decides `due` on `changed`. A committed run on a pass that a reduce pass names
+as its input evaluates that reduce pass for the scope.
+
+`pause()` stops `next()` yielding and loses nothing; `resume()` continues. `counts()` reports
+each pass's entries by state.
+
+## Store
+
+`Store` is the trait an application implements over its own storage:
+
+```rust
+pub trait Store: Send + Sync {
+    async fn entry(&self, key: &EntryKey) -> Result<Option<Entry>, Failure>;
+    async fn entries(&self, pass: &PassName) -> Result<Vec<Entry>, Failure>;
+    async fn write(&self, entry: Entry) -> Result<(), Failure>;
+    async fn claim(&self, assignment: &Assignment) -> Result<bool, Failure>;
+    async fn assignment(&self, id: &AssignmentId) -> Result<Option<Assignment>, Failure>;
+    async fn assignments(&self) -> Result<Vec<Assignment>, Failure>;
+    async fn stage(&self, id: &AssignmentId, staged: Staged) -> Result<(), Failure>;
+    async fn staged(&self, id: &AssignmentId) -> Result<Vec<Staged>, Failure>;
+    async fn end(&self, id: &AssignmentId, ending: Ending) -> Result<Vec<Entry>, Failure>;
+}
+```
+
+`entries` lists a pass's entries in one stable order, the store's. `claim` is atomic: it
+leases every entry the assignment names and opens the assignment, or changes nothing and
+returns `false`. `stage` holds outputs in staging order; a later output for an entry replaces
+the earlier in its place. `end` is atomic: it closes the assignment, completes its staged
+entries when `committed`, releases the rest and returns the assignment's entries as they then
+stand. A store's failure reaches the coordinator's caller as `work.store`.
+
+The application calls `assignment_ended` with `Outcome::Committed` when its durable commit of
+the run succeeds. A failed or cancelled run is `Outcome::Abandoned` and commits nothing.
+
+`MemoryStore` keeps entries and open assignments in memory, in the order written.
+
+## Conformance
+
+`conformance::run(fresh)` plays each case against an empty store that `fresh` supplies and
+returns the cases that failed, each with what it found.
+
+| Case | Proves |
+|---|---|
+| `entries` | An entry reads back as written; a write replaces it in place; a pass lists its own entries in one order |
+| `claim` | A claim leases every entry it names or none; an entry is leased once; open assignments are listed in the order claimed |
+| `stage` | Outputs are held in staging order; a later output for an entry replaces the earlier in its place |
+| `commit` | A committed assignment completes its staged entries in staging order and releases the rest |
+| `abandon` | An abandoned assignment completes nothing; a released entry is waiting, stale with the output it holds, or failed at its pass's attempts |
+| `closed` | An ended assignment is not listed and takes no further operation |
+
+## Boundary
+
+Battersea owns the records, the due policies, the coordinator and the in-memory store.
+Applications keep storage, the outputs themselves, the choice of when to ask for the next
+assignment and the runs that carry assignments out.
+
+## Verification
+
+On `MemoryStore` with a `ManualClock`:
+
+| Clause | Distinguishing proof |
+|---|---|
+| Assignment | Two requests never yield the same entry; a bound of one per scope yields one assignment for that scope until it ends |
+| Lease | An assignment that expires returns its entries to waiting; one that committed does not repeat |
+| On change | An unchanged subject under an unchanged recipe is never due again |
+| Threshold and idle | A measure one over the bound is due and one at it holds; advancing the clock past idle makes the scope due; a run before that arms the timer afresh |
+| Staleness | A changed recipe marks done entries stale and keeps their outputs; they are assigned after waiting entries of the same priority |
+| Reduce | A scope is due only when every member is done in the input pass and is stale after a member's output changes |
+| Pause | A paused coordinator yields nothing and loses nothing; resuming continues |
+| Commit | An abandoned run's staged outputs are not done; a committed run's are done in order |
+| Conformance | The suite passes on `MemoryStore`; a store that breaks a clause fails with the case named |

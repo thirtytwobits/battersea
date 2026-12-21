@@ -977,3 +977,31 @@ async fn synchronous_media_completion_preserves_result_without_fabricating_a_job
         result
     );
 }
+
+#[test]
+fn an_embedding_batch_holds_one_finite_vector_of_the_model_s_dimension_for_each_text() {
+    let model = EmbeddingModel {
+        provider: "external".into(),
+        id: "configured".into(),
+        dimension: 2,
+    };
+    assert_eq!(
+        serde_json::to_value(&model).unwrap(),
+        json!({"provider": "external", "id": "configured", "dimension": 2})
+    );
+    let vector = vec![0.5, -0.5];
+    check_embeddings(&model, 0, &[]).unwrap();
+    check_embeddings(&model, 2, &[vector.clone(), vector.clone()]).unwrap();
+    for (texts, vectors, message) in [
+        (2, vec![vector.clone()], "one vector for each text"),
+        (1, vec![vec![0.5]], "dimension"),
+        (1, vec![vec![0.5, 0.5, 0.5]], "dimension"),
+        (1, vec![vec![0.5, f32::NAN]], "not finite"),
+        (1, vec![vec![f32::INFINITY, 0.5]], "not finite"),
+    ] {
+        let failure = check_embeddings(&model, texts, &vectors).unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::InvalidResponse);
+        assert_eq!(failure.origin.provider.as_deref(), Some("external"));
+        assert!(failure.to_string().contains(message), "{failure}");
+    }
+}

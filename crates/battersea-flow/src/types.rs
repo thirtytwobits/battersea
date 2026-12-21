@@ -127,6 +127,22 @@ pub struct FlowParameterDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "String")]
     pub long_description: Option<String>,
+    /// Whether the parameter's value changes the tokens its node produces. A parameter that
+    /// only bounds resources declares `false`, and `battersea_flow::recipe::digest` excludes
+    /// its value.
+    #[serde(
+        default = "parameter_shapes_output",
+        skip_serializing_if = "shapes_output_is_default"
+    )]
+    pub shapes_output: bool,
+}
+
+pub(crate) fn parameter_shapes_output() -> bool {
+    true
+}
+
+fn shapes_output_is_default(shapes_output: &bool) -> bool {
+    *shapes_output
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, PartialEq, Eq)]

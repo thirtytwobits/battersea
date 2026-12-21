@@ -233,6 +233,7 @@ export type FlowParameterDefinition = {
     "editor": FlowParameterEditor;
     "long_description"?: string;
     "name": string;
+    "shapes_output"?: boolean;
     "short_description"?: string;
 };
 export type FlowParameterEditor = {

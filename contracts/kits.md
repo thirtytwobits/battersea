@@ -47,6 +47,10 @@ the records it stores, the services it calls, the state it keeps in a run. It na
 kit's port, no provider, no transport and no product type. Handlers are generic over
 `H: Port`; the kit never names a concrete host.
 
+A port whose kit has work for the application to assign to runs over time requires a
+`battersea_work::Store` as an associated type and returns the
+[work coordinator](work.md) over it.
+
 The port projects the kit's run state out of the host's `State`:
 
 ```rust
@@ -138,7 +142,8 @@ template it names, so a changed reference changes the snapshot as a changed bloc
 
 A kit in this repository is a workspace member at the workspace version, listed in
 `release.json`, with an API snapshot and an entry in `contracts/dependencies.json`. A kit may
-name `battersea-flow`, `battersea-runtime`, `battersea-kit` and `battersea-model`. It may not
+name `battersea-flow`, `battersea-runtime`, `battersea-kit`, `battersea-model` and
+`battersea-work`. It may not
 name another kit, `battersea-nodes`, `battersea-providers`, `battersea-config`, `battersea-ops`
 or `battersea-tools`: a provider, a tool runner or a store reaches a handler through the port.
 

@@ -45,6 +45,8 @@ impl<T> core::borrow::BorrowMut<T> for battersea_flow::catalog::Catalog where T:
 pub fn battersea_flow::catalog::Catalog::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for battersea_flow::catalog::Catalog
 pub fn battersea_flow::catalog::Catalog::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_flow::catalog::Catalog
+pub type battersea_flow::catalog::Catalog::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::catalog::Catalog where T: ?core::marker::Sized
 pub const battersea_flow::catalog::FLOW_ACTION_DISABLE: &str
 pub const battersea_flow::catalog::FLOW_INSTRUMENT_INTERFACE: &str
@@ -110,6 +112,8 @@ impl<T> core::convert::From<T> for battersea_flow::document::DocumentInspection
 pub fn battersea_flow::document::DocumentInspection::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::document::DocumentInspection where T: core::clone::Clone
 pub fn battersea_flow::document::DocumentInspection::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_flow::document::DocumentInspection
+pub type battersea_flow::document::DocumentInspection::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::document::DocumentInspection where T: ?core::marker::Sized
 pub const battersea_flow::document::FLOW_DOCUMENT_VERSION: u32
 pub fn battersea_flow::document::canonicalize_document(&battersea_flow::FlowDocument) -> battersea_flow::FlowDocument
@@ -169,6 +173,8 @@ impl<T> core::convert::From<T> for battersea_flow::dsl::ParseError
 pub fn battersea_flow::dsl::ParseError::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::dsl::ParseError where T: core::clone::Clone
 pub fn battersea_flow::dsl::ParseError::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_flow::dsl::ParseError
+pub type battersea_flow::dsl::ParseError::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::dsl::ParseError where T: ?core::marker::Sized
 pub const battersea_flow::dsl::FLOW_DSL_VERSION: u32
 pub fn battersea_flow::dsl::activatable_node_ids(&battersea_flow::FlowDocument, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>) -> alloc::vec::Vec<alloc::string::String>
@@ -234,6 +240,8 @@ pub fn battersea_flow::execution::FlowPortMode::__clone_box(&self, dyn_clone::se
 impl<T> outref::AsOut<T> for battersea_flow::execution::FlowPortMode where T: core::marker::Copy
 pub fn battersea_flow::execution::FlowPortMode::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowPortMode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowPortMode
+pub type battersea_flow::execution::FlowPortMode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowPortMode where T: ?core::marker::Sized
 pub enum battersea_flow::execution::FlowPortPhase
 pub battersea_flow::execution::FlowPortPhase::Execution
@@ -294,6 +302,8 @@ pub fn battersea_flow::execution::FlowPortPhase::__clone_box(&self, dyn_clone::s
 impl<T> outref::AsOut<T> for battersea_flow::execution::FlowPortPhase where T: core::marker::Copy
 pub fn battersea_flow::execution::FlowPortPhase::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowPortPhase where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowPortPhase
+pub type battersea_flow::execution::FlowPortPhase::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowPortPhase where T: ?core::marker::Sized
 pub enum battersea_flow::execution::FlowQueuePolicy
 pub battersea_flow::execution::FlowQueuePolicy::Backpressure
@@ -354,6 +364,8 @@ pub fn battersea_flow::execution::FlowQueuePolicy::__clone_box(&self, dyn_clone:
 impl<T> outref::AsOut<T> for battersea_flow::execution::FlowQueuePolicy where T: core::marker::Copy
 pub fn battersea_flow::execution::FlowQueuePolicy::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowQueuePolicy where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowQueuePolicy
+pub type battersea_flow::execution::FlowQueuePolicy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowQueuePolicy where T: ?core::marker::Sized
 pub struct battersea_flow::execution::FlowExecutionLimits
 pub battersea_flow::execution::FlowExecutionLimits::node_retained_bytes: u32
@@ -417,6 +429,8 @@ pub fn battersea_flow::execution::FlowExecutionLimits::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::execution::FlowExecutionLimits where T: core::clone::Clone
 pub fn battersea_flow::execution::FlowExecutionLimits::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowExecutionLimits where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowExecutionLimits
+pub type battersea_flow::execution::FlowExecutionLimits::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowExecutionLimits where T: ?core::marker::Sized
 pub struct battersea_flow::execution::FlowExecutionPolicy
 pub battersea_flow::execution::FlowExecutionPolicy::limits: battersea_flow::execution::FlowExecutionLimits
@@ -474,6 +488,8 @@ pub fn battersea_flow::execution::FlowExecutionPolicy::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::execution::FlowExecutionPolicy where T: core::clone::Clone
 pub fn battersea_flow::execution::FlowExecutionPolicy::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowExecutionPolicy where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowExecutionPolicy
+pub type battersea_flow::execution::FlowExecutionPolicy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowExecutionPolicy where T: ?core::marker::Sized
 pub struct battersea_flow::execution::FlowQueueLimits
 pub battersea_flow::execution::FlowQueueLimits::bytes: u32
@@ -537,6 +553,8 @@ pub fn battersea_flow::execution::FlowQueueLimits::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::execution::FlowQueueLimits where T: core::clone::Clone
 pub fn battersea_flow::execution::FlowQueueLimits::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowQueueLimits where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowQueueLimits
+pub type battersea_flow::execution::FlowQueueLimits::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowQueueLimits where T: ?core::marker::Sized
 pub fn battersea_flow::execution::ordered_sources(&battersea_flow::FlowDocument, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String>
 pub fn battersea_flow::execution::validate_execution_contract(&battersea_flow::FlowDocument, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>) -> core::result::Result<(), battersea_flow::FlowValidationIssue>
@@ -605,6 +623,8 @@ pub fn battersea_flow::failure::FlowFailurePolicy::__clone_box(&self, dyn_clone:
 impl<T> outref::AsOut<T> for battersea_flow::failure::FlowFailurePolicy where T: core::marker::Copy
 pub fn battersea_flow::failure::FlowFailurePolicy::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::failure::FlowFailurePolicy where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::failure::FlowFailurePolicy
+pub type battersea_flow::failure::FlowFailurePolicy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::failure::FlowFailurePolicy where T: ?core::marker::Sized
 pub struct battersea_flow::failure::FlowFailurePort
 pub battersea_flow::failure::FlowFailurePort::name: alloc::string::String
@@ -664,6 +684,8 @@ pub fn battersea_flow::failure::FlowFailurePort::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::failure::FlowFailurePort where T: core::clone::Clone
 pub fn battersea_flow::failure::FlowFailurePort::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::failure::FlowFailurePort where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::failure::FlowFailurePort
+pub type battersea_flow::failure::FlowFailurePort::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::failure::FlowFailurePort where T: ?core::marker::Sized
 pub struct battersea_flow::failure::FlowNodeFailure
 pub battersea_flow::failure::FlowNodeFailure::code: alloc::string::String
@@ -722,6 +744,8 @@ pub fn battersea_flow::failure::FlowNodeFailure::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::failure::FlowNodeFailure where T: core::clone::Clone
 pub fn battersea_flow::failure::FlowNodeFailure::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::failure::FlowNodeFailure where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::failure::FlowNodeFailure
+pub type battersea_flow::failure::FlowNodeFailure::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::failure::FlowNodeFailure where T: ?core::marker::Sized
 pub const battersea_flow::failure::FAILURE_CODE_BYTES: usize
 pub const battersea_flow::failure::NODE_FAILURE_TOKEN_TYPE: &str
@@ -827,6 +851,8 @@ pub fn battersea_flow::output_encoding::OutputEncoding::__clone_box(&self, dyn_c
 impl<T> outref::AsOut<T> for battersea_flow::output_encoding::OutputEncoding where T: core::marker::Copy
 pub fn battersea_flow::output_encoding::OutputEncoding::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::output_encoding::OutputEncoding where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::output_encoding::OutputEncoding
+pub type battersea_flow::output_encoding::OutputEncoding::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::output_encoding::OutputEncoding where T: ?core::marker::Sized
 pub enum battersea_flow::output_encoding::PlainFragmentDelimiter
 pub battersea_flow::output_encoding::PlainFragmentDelimiter::BlankLine
@@ -892,6 +918,8 @@ pub fn battersea_flow::output_encoding::PlainFragmentDelimiter::__clone_box(&sel
 impl<T> outref::AsOut<T> for battersea_flow::output_encoding::PlainFragmentDelimiter where T: core::marker::Copy
 pub fn battersea_flow::output_encoding::PlainFragmentDelimiter::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::output_encoding::PlainFragmentDelimiter where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::output_encoding::PlainFragmentDelimiter
+pub type battersea_flow::output_encoding::PlainFragmentDelimiter::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::output_encoding::PlainFragmentDelimiter where T: ?core::marker::Sized
 pub enum battersea_flow::output_encoding::WhitespaceMode
 pub battersea_flow::output_encoding::WhitespaceMode::Compact
@@ -953,6 +981,8 @@ pub fn battersea_flow::output_encoding::WhitespaceMode::__clone_box(&self, dyn_c
 impl<T> outref::AsOut<T> for battersea_flow::output_encoding::WhitespaceMode where T: core::marker::Copy
 pub fn battersea_flow::output_encoding::WhitespaceMode::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::output_encoding::WhitespaceMode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::output_encoding::WhitespaceMode
+pub type battersea_flow::output_encoding::WhitespaceMode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::output_encoding::WhitespaceMode where T: ?core::marker::Sized
 pub fn battersea_flow::output_encoding::encoding_variant_key(&str, battersea_flow::output_encoding::OutputEncoding) -> alloc::string::String
 pub fn battersea_flow::output_encoding::escape_xml(&str) -> alloc::string::String
@@ -1015,6 +1045,8 @@ impl<T> dyn_clone::DynClone for battersea_flow::ports::ResolvedFlowPortSide wher
 pub fn battersea_flow::ports::ResolvedFlowPortSide::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> outref::AsOut<T> for battersea_flow::ports::ResolvedFlowPortSide where T: core::marker::Copy
 pub fn battersea_flow::ports::ResolvedFlowPortSide::as_out(&mut self) -> outref::Out<'_, T>
+impl<T> typenum::type_operators::Same for battersea_flow::ports::ResolvedFlowPortSide
+pub type battersea_flow::ports::ResolvedFlowPortSide::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::ports::ResolvedFlowPortSide where T: ?core::marker::Sized
 pub struct battersea_flow::ports::ResolvedFlowPort
 pub battersea_flow::ports::ResolvedFlowPort::accepted_token_types: alloc::vec::Vec<alloc::string::String>
@@ -1068,6 +1100,8 @@ impl<T> core::convert::From<T> for battersea_flow::ports::ResolvedFlowPort
 pub fn battersea_flow::ports::ResolvedFlowPort::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::ports::ResolvedFlowPort where T: core::clone::Clone
 pub fn battersea_flow::ports::ResolvedFlowPort::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_flow::ports::ResolvedFlowPort
+pub type battersea_flow::ports::ResolvedFlowPort::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::ports::ResolvedFlowPort where T: ?core::marker::Sized
 pub fn battersea_flow::ports::automation_port_accepts_token_type(&battersea_flow::FlowAutomationPortDefinition, &str) -> bool
 pub fn battersea_flow::ports::effective_accepted_token_types(&battersea_flow::FlowPort) -> alloc::vec::Vec<alloc::string::String>
@@ -1140,6 +1174,8 @@ impl<T> dyn_clone::DynClone for battersea_flow::prompt_markdown::PromptFragmentE
 pub fn battersea_flow::prompt_markdown::PromptFragmentEncoding::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> outref::AsOut<T> for battersea_flow::prompt_markdown::PromptFragmentEncoding where T: core::marker::Copy
 pub fn battersea_flow::prompt_markdown::PromptFragmentEncoding::as_out(&mut self) -> outref::Out<'_, T>
+impl<T> typenum::type_operators::Same for battersea_flow::prompt_markdown::PromptFragmentEncoding
+pub type battersea_flow::prompt_markdown::PromptFragmentEncoding::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::prompt_markdown::PromptFragmentEncoding where T: ?core::marker::Sized
 pub struct battersea_flow::prompt_markdown::PromptFragmentItem
 pub battersea_flow::prompt_markdown::PromptFragmentItem::encoding: core::option::Option<battersea_flow::prompt_markdown::PromptFragmentEncoding>
@@ -1187,6 +1223,8 @@ impl<T> core::convert::From<T> for battersea_flow::prompt_markdown::PromptFragme
 pub fn battersea_flow::prompt_markdown::PromptFragmentItem::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::prompt_markdown::PromptFragmentItem where T: core::clone::Clone
 pub fn battersea_flow::prompt_markdown::PromptFragmentItem::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_flow::prompt_markdown::PromptFragmentItem
+pub type battersea_flow::prompt_markdown::PromptFragmentItem::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::prompt_markdown::PromptFragmentItem where T: ?core::marker::Sized
 pub fn battersea_flow::prompt_markdown::escape_plaintext_markdown_headings(&str) -> alloc::string::String
 pub fn battersea_flow::prompt_markdown::nest_markdown_headings(&str) -> alloc::string::String
@@ -1194,6 +1232,8 @@ pub fn battersea_flow::prompt_markdown::prompt_fragment_array_value(alloc::vec::
 pub fn battersea_flow::prompt_markdown::prompt_fragment_items(&serde_json::value::Value) -> alloc::vec::Vec<battersea_flow::prompt_markdown::PromptFragmentItem>
 pub fn battersea_flow::prompt_markdown::prompt_fragment_text(&serde_json::value::Value) -> core::option::Option<alloc::string::String>
 pub fn battersea_flow::prompt_markdown::prompt_fragment_value(impl core::convert::Into<alloc::string::String>, battersea_flow::prompt_markdown::PromptFragmentEncoding) -> serde_json::value::Value
+pub mod battersea_flow::recipe
+pub fn battersea_flow::recipe::digest(&battersea_flow::FlowDocument, &std::collections::hash::map::HashMap<alloc::string::String, battersea_flow::FlowNodeDefinition>, &str) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub mod battersea_flow::registry
 pub struct battersea_flow::registry::ParameterType
 pub battersea_flow::registry::ParameterType::default_editor: core::option::Option<battersea_flow::FlowParameterEditorKind>
@@ -1226,6 +1266,8 @@ impl<T> core::borrow::BorrowMut<T> for battersea_flow::registry::ParameterType w
 pub fn battersea_flow::registry::ParameterType::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for battersea_flow::registry::ParameterType
 pub fn battersea_flow::registry::ParameterType::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_flow::registry::ParameterType
+pub type battersea_flow::registry::ParameterType::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::registry::ParameterType where T: ?core::marker::Sized
 pub struct battersea_flow::registry::Registry
 impl battersea_flow::registry::Registry
@@ -1267,6 +1309,8 @@ impl<T> core::borrow::BorrowMut<T> for battersea_flow::registry::Registry where 
 pub fn battersea_flow::registry::Registry::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for battersea_flow::registry::Registry
 pub fn battersea_flow::registry::Registry::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_flow::registry::Registry
+pub type battersea_flow::registry::Registry::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::registry::Registry where T: ?core::marker::Sized
 pub mod battersea_flow::schema
 pub fn battersea_flow::schema::contract_schema() -> serde_json::value::Value
@@ -1334,6 +1378,8 @@ pub fn battersea_flow::FlowEdgeKind::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowEdgeKind where T: core::clone::Clone
 pub fn battersea_flow::FlowEdgeKind::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowEdgeKind where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowEdgeKind
+pub type battersea_flow::FlowEdgeKind::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowEdgeKind where T: ?core::marker::Sized
 pub enum battersea_flow::FlowFailurePolicy
 pub battersea_flow::FlowFailurePolicy::Emit
@@ -1399,6 +1445,8 @@ pub fn battersea_flow::failure::FlowFailurePolicy::__clone_box(&self, dyn_clone:
 impl<T> outref::AsOut<T> for battersea_flow::failure::FlowFailurePolicy where T: core::marker::Copy
 pub fn battersea_flow::failure::FlowFailurePolicy::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::failure::FlowFailurePolicy where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::failure::FlowFailurePolicy
+pub type battersea_flow::failure::FlowFailurePolicy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::failure::FlowFailurePolicy where T: ?core::marker::Sized
 pub enum battersea_flow::FlowNodeClass
 pub battersea_flow::FlowNodeClass::Control
@@ -1461,6 +1509,8 @@ pub fn battersea_flow::FlowNodeClass::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowNodeClass where T: core::clone::Clone
 pub fn battersea_flow::FlowNodeClass::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowNodeClass where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowNodeClass
+pub type battersea_flow::FlowNodeClass::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowNodeClass where T: ?core::marker::Sized
 pub enum battersea_flow::FlowParameterEditorKind
 pub battersea_flow::FlowParameterEditorKind::Boolean
@@ -1528,6 +1578,8 @@ pub fn battersea_flow::FlowParameterEditorKind::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowParameterEditorKind where T: core::clone::Clone
 pub fn battersea_flow::FlowParameterEditorKind::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowParameterEditorKind where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowParameterEditorKind
+pub type battersea_flow::FlowParameterEditorKind::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowParameterEditorKind where T: ?core::marker::Sized
 pub enum battersea_flow::FlowPortDisplayClass
 pub battersea_flow::FlowPortDisplayClass::Inline
@@ -1589,6 +1641,8 @@ pub fn battersea_flow::FlowPortDisplayClass::__clone_box(&self, dyn_clone::seale
 impl<T> outref::AsOut<T> for battersea_flow::FlowPortDisplayClass where T: core::marker::Copy
 pub fn battersea_flow::FlowPortDisplayClass::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPortDisplayClass where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPortDisplayClass
+pub type battersea_flow::FlowPortDisplayClass::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPortDisplayClass where T: ?core::marker::Sized
 pub enum battersea_flow::FlowPortFormatterKind
 pub battersea_flow::FlowPortFormatterKind::PromptTemplate
@@ -1645,6 +1699,8 @@ pub fn battersea_flow::FlowPortFormatterKind::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPortFormatterKind where T: core::clone::Clone
 pub fn battersea_flow::FlowPortFormatterKind::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPortFormatterKind where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPortFormatterKind
+pub type battersea_flow::FlowPortFormatterKind::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPortFormatterKind where T: ?core::marker::Sized
 pub enum battersea_flow::FlowPortKind
 pub battersea_flow::FlowPortKind::Input
@@ -1705,6 +1761,8 @@ pub fn battersea_flow::FlowPortKind::__clone_box(&self, dyn_clone::sealed::Priva
 impl<T> outref::AsOut<T> for battersea_flow::FlowPortKind where T: core::marker::Copy
 pub fn battersea_flow::FlowPortKind::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPortKind where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPortKind
+pub type battersea_flow::FlowPortKind::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPortKind where T: ?core::marker::Sized
 pub enum battersea_flow::FlowPortMode
 pub battersea_flow::FlowPortMode::FinalValue
@@ -1765,6 +1823,8 @@ pub fn battersea_flow::execution::FlowPortMode::__clone_box(&self, dyn_clone::se
 impl<T> outref::AsOut<T> for battersea_flow::execution::FlowPortMode where T: core::marker::Copy
 pub fn battersea_flow::execution::FlowPortMode::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowPortMode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowPortMode
+pub type battersea_flow::execution::FlowPortMode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowPortMode where T: ?core::marker::Sized
 pub enum battersea_flow::FlowPortPhase
 pub battersea_flow::FlowPortPhase::Execution
@@ -1825,6 +1885,8 @@ pub fn battersea_flow::execution::FlowPortPhase::__clone_box(&self, dyn_clone::s
 impl<T> outref::AsOut<T> for battersea_flow::execution::FlowPortPhase where T: core::marker::Copy
 pub fn battersea_flow::execution::FlowPortPhase::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowPortPhase where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowPortPhase
+pub type battersea_flow::execution::FlowPortPhase::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowPortPhase where T: ?core::marker::Sized
 pub enum battersea_flow::FlowPromptTemplateNode
 pub battersea_flow::FlowPromptTemplateNode::List(battersea_flow::FlowPromptListTemplateNode)
@@ -1884,6 +1946,8 @@ pub fn battersea_flow::FlowPromptTemplateNode::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPromptTemplateNode where T: core::clone::Clone
 pub fn battersea_flow::FlowPromptTemplateNode::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPromptTemplateNode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPromptTemplateNode
+pub type battersea_flow::FlowPromptTemplateNode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPromptTemplateNode where T: ?core::marker::Sized
 pub enum battersea_flow::FlowQueuePolicy
 pub battersea_flow::FlowQueuePolicy::Backpressure
@@ -1944,6 +2008,8 @@ pub fn battersea_flow::execution::FlowQueuePolicy::__clone_box(&self, dyn_clone:
 impl<T> outref::AsOut<T> for battersea_flow::execution::FlowQueuePolicy where T: core::marker::Copy
 pub fn battersea_flow::execution::FlowQueuePolicy::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowQueuePolicy where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowQueuePolicy
+pub type battersea_flow::execution::FlowQueuePolicy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowQueuePolicy where T: ?core::marker::Sized
 pub struct battersea_flow::FlowActionPortDefinition
 pub battersea_flow::FlowActionPortDefinition::display_class: core::option::Option<battersea_flow::FlowPortDisplayClass>
@@ -2003,6 +2069,8 @@ pub fn battersea_flow::FlowActionPortDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowActionPortDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowActionPortDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowActionPortDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowActionPortDefinition
+pub type battersea_flow::FlowActionPortDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowActionPortDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowAutomationPortDefinition
 pub battersea_flow::FlowAutomationPortDefinition::accepted_token_types: alloc::vec::Vec<alloc::string::String>
@@ -2065,6 +2133,8 @@ pub fn battersea_flow::FlowAutomationPortDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowAutomationPortDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowAutomationPortDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowAutomationPortDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowAutomationPortDefinition
+pub type battersea_flow::FlowAutomationPortDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowAutomationPortDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowControllerActionDefinition
 pub battersea_flow::FlowControllerActionDefinition::kind: alloc::string::String
@@ -2124,6 +2194,8 @@ pub fn battersea_flow::FlowControllerActionDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowControllerActionDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowControllerActionDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowControllerActionDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowControllerActionDefinition
+pub type battersea_flow::FlowControllerActionDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowControllerActionDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowControllerOutputDefinition
 pub battersea_flow::FlowControllerOutputDefinition::kind: alloc::string::String
@@ -2183,6 +2255,8 @@ pub fn battersea_flow::FlowControllerOutputDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowControllerOutputDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowControllerOutputDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowControllerOutputDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowControllerOutputDefinition
+pub type battersea_flow::FlowControllerOutputDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowControllerOutputDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowDocument
 pub battersea_flow::FlowDocument::description: core::option::Option<alloc::string::String>
@@ -2249,6 +2323,8 @@ pub fn battersea_flow::FlowDocument::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowDocument where T: core::clone::Clone
 pub fn battersea_flow::FlowDocument::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowDocument where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowDocument
+pub type battersea_flow::FlowDocument::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowDocument where T: ?core::marker::Sized
 pub struct battersea_flow::FlowDynamicPortGroup
 pub battersea_flow::FlowDynamicPortGroup::accepted_token_types: alloc::vec::Vec<alloc::string::String>
@@ -2311,6 +2387,8 @@ pub fn battersea_flow::FlowDynamicPortGroup::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowDynamicPortGroup where T: core::clone::Clone
 pub fn battersea_flow::FlowDynamicPortGroup::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowDynamicPortGroup where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowDynamicPortGroup
+pub type battersea_flow::FlowDynamicPortGroup::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowDynamicPortGroup where T: ?core::marker::Sized
 pub struct battersea_flow::FlowDynamicSignalPortGroup
 pub battersea_flow::FlowDynamicSignalPortGroup::count_parameter: alloc::string::String
@@ -2371,6 +2449,8 @@ pub fn battersea_flow::FlowDynamicSignalPortGroup::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowDynamicSignalPortGroup where T: core::clone::Clone
 pub fn battersea_flow::FlowDynamicSignalPortGroup::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowDynamicSignalPortGroup where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowDynamicSignalPortGroup
+pub type battersea_flow::FlowDynamicSignalPortGroup::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowDynamicSignalPortGroup where T: ?core::marker::Sized
 pub struct battersea_flow::FlowEdge
 pub battersea_flow::FlowEdge::id: alloc::string::String
@@ -2434,6 +2514,8 @@ pub fn battersea_flow::FlowEdge::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowEdge where T: core::clone::Clone
 pub fn battersea_flow::FlowEdge::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowEdge where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowEdge
+pub type battersea_flow::FlowEdge::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowEdge where T: ?core::marker::Sized
 pub struct battersea_flow::FlowExecutionLimits
 pub battersea_flow::FlowExecutionLimits::node_retained_bytes: u32
@@ -2497,6 +2579,8 @@ pub fn battersea_flow::execution::FlowExecutionLimits::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::execution::FlowExecutionLimits where T: core::clone::Clone
 pub fn battersea_flow::execution::FlowExecutionLimits::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowExecutionLimits where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowExecutionLimits
+pub type battersea_flow::execution::FlowExecutionLimits::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowExecutionLimits where T: ?core::marker::Sized
 pub struct battersea_flow::FlowExecutionPolicy
 pub battersea_flow::FlowExecutionPolicy::limits: battersea_flow::execution::FlowExecutionLimits
@@ -2554,6 +2638,8 @@ pub fn battersea_flow::execution::FlowExecutionPolicy::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::execution::FlowExecutionPolicy where T: core::clone::Clone
 pub fn battersea_flow::execution::FlowExecutionPolicy::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowExecutionPolicy where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowExecutionPolicy
+pub type battersea_flow::execution::FlowExecutionPolicy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowExecutionPolicy where T: ?core::marker::Sized
 pub struct battersea_flow::FlowFailurePort
 pub battersea_flow::FlowFailurePort::name: alloc::string::String
@@ -2613,6 +2699,8 @@ pub fn battersea_flow::failure::FlowFailurePort::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::failure::FlowFailurePort where T: core::clone::Clone
 pub fn battersea_flow::failure::FlowFailurePort::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::failure::FlowFailurePort where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::failure::FlowFailurePort
+pub type battersea_flow::failure::FlowFailurePort::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::failure::FlowFailurePort where T: ?core::marker::Sized
 pub struct battersea_flow::FlowNode
 pub battersea_flow::FlowNode::definition_name: alloc::string::String
@@ -2673,6 +2761,8 @@ pub fn battersea_flow::FlowNode::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowNode where T: core::clone::Clone
 pub fn battersea_flow::FlowNode::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowNode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowNode
+pub type battersea_flow::FlowNode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowNode where T: ?core::marker::Sized
 pub struct battersea_flow::FlowNodeDefinition
 pub battersea_flow::FlowNodeDefinition::action_ports: alloc::vec::Vec<battersea_flow::FlowActionPortDefinition>
@@ -2745,6 +2835,8 @@ pub fn battersea_flow::FlowNodeDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowNodeDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowNodeDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowNodeDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowNodeDefinition
+pub type battersea_flow::FlowNodeDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowNodeDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowNodeFailure
 pub battersea_flow::FlowNodeFailure::code: alloc::string::String
@@ -2803,6 +2895,8 @@ pub fn battersea_flow::failure::FlowNodeFailure::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::failure::FlowNodeFailure where T: core::clone::Clone
 pub fn battersea_flow::failure::FlowNodeFailure::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::failure::FlowNodeFailure where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::failure::FlowNodeFailure
+pub type battersea_flow::failure::FlowNodeFailure::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::failure::FlowNodeFailure where T: ?core::marker::Sized
 pub struct battersea_flow::FlowNodePortNames
 pub battersea_flow::FlowNodePortNames::action: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
@@ -2865,6 +2959,8 @@ pub fn battersea_flow::FlowNodePortNames::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowNodePortNames where T: core::clone::Clone
 pub fn battersea_flow::FlowNodePortNames::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowNodePortNames where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowNodePortNames
+pub type battersea_flow::FlowNodePortNames::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowNodePortNames where T: ?core::marker::Sized
 pub struct battersea_flow::FlowNodePortOrder
 pub battersea_flow::FlowNodePortOrder::action: alloc::vec::Vec<alloc::string::String>
@@ -2927,6 +3023,8 @@ pub fn battersea_flow::FlowNodePortOrder::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowNodePortOrder where T: core::clone::Clone
 pub fn battersea_flow::FlowNodePortOrder::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowNodePortOrder where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowNodePortOrder
+pub type battersea_flow::FlowNodePortOrder::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowNodePortOrder where T: ?core::marker::Sized
 pub struct battersea_flow::FlowNodePortParameterValues
 pub battersea_flow::FlowNodePortParameterValues::input: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>>
@@ -2983,6 +3081,8 @@ pub fn battersea_flow::FlowNodePortParameterValues::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowNodePortParameterValues where T: core::clone::Clone
 pub fn battersea_flow::FlowNodePortParameterValues::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowNodePortParameterValues where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowNodePortParameterValues
+pub type battersea_flow::FlowNodePortParameterValues::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowNodePortParameterValues where T: ?core::marker::Sized
 pub struct battersea_flow::FlowParameterDataType
 pub battersea_flow::FlowParameterDataType::item_type: core::option::Option<alloc::boxed::Box<battersea_flow::FlowParameterDataType>>
@@ -3045,6 +3145,8 @@ pub fn battersea_flow::FlowParameterDataType::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowParameterDataType where T: core::clone::Clone
 pub fn battersea_flow::FlowParameterDataType::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowParameterDataType where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowParameterDataType
+pub type battersea_flow::FlowParameterDataType::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowParameterDataType where T: ?core::marker::Sized
 pub struct battersea_flow::FlowParameterDefinition
 pub battersea_flow::FlowParameterDefinition::controller: core::option::Option<battersea_flow::FlowParameterEditor>
@@ -3052,6 +3154,7 @@ pub battersea_flow::FlowParameterDefinition::datatype: battersea_flow::FlowParam
 pub battersea_flow::FlowParameterDefinition::editor: battersea_flow::FlowParameterEditor
 pub battersea_flow::FlowParameterDefinition::long_description: core::option::Option<alloc::string::String>
 pub battersea_flow::FlowParameterDefinition::name: alloc::string::String
+pub battersea_flow::FlowParameterDefinition::shapes_output: bool
 pub battersea_flow::FlowParameterDefinition::short_description: core::option::Option<alloc::string::String>
 impl core::clone::Clone for battersea_flow::FlowParameterDefinition
 pub fn battersea_flow::FlowParameterDefinition::clone(&self) -> Self
@@ -3103,6 +3206,8 @@ pub fn battersea_flow::FlowParameterDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowParameterDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowParameterDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowParameterDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowParameterDefinition
+pub type battersea_flow::FlowParameterDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowParameterDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowParameterEditor
 pub battersea_flow::FlowParameterEditor::default_value: core::option::Option<serde_json::value::Value>
@@ -3161,6 +3266,8 @@ pub fn battersea_flow::FlowParameterEditor::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowParameterEditor where T: core::clone::Clone
 pub fn battersea_flow::FlowParameterEditor::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowParameterEditor where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowParameterEditor
+pub type battersea_flow::FlowParameterEditor::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowParameterEditor where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPort
 pub battersea_flow::FlowPort::accepted_token_types: alloc::vec::Vec<alloc::string::String>
@@ -3224,6 +3331,8 @@ pub fn battersea_flow::FlowPort::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPort where T: core::clone::Clone
 pub fn battersea_flow::FlowPort::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPort where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPort
+pub type battersea_flow::FlowPort::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPort where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPortFormatter
 pub battersea_flow::FlowPortFormatter::default: core::option::Option<battersea_flow::FlowPromptTemplateDefinition>
@@ -3282,6 +3391,8 @@ pub fn battersea_flow::FlowPortFormatter::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPortFormatter where T: core::clone::Clone
 pub fn battersea_flow::FlowPortFormatter::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPortFormatter where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPortFormatter
+pub type battersea_flow::FlowPortFormatter::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPortFormatter where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPromptListTemplateNode
 pub battersea_flow::FlowPromptListTemplateNode::binding: alloc::string::String
@@ -3341,6 +3452,8 @@ pub fn battersea_flow::FlowPromptListTemplateNode::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPromptListTemplateNode where T: core::clone::Clone
 pub fn battersea_flow::FlowPromptListTemplateNode::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPromptListTemplateNode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPromptListTemplateNode
+pub type battersea_flow::FlowPromptListTemplateNode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPromptListTemplateNode where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPromptOptionalTemplateNode
 pub battersea_flow::FlowPromptOptionalTemplateNode::binding: alloc::string::String
@@ -3398,6 +3511,8 @@ pub fn battersea_flow::FlowPromptOptionalTemplateNode::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPromptOptionalTemplateNode where T: core::clone::Clone
 pub fn battersea_flow::FlowPromptOptionalTemplateNode::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPromptOptionalTemplateNode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPromptOptionalTemplateNode
+pub type battersea_flow::FlowPromptOptionalTemplateNode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPromptOptionalTemplateNode where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPromptSequenceTemplateNode
 pub battersea_flow::FlowPromptSequenceTemplateNode::items: alloc::vec::Vec<battersea_flow::FlowPromptTemplateNode>
@@ -3455,6 +3570,8 @@ pub fn battersea_flow::FlowPromptSequenceTemplateNode::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPromptSequenceTemplateNode where T: core::clone::Clone
 pub fn battersea_flow::FlowPromptSequenceTemplateNode::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPromptSequenceTemplateNode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPromptSequenceTemplateNode
+pub type battersea_flow::FlowPromptSequenceTemplateNode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPromptSequenceTemplateNode where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPromptTemplateDefinition
 pub battersea_flow::FlowPromptTemplateDefinition::bindings: alloc::vec::Vec<alloc::string::String>
@@ -3512,6 +3629,8 @@ pub fn battersea_flow::FlowPromptTemplateDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPromptTemplateDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowPromptTemplateDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPromptTemplateDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPromptTemplateDefinition
+pub type battersea_flow::FlowPromptTemplateDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPromptTemplateDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowPromptTextTemplateNode
 pub battersea_flow::FlowPromptTextTemplateNode::text: alloc::string::String
@@ -3568,6 +3687,8 @@ pub fn battersea_flow::FlowPromptTextTemplateNode::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowPromptTextTemplateNode where T: core::clone::Clone
 pub fn battersea_flow::FlowPromptTextTemplateNode::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowPromptTextTemplateNode where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowPromptTextTemplateNode
+pub type battersea_flow::FlowPromptTextTemplateNode::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowPromptTextTemplateNode where T: ?core::marker::Sized
 pub struct battersea_flow::FlowQueueLimits
 pub battersea_flow::FlowQueueLimits::bytes: u32
@@ -3631,6 +3752,8 @@ pub fn battersea_flow::execution::FlowQueueLimits::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::execution::FlowQueueLimits where T: core::clone::Clone
 pub fn battersea_flow::execution::FlowQueueLimits::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::execution::FlowQueueLimits where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::execution::FlowQueueLimits
+pub type battersea_flow::execution::FlowQueueLimits::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::execution::FlowQueueLimits where T: ?core::marker::Sized
 pub struct battersea_flow::FlowSignalPortDefinition
 pub battersea_flow::FlowSignalPortDefinition::display_class: core::option::Option<battersea_flow::FlowPortDisplayClass>
@@ -3690,6 +3813,8 @@ pub fn battersea_flow::FlowSignalPortDefinition::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowSignalPortDefinition where T: core::clone::Clone
 pub fn battersea_flow::FlowSignalPortDefinition::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowSignalPortDefinition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowSignalPortDefinition
+pub type battersea_flow::FlowSignalPortDefinition::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowSignalPortDefinition where T: ?core::marker::Sized
 pub struct battersea_flow::FlowValidationIssue
 pub battersea_flow::FlowValidationIssue::code: alloc::string::String
@@ -3753,6 +3878,8 @@ pub fn battersea_flow::FlowValidationIssue::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowValidationIssue where T: core::clone::Clone
 pub fn battersea_flow::FlowValidationIssue::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowValidationIssue where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowValidationIssue
+pub type battersea_flow::FlowValidationIssue::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowValidationIssue where T: ?core::marker::Sized
 pub struct battersea_flow::FlowValidationResult
 pub battersea_flow::FlowValidationResult::issues: alloc::vec::Vec<battersea_flow::FlowValidationIssue>
@@ -3810,6 +3937,8 @@ pub fn battersea_flow::FlowValidationResult::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_flow::FlowValidationResult where T: core::clone::Clone
 pub fn battersea_flow::FlowValidationResult::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
 impl<T> serde_core::de::DeserializeOwned for battersea_flow::FlowValidationResult where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_flow::FlowValidationResult
+pub type battersea_flow::FlowValidationResult::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_flow::FlowValidationResult where T: ?core::marker::Sized
 pub const battersea_flow::FLOW_SIGNAL_POST_ACTIVATE: &str
 pub type battersea_flow::ClientLayoutState = alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>

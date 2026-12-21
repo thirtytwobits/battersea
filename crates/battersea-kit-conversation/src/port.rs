@@ -2,23 +2,25 @@
 //!
 //! The port: what an application supplies for the kit's handlers, in the kit's terms.
 use crate::{
-    compaction::{Policy, PolicyEvaluation},
-    CallRecord, JobId, JobState, Memory, Reservation, Revision, RunState, SpendEstimate, Summary,
-    ToolPlan, TranscriptId, Turn, TurnId,
+    CallRecord, Memory, Reservation, Revision, RunState, SpendEstimate, Summary, ToolPlan,
+    TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
 use battersea_model::{Clock, EngineAdapter, EngineTokenUsage};
 use battersea_runtime::ExecutionHost;
+use battersea_work::Coordinator;
 use serde::{de::DeserializeOwned, Serialize};
 use std::sync::Arc;
 
-/// The application's transcript, memory, model, tools, spend, compaction and output, reached
+/// The application's transcript, memory, model, tools, spend, work and output, reached
 /// by the kit's handlers. `contracts/kit-conversation.md` states each operation's contract.
 #[async_trait]
 pub trait Port: ExecutionHost {
     /// What the application adds to the kit's records. A record the kit creates carries the
     /// default; the port replaces it when it stages, writes or applies the record.
     type Extension: Serialize + DeserializeOwned + Clone + Default + Send + Sync + 'static;
+    /// The store the application keeps the coordinator's entries in.
+    type Work: battersea_work::Store + 'static;
     /// The kit's state in the run.
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
     /// The clock the kit's records and timers read.
@@ -85,22 +87,9 @@ pub trait Port: ExecutionHost {
         record: CallRecord,
     ) -> Result<(), Self::Error>;
 
-    /// The compaction policy in force for `transcript`, the flow's overrides applied.
-    fn policy(&self, state: &Self::State, transcript: &TranscriptId)
-        -> Result<Policy, Self::Error>;
-    /// Requests a compaction job for the evaluation's transcript.
-    async fn request_compaction(
-        &self,
-        state: &mut Self::State,
-        evaluation: PolicyEvaluation,
-    ) -> Result<JobId, Self::Error>;
-    /// Moves a job to `to`; a job the port no longer knows is `conversation.unknown_job`.
-    async fn transition(
-        &self,
-        state: &mut Self::State,
-        job: &JobId,
-        to: JobState,
-    ) -> Result<(), Self::Error>;
+    /// The coordinator that holds the kit's passes, `compaction::PASS` and
+    /// `compaction::REFINEMENT_PASS`.
+    fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 
     /// Delivers `text` to the application as the run's output.
     async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Self::Error>;

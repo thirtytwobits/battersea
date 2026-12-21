@@ -50,6 +50,8 @@ struct FlowManifestParameterDefinition {
     short_description: Option<String>,
     #[serde(default)]
     long_description: Option<String>,
+    #[serde(default = "crate::types::parameter_shapes_output")]
+    shapes_output: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -261,6 +263,7 @@ fn normalize_manifest_parameter_definition(
         controller,
         short_description: parameter.short_description,
         long_description: parameter.long_description,
+        shapes_output: parameter.shapes_output,
     })
 }
 

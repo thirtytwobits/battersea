@@ -2,24 +2,25 @@
 //!
 //! The sinks: output, staging, the compaction request, the memory write and the revision.
 //! Each hands what it receives to the port.
-use super::{count, messages, provider_failed, record, text_of, turns_of, unsigned};
-use crate::{
-    compaction::{evaluate, Decision, Policy, Trigger},
-    JobState, Port, Revision, Summary,
-};
+use super::{record, text_of, turns_of, unsigned};
+use crate::{compaction, Port, Revision, Summary};
 use async_trait::async_trait;
 use battersea_flow::{catalog::node_definition, FlowNode};
 use battersea_runtime::{ExecutionError, NodeHandler, Retained, Token};
+use battersea_work::{Cost, PassName, Staged, Trigger};
 
 /// `conversation.output`: delivers text to the application.
 pub struct OutputHandler;
 /// `conversation.transcript.output`: stages each turn it receives, in delivery order.
 pub struct TranscriptOutputHandler;
-/// `conversation.compaction.request`: evaluates the policy and requests a job on `compact`.
+/// `conversation.compaction.request`: measures the transcript and has the coordinator
+/// evaluate the compaction pass.
 pub struct CompactionRequestHandler;
-/// `conversation.memory.output`: writes the summary and completes the job it names.
+/// `conversation.memory.output`: stages the summary against the assignment it names and
+/// writes it.
 pub struct MemoryOutputHandler;
-/// `conversation.refine.output`: applies a revision to a committed turn.
+/// `conversation.refine.output`: stages a revision against the assignment it names and
+/// applies it to its committed turn.
 pub struct RefinementOutputHandler;
 
 #[async_trait]
@@ -78,28 +79,33 @@ impl<H: Port> NodeHandler<H> for CompactionRequestHandler {
             .clone();
         let added = turns_of::<H::Extension, H::Error>(&value)?;
         let transcript = H::run_state(runtime).transcript.clone();
-        let overrides = Policy {
-            max_turns: unsigned(node, &definition, "max_turns"),
-            max_tokens: unsigned(node, &definition, "max_tokens"),
-            idle: None,
-        };
-        let policy = host
-            .policy(runtime, &transcript)?
-            .with_overrides(&overrides);
         let mut memory = host.memory(runtime, &transcript).await?;
         memory.turns.extend(added);
-        let engine = host.engine(runtime, &node.id)?;
-        let tokens = count(engine.as_ref(), messages(&memory.turns))
-            .await
-            .map_err(|error| provider_failed::<H::Error>(&error))?;
-        let evaluation = evaluate(&policy, Trigger::AfterRun, &memory, tokens);
-        match evaluation.decision {
-            Decision::Compact => {
-                host.request_compaction(runtime, evaluation).await?;
-                host.emit_flow_signal(runtime, node, "requested").await
+        let mut observation = compaction::measure(host, runtime, &node.id, &memory.turns).await?;
+        for (measure, parameter) in [
+            (compaction::TURNS, "max_turns"),
+            (compaction::TOKENS, "max_tokens"),
+        ] {
+            if let Some(bound) = unsigned(node, &definition, parameter) {
+                observation = observation.bound(measure, bound);
             }
-            Decision::Hold => host.emit_flow_signal(runtime, node, "held").await,
         }
+        let evidence = host
+            .work(runtime)
+            .observe(
+                &PassName::from(compaction::PASS),
+                &compaction::scope(&transcript),
+                Trigger::AfterRun,
+                &observation,
+            )
+            .await
+            .map_err(compaction::refused::<H::Error>)?;
+        let signal = if evidence.is_due() {
+            "requested"
+        } else {
+            "held"
+        };
+        host.emit_flow_signal(runtime, node, signal).await
     }
 }
 
@@ -117,12 +123,19 @@ impl<H: Port> NodeHandler<H> for MemoryOutputHandler {
         value: Retained<Token>,
     ) -> Result<(), H::Error> {
         let summary: Summary<H::Extension> = record(&value)?;
-        let job = summary.job.clone();
-        host.write_summary(runtime, summary).await?;
-        match job {
-            Some(job) => host.transition(runtime, &job, JobState::Completed).await,
-            None => Ok(()),
+        if let Some(assignment) = &summary.assignment {
+            let transcript = H::run_state(runtime).transcript.clone();
+            let staged = Staged {
+                key: compaction::entry(&transcript),
+                output: compaction::summary_digest(&summary),
+                cost: Cost::default(),
+            };
+            host.work(runtime)
+                .stage(assignment, staged)
+                .await
+                .map_err(compaction::refused::<H::Error>)?;
         }
+        host.write_summary(runtime, summary).await
     }
 }
 
@@ -140,6 +153,23 @@ impl<H: Port> NodeHandler<H> for RefinementOutputHandler {
         value: Retained<Token>,
     ) -> Result<(), H::Error> {
         let revision: Revision<H::Extension> = record(&value)?;
+        if let Some(assignment) = &revision.assignment {
+            let transcript = H::run_state(runtime).transcript.clone();
+            let staged = Staged {
+                key: compaction::refinement(&transcript, &revision.turn),
+                output: compaction::revision_digest(&revision).map_err(|error| {
+                    H::Error::internal(
+                        battersea_model::Failure::from("The revision cannot be serialised.")
+                            .caused_by(&error),
+                    )
+                })?,
+                cost: Cost::default(),
+            };
+            host.work(runtime)
+                .stage(assignment, staged)
+                .await
+                .map_err(compaction::refused::<H::Error>)?;
+        }
         host.revise(runtime, revision).await
     }
 }

@@ -1,0 +1,197 @@
+//! The clauses of `contracts/embeddings.md` on the mock and the local provider.
+use battersea_model::ErrorKind;
+use battersea_providers::embedding::*;
+
+fn texts(texts: &[&str]) -> Vec<String> {
+    texts.iter().map(|text| (*text).to_owned()).collect()
+}
+
+fn length(vector: &[f32]) -> f32 {
+    vector
+        .iter()
+        .map(|component| component * component)
+        .sum::<f32>()
+        .sqrt()
+}
+
+#[cfg(feature = "mock")]
+mod mock {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_mock_returns_one_vector_for_each_text_and_the_same_vector_for_the_same_text() {
+        let adapter = MockEmbeddingAdapter::new(4).unwrap();
+        assert_eq!(
+            adapter.model(),
+            &EmbeddingModel {
+                provider: "mock".into(),
+                id: "mock-hash-1".into(),
+                dimension: 4,
+            }
+        );
+        let batch = texts(&["cat", "dog", "cat", ""]);
+        let vectors = adapter.embed(&batch).await.unwrap();
+        assert_eq!(vectors.len(), 4);
+        assert_eq!(vectors[0], vectors[2]);
+        assert_ne!(vectors[0], vectors[1]);
+        for vector in &vectors {
+            assert_eq!(vector.len(), 4);
+            assert!((length(vector) - 1.0).abs() < 1e-5, "{vector:?}");
+        }
+
+        // The vector depends on the text alone: another adapter, in any process, returns it.
+        let another = MockEmbeddingAdapter::new(4).unwrap();
+        assert_eq!(another.embed(&batch).await.unwrap(), vectors);
+        let bits: Vec<u32> = vectors[0]
+            .iter()
+            .map(|component| component.to_bits())
+            .collect();
+        assert_eq!(bits, [3204765664, 3204953493, 3205660537, 3199401805]);
+
+        assert_eq!(adapter.embed(&[]).await.unwrap(), Vec::<Vec<f32>>::new());
+    }
+
+    #[tokio::test]
+    async fn the_mock_s_dimension_is_the_one_asked_for_and_never_zero() {
+        let adapter = MockEmbeddingAdapter::new(384).unwrap();
+        assert_eq!(adapter.model().dimension, 384);
+        assert_eq!(adapter.embed(&texts(&["cat"])).await.unwrap()[0].len(), 384);
+        let refused = MockEmbeddingAdapter::new(0).err().unwrap();
+        assert_eq!(refused.kind, ErrorKind::InvalidRequest);
+    }
+}
+
+#[cfg(feature = "local-embedding")]
+mod local {
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    /// The fixture model `generate.py` writes: ten words, four components.
+    fn fixture() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/embedding-model")
+    }
+    fn read(file: &str) -> Vec<u8> {
+        std::fs::read(fixture().join(file)).unwrap()
+    }
+
+    /// The fixture's vector for the token at `index`, as `generate.py` computes it.
+    fn token(index: usize) -> [f64; 4] {
+        std::array::from_fn(|component| ((index * (component + 1)) as f64).sin())
+    }
+    /// The mean of `tokens`' vectors, scaled to unit length.
+    fn pooled(tokens: &[usize]) -> Vec<f32> {
+        let mut mean = [0.0_f64; 4];
+        for index in tokens {
+            for (sum, component) in mean.iter_mut().zip(token(*index)) {
+                *sum += component / tokens.len() as f64;
+            }
+        }
+        let length = mean
+            .iter()
+            .map(|component| component * component)
+            .sum::<f64>()
+            .sqrt();
+        mean.iter()
+            .map(|component| (component / length) as f32)
+            .collect()
+    }
+    fn close(left: &[f32], right: &[f32]) -> bool {
+        left.len() == right.len()
+            && left
+                .iter()
+                .zip(right)
+                .all(|(left, right)| (left - right).abs() < 1e-5)
+    }
+
+    #[tokio::test]
+    async fn a_host_embeds_a_batch_of_texts_through_the_local_provider() {
+        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let model = adapter.model();
+        assert_eq!((model.provider.as_str(), model.dimension), ("local", 4));
+
+        // In the fixture's vocabulary: cat 2, mat 3, dog 4, sat 5, on 6, the 7.
+        let batch = texts(&["The cat sat on the mat", "dog", "zzz", ""]);
+        let vectors = adapter.embed(&batch).await.unwrap();
+        assert_eq!(vectors.len(), 4);
+        assert!(
+            close(&vectors[0], &pooled(&[7, 2, 5, 6, 7, 3])),
+            "{:?}",
+            vectors[0]
+        );
+        assert!(close(&vectors[1], &pooled(&[4])), "{:?}", vectors[1]);
+        assert!((length(&vectors[0]) - 1.0).abs() < 1e-5);
+        // A text with no token of the model's vocabulary has the zero vector.
+        assert_eq!(vectors[2], [0.0; 4]);
+        assert_eq!(vectors[3], [0.0; 4]);
+        assert_eq!(adapter.embed(&[]).await.unwrap(), Vec::<Vec<f32>>::new());
+    }
+
+    #[tokio::test]
+    async fn the_local_provider_returns_the_same_vector_for_the_same_text_and_model() {
+        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let batch = texts(&["where is the cat", "the dog sleeps on a mat"]);
+        let first = adapter.embed(&batch).await.unwrap();
+        assert_eq!(adapter.embed(&batch).await.unwrap(), first);
+
+        // Another adapter over the same files is the same model.
+        let another = LocalEmbeddingAdapter::from_bytes(
+            &read("config.json"),
+            &read("tokenizer.json"),
+            &read("model.safetensors"),
+        )
+        .unwrap();
+        assert_eq!(another.model(), adapter.model());
+        assert_eq!(another.embed(&batch).await.unwrap(), first);
+
+        // A text's vector does not depend on the batch it is in.
+        let reversed: Vec<String> = batch.iter().rev().cloned().collect();
+        let swapped = adapter.embed(&reversed).await.unwrap();
+        assert_eq!(swapped, [first[1].clone(), first[0].clone()]);
+    }
+
+    #[tokio::test]
+    async fn the_model_s_identifier_is_the_digest_of_its_files() {
+        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let id = adapter.model().id.clone();
+        let hex = id.strip_prefix("sha256:").expect("a SHA-256 identifier");
+        assert_eq!(hex.len(), 64);
+        assert!(hex.bytes().all(|byte| byte.is_ascii_hexdigit()));
+
+        // Other weights are another model, with other vectors for the same text.
+        let mut weights = read("model.safetensors");
+        let last = weights.len() - 1;
+        weights[last] ^= 0x40;
+        let other = LocalEmbeddingAdapter::from_bytes(
+            &read("config.json"),
+            &read("tokenizer.json"),
+            &weights,
+        )
+        .unwrap();
+        assert_ne!(other.model().id, id);
+        assert_eq!(other.model().dimension, 4);
+        let text = texts(&["sleeps"]);
+        assert_ne!(
+            other.embed(&text).await.unwrap(),
+            adapter.embed(&text).await.unwrap()
+        );
+    }
+
+    #[test]
+    fn a_model_that_cannot_be_read_or_loaded_is_refused() {
+        let missing = LocalEmbeddingAdapter::open(fixture().join("absent"))
+            .err()
+            .unwrap();
+        assert_eq!(missing.kind, ErrorKind::InvalidRequest);
+        assert!(missing.to_string().contains("config.json"), "{missing}");
+
+        let unloadable =
+            LocalEmbeddingAdapter::from_bytes(&read("config.json"), &read("tokenizer.json"), b"")
+                .err()
+                .unwrap();
+        assert_eq!(unloadable.kind, ErrorKind::InvalidRequest);
+        assert!(
+            unloadable.to_string().contains("cannot be loaded"),
+            "{unloadable}"
+        );
+    }
+}

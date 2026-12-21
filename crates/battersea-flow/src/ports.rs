@@ -727,6 +727,7 @@ mod tests {
             controller: None,
             short_description: None,
             long_description: None,
+            shapes_output: true,
         }
     }
 
@@ -794,6 +795,7 @@ mod tests {
                     controller: None,
                     short_description: None,
                     long_description: None,
+                    shapes_output: true,
                 },
                 FlowParameterDefinition {
                     name: "no_default".to_string(),
@@ -809,6 +811,7 @@ mod tests {
                     controller: None,
                     short_description: None,
                     long_description: None,
+                    shapes_output: true,
                 },
             ],
             input_ports: vec![flow_port(

@@ -11,7 +11,7 @@ pub mod nodes;
 pub mod port;
 pub mod reference;
 pub mod types;
-pub use compaction::{Decision, Measured, Policy, PolicyEvaluation, Runner, Trigger};
+pub use compaction::Policy;
 pub use nodes::register_handlers;
 pub use port::Port;
 pub use types::*;
@@ -54,8 +54,8 @@ pub mod codes {
     pub const UNKNOWN_TRANSCRIPT: &str = "conversation.unknown_transcript";
     /// A turn the transcript does not hold.
     pub const UNKNOWN_TURN: &str = "conversation.unknown_turn";
-    /// A job the port no longer knows.
-    pub const UNKNOWN_JOB: &str = "conversation.unknown_job";
+    /// An assignment that is not open, or that does not lease the entry a sink stages for.
+    pub const UNKNOWN_ASSIGNMENT: &str = "conversation.unknown_assignment";
 }
 
 /// What the application supplies when registering the kit's token types.

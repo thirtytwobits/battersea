@@ -6,6 +6,7 @@ use battersea_model::{
     ContentBlock, EngineLocalToolDefinition, EngineLocalToolExecutor, EngineTokenUsage, Role,
     ToolCallEvidence,
 };
+use battersea_work::AssignmentId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -48,10 +49,6 @@ id!(
 id!(
     /// A turn, named by the port when it staged the turn.
     TurnId
-);
-id!(
-    /// A compaction job, named by the port when it requested the job.
-    JobId
 );
 
 /// One turn of a conversation: `conversation.turn`.
@@ -124,9 +121,9 @@ pub struct Summary<X> {
     pub text: String,
     /// The last turn the summary covers.
     pub through: TurnId,
-    /// The compaction job that produced the summary, if one did.
+    /// The assignment the summary was produced under, if one was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub job: Option<JobId>,
+    pub assignment: Option<AssignmentId>,
     pub extension: X,
 }
 
@@ -135,6 +132,9 @@ pub struct Summary<X> {
 pub struct Revision<X> {
     pub turn: TurnId,
     pub content: Vec<ContentBlock>,
+    /// The assignment the revision was produced under, if one was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assignment: Option<AssignmentId>,
     pub extension: X,
 }
 
@@ -182,32 +182,6 @@ pub struct ToolCall {
 pub struct ToolRound {
     pub round: u32,
     pub calls: Vec<ToolCall>,
-}
-
-/// Where a compaction job stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum JobState {
-    Requested,
-    Running,
-    Completed,
-    Failed,
-}
-impl JobState {
-    /// Whether the job has ended.
-    pub fn is_terminal(self) -> bool {
-        matches!(self, Self::Completed | Self::Failed)
-    }
-}
-
-/// A compaction job the port holds.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct CompactionJob<X> {
-    pub id: JobId,
-    pub transcript: TranscriptId,
-    pub evaluation: crate::compaction::PolicyEvaluation,
-    pub state: JobState,
-    pub extension: X,
 }
 
 /// What a chat call expects to spend.
@@ -280,8 +254,8 @@ pub struct RunState<X> {
     pub buffers: BTreeMap<String, String>,
 }
 impl<X> RunState<X> {
-    /// The version of the state's serialised form.
-    pub const STATE_VERSION: u32 = 1;
+    /// The version of a run's serialised form: this state and the kit's tokens the run holds.
+    pub const STATE_VERSION: u32 = 2;
     /// A run on `transcript` that has done nothing.
     pub fn new(transcript: TranscriptId) -> Self {
         Self {

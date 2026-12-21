@@ -2852,6 +2852,71 @@ impl<T> typenum::type_operators::Same for battersea_model::ContentCapabilities
 pub type battersea_model::ContentCapabilities::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::ContentCapabilities where T: ?core::marker::Sized
 pub fn battersea_model::content::validate_messages(&str, &battersea_model::ContentCapabilities, &[battersea_model::Message]) -> core::result::Result<(), battersea_failure::Failure>
+pub mod battersea_model::embedding
+pub struct battersea_model::embedding::EmbeddingModel
+pub battersea_model::embedding::EmbeddingModel::dimension: usize
+pub battersea_model::embedding::EmbeddingModel::id: alloc::string::String
+pub battersea_model::embedding::EmbeddingModel::provider: alloc::string::String
+impl core::clone::Clone for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::clone(&self) -> Self
+impl core::cmp::Eq for battersea_model::EmbeddingModel
+impl core::cmp::PartialEq for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::eq(&self, &Self) -> bool
+impl core::fmt::Debug for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for battersea_model::EmbeddingModel
+impl schemars::JsonSchema for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::inline_schema() -> bool
+pub fn battersea_model::EmbeddingModel::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_model::EmbeddingModel::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_model::EmbeddingModel::schema_name() -> alloc::borrow::Cow<'static, str>
+impl serde_core::ser::Serialize for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for battersea_model::EmbeddingModel
+impl core::marker::Send for battersea_model::EmbeddingModel
+impl core::marker::Sync for battersea_model::EmbeddingModel
+impl core::marker::Unpin for battersea_model::EmbeddingModel
+impl core::marker::UnsafeUnpin for battersea_model::EmbeddingModel
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_model::EmbeddingModel
+impl core::panic::unwind_safe::UnwindSafe for battersea_model::EmbeddingModel
+impl<Q, K> equivalent::Equivalent<K> for battersea_model::EmbeddingModel where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::equivalent(&self, &K) -> bool
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_model::EmbeddingModel where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_model::EmbeddingModel where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_model::EmbeddingModel where U: core::convert::From<T>
+pub fn battersea_model::EmbeddingModel::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_model::EmbeddingModel where U: core::convert::Into<T>
+pub type battersea_model::EmbeddingModel::Error = never
+pub fn battersea_model::EmbeddingModel::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_model::EmbeddingModel where U: core::convert::TryFrom<T>
+pub type battersea_model::EmbeddingModel::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_model::EmbeddingModel::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_model::EmbeddingModel where T: core::clone::Clone
+pub type battersea_model::EmbeddingModel::Owned = T
+pub fn battersea_model::EmbeddingModel::clone_into(&self, &mut T)
+pub fn battersea_model::EmbeddingModel::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_model::EmbeddingModel where T: 'static + ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_model::EmbeddingModel where T: core::clone::Clone
+pub unsafe fn battersea_model::EmbeddingModel::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_model::EmbeddingModel where T: core::clone::Clone
+pub fn battersea_model::EmbeddingModel::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_model::EmbeddingModel where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_model::EmbeddingModel
+pub type battersea_model::EmbeddingModel::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
+pub trait battersea_model::embedding::EmbeddingAdapter: core::marker::Send + core::marker::Sync
+pub fn battersea_model::embedding::EmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_model::embedding::EmbeddingAdapter::model(&self) -> &battersea_model::EmbeddingModel
+pub fn battersea_model::embedding::check_embeddings(&battersea_model::EmbeddingModel, usize, &[alloc::vec::Vec<f32>]) -> core::result::Result<(), battersea_failure::Failure>
 pub mod battersea_model::engine
 pub enum battersea_model::engine::EngineChatToolChoiceMode
 pub battersea_model::engine::EngineChatToolChoiceMode::Any
@@ -8346,6 +8411,66 @@ pub fn battersea_model::Elapsed::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> typenum::type_operators::Same for battersea_model::Elapsed
 pub type battersea_model::Elapsed::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::Elapsed where T: ?core::marker::Sized
+pub struct battersea_model::EmbeddingModel
+pub battersea_model::EmbeddingModel::dimension: usize
+pub battersea_model::EmbeddingModel::id: alloc::string::String
+pub battersea_model::EmbeddingModel::provider: alloc::string::String
+impl core::clone::Clone for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::clone(&self) -> Self
+impl core::cmp::Eq for battersea_model::EmbeddingModel
+impl core::cmp::PartialEq for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::eq(&self, &Self) -> bool
+impl core::fmt::Debug for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for battersea_model::EmbeddingModel
+impl schemars::JsonSchema for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::inline_schema() -> bool
+pub fn battersea_model::EmbeddingModel::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_model::EmbeddingModel::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_model::EmbeddingModel::schema_name() -> alloc::borrow::Cow<'static, str>
+impl serde_core::ser::Serialize for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for battersea_model::EmbeddingModel
+impl core::marker::Send for battersea_model::EmbeddingModel
+impl core::marker::Sync for battersea_model::EmbeddingModel
+impl core::marker::Unpin for battersea_model::EmbeddingModel
+impl core::marker::UnsafeUnpin for battersea_model::EmbeddingModel
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_model::EmbeddingModel
+impl core::panic::unwind_safe::UnwindSafe for battersea_model::EmbeddingModel
+impl<Q, K> equivalent::Equivalent<K> for battersea_model::EmbeddingModel where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::equivalent(&self, &K) -> bool
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_model::EmbeddingModel where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_model::EmbeddingModel where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_model::EmbeddingModel where U: core::convert::From<T>
+pub fn battersea_model::EmbeddingModel::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_model::EmbeddingModel where U: core::convert::Into<T>
+pub type battersea_model::EmbeddingModel::Error = never
+pub fn battersea_model::EmbeddingModel::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_model::EmbeddingModel where U: core::convert::TryFrom<T>
+pub type battersea_model::EmbeddingModel::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_model::EmbeddingModel::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_model::EmbeddingModel where T: core::clone::Clone
+pub type battersea_model::EmbeddingModel::Owned = T
+pub fn battersea_model::EmbeddingModel::clone_into(&self, &mut T)
+pub fn battersea_model::EmbeddingModel::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_model::EmbeddingModel where T: 'static + ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
+pub fn battersea_model::EmbeddingModel::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_model::EmbeddingModel where T: core::clone::Clone
+pub unsafe fn battersea_model::EmbeddingModel::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_model::EmbeddingModel
+pub fn battersea_model::EmbeddingModel::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_model::EmbeddingModel where T: core::clone::Clone
+pub fn battersea_model::EmbeddingModel::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_model::EmbeddingModel where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_model::EmbeddingModel
+pub type battersea_model::EmbeddingModel::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
 pub struct battersea_model::EngineAdapterDebugContext
 pub battersea_model::EngineAdapterDebugContext::backend: alloc::string::String
 pub battersea_model::EngineAdapterDebugContext::base_url: core::option::Option<alloc::string::String>
@@ -10316,6 +10441,9 @@ pub trait battersea_model::CredentialResolver: core::marker::Send + core::marker
 pub fn battersea_model::CredentialResolver::resolve(&self, &battersea_model::CredentialReference) -> core::result::Result<battersea_model::ResolvedCredential, battersea_model::ProviderConfigurationError>
 impl battersea_model::CredentialResolver for battersea_model::EnvironmentCredentials
 pub fn battersea_model::EnvironmentCredentials::resolve(&self, &battersea_model::CredentialReference) -> core::result::Result<battersea_model::ResolvedCredential, battersea_model::ProviderConfigurationError>
+pub trait battersea_model::EmbeddingAdapter: core::marker::Send + core::marker::Sync
+pub fn battersea_model::EmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_model::EmbeddingAdapter::model(&self) -> &battersea_model::EmbeddingModel
 pub trait battersea_model::EngineAdapter: core::marker::Send + core::marker::Sync
 pub fn battersea_model::EngineAdapter::conversation_step<'life0, 'async_trait>(&'life0 self, battersea_model::ConversationRequest, core::option::Option<serde_json::value::Value>, alloc::vec::Vec<battersea_model::ConversationToolResult>, battersea_model::ConversationCommand) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::ConversationStep, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_model::EngineAdapter::conversation_turn<'life0, 'async_trait>(&'life0 self, battersea_model::ConversationRequest, core::option::Option<serde_json::value::Value>, alloc::vec::Vec<battersea_model::ConversationToolResult>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::ConversationTurn, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
@@ -10336,6 +10464,7 @@ pub trait battersea_model::EngineLocalToolExecutor: core::marker::Send + core::m
 pub fn battersea_model::EngineLocalToolExecutor::call<'life0, 'async_trait>(&'life0 self, battersea_model::EngineLocalToolCall) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::EngineLocalToolResult, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 impl battersea_model::EngineLocalToolExecutor for battersea_model::NoLocalTools
 pub fn battersea_model::NoLocalTools::call<'life0, 'async_trait>(&'life0 self, battersea_model::EngineLocalToolCall) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::EngineLocalToolResult, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
+pub fn battersea_model::check_embeddings(&battersea_model::EmbeddingModel, usize, &[alloc::vec::Vec<f32>]) -> core::result::Result<(), battersea_failure::Failure>
 pub fn battersea_model::configuration_digest(&serde_json::value::Value) -> alloc::string::String
 pub fn battersea_model::deadline_after(&dyn battersea_model::Clock, core::time::Duration) -> core::option::Option<tokio::time::instant::Instant>
 pub async fn battersea_model::emit_error(core::option::Option<&alloc::rcs::arc::Arc<dyn battersea_model::EngineAdapterLogger>>, &battersea_model::EngineAdapterDebugContext, battersea_model::EngineOperation, &battersea_failure::Failure)

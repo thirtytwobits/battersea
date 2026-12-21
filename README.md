@@ -34,7 +34,9 @@ operations through Clapham's MCP client. See the [tool contract](contracts/tools
 Clapham over host capabilities the application supplies, for an operator's CLI and an agent
 host's MCP server. See the [operations contract](contracts/operations.md). All crates
 require Rust 1.95. `battersea-providers` supplies OpenAI, Anthropic,
-Google, Runway, Replicate and mock transports through individual Cargo features. Text admission accepts
+Google, Runway, Replicate and mock transports through individual Cargo features, and
+[embedding](contracts/embeddings.md) adapters: a mock and, behind `local-embedding`, a model
+run in the host's process. Text admission accepts
 text blocks; provider-native tool continuation retains opaque signed fields.
 
 `battersea-config` composes backend configuration schemas with application schemas.
@@ -46,7 +48,10 @@ Completions have separate adapters. See [provider contract](contracts/providers.
 `battersea-kit` supplies the kit descriptor, the in-memory reference host and the conformance
 harness that [kits](contracts/kits.md) are built on. `battersea-kit-conversation` is the
 [conversation kit](contracts/kit-conversation.md): the nodes of a chat loop over an
-application's transcript, model, tools and spend, reached through its `Port`. `battersea-guard` scans source against the application's
+application's transcript, model, tools and spend, reached through its `Port`.
+`battersea-work` is the [work coordinator](contracts/work.md): it decides what work is due,
+leases it to one run at a time and records what each run committed, over the application's
+store. `battersea-guard` scans source against the application's
 declared prompt roots. Applications retain their prompts, product tools, storage and asset
 ownership.
 

@@ -3,9 +3,8 @@
 //! The kit's conformance suite: plays its cases on the reference host and on an
 //! application's host, reached through [`Port`] and [`Probe`] alone.
 use crate::{
-    reference, register_handlers, register_token_types, CallRecord, CompactionJob, JobId, JobState,
-    Options, PolicyEvaluation, Port, Reservation, Summary, ToolPlan, TranscriptId, Turn, KIT,
-    MANIFEST,
+    compaction, reference, register_handlers, register_token_types, CallRecord, Options, Port,
+    Reservation, Summary, ToolPlan, TranscriptId, Turn, KIT, MANIFEST,
 };
 use async_trait::async_trait;
 use battersea_flow::{registry::Registry, FlowExecutionLimits, FlowQueueLimits};
@@ -19,6 +18,7 @@ use battersea_model::{
     Failure, Role,
 };
 use battersea_runtime::{ExecutionError, ExecutionEvent, RegistryBuilder, SchedulerState};
+use battersea_work::{EntryKey, PassName, Store};
 pub use reference::ScriptedResponse;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -37,12 +37,6 @@ pub trait Probe: Port {
         transcript: TranscriptId,
         turns: Vec<Turn<Self::Extension>>,
         summary: Option<Summary<Self::Extension>>,
-    ) -> Result<(), Self::Error>;
-    /// Creates `job` as the port holds it, under its id.
-    async fn seed_job(
-        &self,
-        state: &mut Self::State,
-        job: CompactionJob<Self::Extension>,
     ) -> Result<(), Self::Error>;
     /// Installs the responses the engine returns, in order.
     async fn script(
@@ -65,13 +59,12 @@ pub struct TranscriptSnapshot<X> {
     pub summary: Option<Summary<X>>,
 }
 
-/// A host's observable state: its transcripts, the run's staged turns, its jobs and the
-/// run's call records, open reservations and deliveries.
+/// A host's observable state beside its coordinator: its transcripts, the run's staged turns
+/// and the run's call records, open reservations and deliveries.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Snapshot<X> {
     pub transcripts: BTreeMap<TranscriptId, TranscriptSnapshot<X>>,
     pub staged: Vec<Turn<X>>,
-    pub jobs: Vec<CompactionJob<X>>,
     pub calls: Vec<CallRecord>,
     pub reservations: Vec<Reservation>,
     pub deliveries: Vec<String>,
@@ -99,10 +92,9 @@ impl Aliases {
 }
 
 /// The run's events as the suite compares them: in every kit record a token carries, the
-/// extension is removed and each turn and job id replaced by its order of appearance.
+/// extension is removed and each turn id replaced by its order of appearance.
 pub fn comparable_events(events: &[Value]) -> Vec<Value> {
     let mut turns = Aliases::default();
-    let mut jobs = Aliases::default();
     let mut record = |value: &mut Value, token_type: &str| {
         let mut turn = |turn: &mut Value| {
             if let Some(record) = turn.as_object_mut() {
@@ -129,10 +121,6 @@ pub fn comparable_events(events: &[Value]) -> Vec<Value> {
                             record.insert(field.into(), json!(alias));
                         }
                     }
-                    if let Some(id) = record.get("job").and_then(Value::as_str) {
-                        let alias = jobs.next("job", id);
-                        record.insert("job".into(), json!(alias));
-                    }
                 }
             }
             _ => {}
@@ -155,11 +143,10 @@ pub fn comparable_events(events: &[Value]) -> Vec<Value> {
 
 impl<X> Snapshot<X> {
     /// The snapshot as the suite compares it: the kit records' extensions removed, and
-    /// every turn, job and reservation id replaced by its order of appearance, since each
-    /// host names them. Content and payloads are left as they are.
+    /// every turn and reservation id replaced by its order of appearance, since each host
+    /// names them. Content and payloads are left as they are.
     pub fn comparable(&self) -> Value {
         let mut turns = Aliases::default();
-        let mut jobs = Aliases::default();
         let mut reservations = Aliases::default();
         for turn in self
             .transcripts
@@ -170,9 +157,6 @@ impl<X> Snapshot<X> {
             if let Some(id) = &turn.id {
                 turns.number("turn", id.as_str());
             }
-        }
-        for job in &self.jobs {
-            jobs.number("job", job.id.as_str());
         }
         for reservation in self.reservations.iter().chain(
             self.calls
@@ -194,7 +178,7 @@ impl<X> Snapshot<X> {
             json!({
                 "text": summary.text,
                 "through": turns.alias(summary.through.as_str()),
-                "job": summary.job.as_ref().map(|job| jobs.alias(job.as_str())),
+                "assignment": summary.assignment,
             })
         };
         let reservation = |reservation: &Reservation| {
@@ -219,18 +203,6 @@ impl<X> Snapshot<X> {
                 })
                 .collect::<serde_json::Map<_, _>>(),
             "staged": self.staged.iter().map(turn).collect::<Vec<_>>(),
-            "jobs": self
-                .jobs
-                .iter()
-                .map(|job| {
-                    json!({
-                        "id": jobs.alias(job.id.as_str()),
-                        "transcript": job.transcript,
-                        "evaluation": job.evaluation,
-                        "state": job.state,
-                    })
-                })
-                .collect::<Vec<_>>(),
             "calls": self
                 .calls
                 .iter()
@@ -259,8 +231,9 @@ pub enum Op {
         turns: Vec<Turn<()>>,
         summary: Option<Summary<()>>,
     },
-    /// Creates a compaction job.
-    Job { job: CompactionJob<()> },
+    /// Makes the entry under `key` due through the port's coordinator and leases it to the
+    /// coordinator's next assignment.
+    Lease { key: EntryKey },
     /// Installs the engine's responses.
     Script { responses: Vec<ScriptedResponse> },
     /// Offers tools, each answered by [`Echo`].
@@ -301,22 +274,22 @@ impl<H: Probe> PortAccess<H, Op> for Access {
                 let summary = summary.as_ref().map(|summary| Summary {
                     text: summary.text.clone(),
                     through: summary.through.clone(),
-                    job: summary.job.clone(),
+                    assignment: summary.assignment.clone(),
                     extension: host.extension(),
                 });
                 host.seed(state, transcript.clone(), turns, summary)
                     .await
                     .map_err(message)
             }
-            Op::Job { job } => {
-                let job = CompactionJob {
-                    id: job.id.clone(),
-                    transcript: job.transcript.clone(),
-                    evaluation: job.evaluation.clone(),
-                    state: job.state,
-                    extension: host.extension(),
-                };
-                host.seed_job(state, job).await.map_err(message)
+            Op::Lease { key } => {
+                let work = host.work(state);
+                work.make_due(key.clone(), None)
+                    .await
+                    .map_err(|error| error.to_string())?;
+                match work.next().await.map_err(|error| error.to_string())? {
+                    Some(assignment) if assignment.entries == [key.clone()] => Ok(()),
+                    other => Err(format!("the coordinator leased {other:?}")),
+                }
             }
             Op::Script { responses } => {
                 host.script(state, responses.clone()).await.map_err(message)
@@ -325,11 +298,34 @@ impl<H: Probe> PortAccess<H, Op> for Access {
         }
     }
     async fn observe(&self, host: &H, state: &H::State) -> Result<Value, String> {
-        Ok(host
+        let mut observed = host
             .snapshot(state)
             .await
             .map_err(|error| error.message().to_string())?
-            .comparable())
+            .comparable();
+        // The kit's entries, and what is staged against each open assignment of its passes.
+        let work = host.work(state);
+        let store = work.store();
+        let text = |failure: Failure| failure.to_string();
+        let passes = [compaction::PASS, compaction::REFINEMENT_PASS];
+        let mut entries = vec![];
+        for pass in passes {
+            entries.extend(store.entries(&PassName::from(pass)).await.map_err(text)?);
+        }
+        let mut assignments = vec![];
+        for assignment in store.assignments().await.map_err(text)? {
+            if passes.contains(&assignment.pass.as_str()) {
+                let staged = store.staged(&assignment.id).await.map_err(text)?;
+                assignments.push(json!({
+                    "id": assignment.id,
+                    "entries": assignment.entries,
+                    "staged": staged,
+                }));
+            }
+        }
+        observed["entries"] = json!(entries);
+        observed["assignments"] = json!(assignments);
+        Ok(observed)
     }
 }
 
@@ -416,6 +412,12 @@ pub fn cases() -> Vec<Case<Op>> {
             turn(None, Role::Assistant, "On the mat."),
         ]
     };
+    let identified_turns = || {
+        vec![
+            turn(Some("t1"), Role::User, "Where is the cat?"),
+            turn(Some("t2"), Role::Assistant, "On the mat."),
+        ]
+    };
     let mut prompt = case(
         "prompt",
         &["prompt", "static"],
@@ -486,7 +488,7 @@ pub fn cases() -> Vec<Case<Op>> {
         Some(Summary {
             text: "The cat was found.".into(),
             through: "t2".into(),
-            job: None,
+            assignment: None,
             extension: (),
         }),
     )];
@@ -638,30 +640,12 @@ pub fn cases() -> Vec<Case<Op>> {
     edge "e3" "parse"."summary" -> "write"."summary" {{"order": 0}}"#
         ),
         "prompt",
-        json!({"prompt": "The cat is on the mat.", "job": "job-1"}),
+        json!({"prompt": "The cat is on the mat.", "assignment": "conversation.compaction/conformance#1"}),
     );
     memory_output.before = vec![
-        seed(two_turns(), None),
-        Op::Job {
-            job: CompactionJob {
-                id: JobId::from("job-1"),
-                transcript: TRANSCRIPT.into(),
-                evaluation: PolicyEvaluation {
-                    transcript: TRANSCRIPT.into(),
-                    trigger: crate::Trigger::AfterRun,
-                    decision: crate::Decision::Compact,
-                    measured: crate::Measured {
-                        turns: 2,
-                        tokens: 7,
-                    },
-                    policy: crate::Policy {
-                        max_turns: Some(1),
-                        ..crate::Policy::default()
-                    },
-                },
-                state: JobState::Running,
-                extension: (),
-            },
+        seed(identified_turns(), None),
+        Op::Lease {
+            key: compaction::entry(&TRANSCRIPT.into()),
         },
     ];
 
@@ -678,15 +662,14 @@ pub fn cases() -> Vec<Case<Op>> {
     edge "e3" "response"."text" -> "parse"."text" {"order": 1}
     edge "e4" "parse"."revision" -> "apply"."revision" {"order": 0}"#,
         "source",
-        json!({"turn": "t2"}),
+        json!({"turn": "t2", "assignment": "conversation.refinement/conformance/t2#1"}),
     );
-    refine.before = vec![seed(
-        vec![
-            turn(Some("t1"), Role::User, "Where is the cat?"),
-            turn(Some("t2"), Role::Assistant, "On the mat."),
-        ],
-        None,
-    )];
+    refine.before = vec![
+        seed(identified_turns(), None),
+        Op::Lease {
+            key: compaction::refinement(&TRANSCRIPT.into(), &"t2".into()),
+        },
+    ];
 
     vec![
         prompt,

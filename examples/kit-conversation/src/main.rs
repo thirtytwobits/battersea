@@ -7,14 +7,15 @@ use battersea_kit::conformance::Fixture;
 use battersea_kit::{Clock, ManualClock};
 use battersea_kit_conversation::{
     codes,
-    compaction::{Policy, PolicyEvaluation},
+    compaction::{self, Policy},
     conformance::{Probe, ScriptedResponse, Snapshot, TranscriptSnapshot, TRANSCRIPT},
     reference::ScriptedEngine,
-    register_handlers, CallRecord, CompactionJob, JobId, JobState, Memory, Port, Reservation,
-    Revision, RunState, SpendEstimate, Summary, ToolPlan, TranscriptId, Turn, TurnId,
+    register_handlers, CallRecord, Memory, Port, Reservation, Revision, RunState, SpendEstimate,
+    Summary, ToolPlan, TranscriptId, Turn, TurnId,
 };
 use battersea_model::{EngineAdapter, EngineTokenUsage};
 use battersea_runtime::*;
+use battersea_work::{Coordinator, Digest, MemoryStore};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -127,7 +128,8 @@ struct Transcript {
 }
 
 /// A host whose transcripts are files under `dir`, one per transcript, named by the
-/// transcript. Jobs, the spend ledger and the engine's script stay in memory.
+/// transcript. The coordinator's entries, the spend ledger and the engine's script stay in
+/// memory.
 struct FileHost {
     dir: PathBuf,
     clock: Arc<ManualClock>,
@@ -135,9 +137,8 @@ struct FileHost {
     phases: Mutex<HashMap<String, RunPhase>>,
     events: Mutex<Vec<ExecutionEvent>>,
     engine: Arc<ScriptedEngine>,
-    jobs: Mutex<BTreeMap<JobId, CompactionJob<Value>>>,
+    work: Arc<Coordinator<MemoryStore>>,
     ledger: Mutex<Vec<(Reservation, EngineTokenUsage)>>,
-    policy: Policy,
     tools: Mutex<ToolPlan>,
     /// Drops every staged turn but the first: the deliberately wrong port of the tests.
     drops_staged_turns: bool,
@@ -155,6 +156,12 @@ impl FileHost {
         std::fs::create_dir_all(&dir).expect("a temporary directory");
         let mut handlers = RegistryBuilder::default();
         register_handlers(&mut handlers).expect("the kit's handlers");
+        let passes = vec![
+            compaction::pass(&Policy::default(), Digest::of([compaction::PASS])),
+            compaction::refinement_pass(Digest::of([compaction::REFINEMENT_PASS])),
+        ];
+        let work = Coordinator::new(MemoryStore::default(), clock.clone(), passes)
+            .expect("the kit's passes");
         Self {
             dir,
             engine: Arc::new(ScriptedEngine::new(clock.clone())),
@@ -162,9 +169,8 @@ impl FileHost {
             handlers: handlers.build(),
             phases: Mutex::default(),
             events: Mutex::default(),
-            jobs: Mutex::default(),
+            work: Arc::new(work),
             ledger: Mutex::default(),
-            policy: Policy::default(),
             tools: Mutex::default(),
             drops_staged_turns: false,
             next: AtomicU64::new(0),
@@ -359,6 +365,7 @@ impl ActivationHost for FileHost {
 #[async_trait]
 impl Port for FileHost {
     type Extension = Value;
+    type Work = MemoryStore;
     fn run_state(run: &mut Run) -> &mut RunState<Value> {
         &mut run.kit
     }
@@ -465,40 +472,8 @@ impl Port for FileHost {
         run.kit.calls.push(record);
         Ok(())
     }
-    fn policy(&self, _run: &Run, transcript: &TranscriptId) -> Result<Policy, Error> {
-        self.read(transcript)?;
-        Ok(self.policy.clone())
-    }
-    async fn request_compaction(
-        &self,
-        _run: &mut Run,
-        evaluation: PolicyEvaluation,
-    ) -> Result<JobId, Error> {
-        let id = JobId::from(self.next("job"));
-        self.jobs.lock().unwrap().insert(
-            id.clone(),
-            CompactionJob {
-                id: id.clone(),
-                transcript: evaluation.transcript.clone(),
-                evaluation,
-                state: JobState::Requested,
-                extension: Value::Null,
-            },
-        );
-        Ok(id)
-    }
-    async fn transition(&self, _run: &mut Run, job: &JobId, to: JobState) -> Result<(), Error> {
-        match self.jobs.lock().unwrap().get_mut(job) {
-            Some(held) => {
-                held.state = to;
-                Ok(())
-            }
-            None => Err(Error::invalid_request(
-                codes::UNKNOWN_JOB,
-                battersea_runtime::Failure::from("Job is unknown.")
-                    .with_context("job", job.to_string()),
-            )),
-        }
+    fn work(&self, _run: &Run) -> Arc<Coordinator<MemoryStore>> {
+        self.work.clone()
     }
     async fn deliver(&self, run: &mut Run, text: String) -> Result<(), Error> {
         run.kit.deliveries.push(text);
@@ -521,9 +496,6 @@ impl Probe for FileHost {
         for id in turns.iter().filter_map(|turn| turn.id.as_ref()) {
             self.reserve(id.as_str());
         }
-        if let Some(job) = summary.as_ref().and_then(|summary| summary.job.as_ref()) {
-            self.reserve(job.as_str());
-        }
         let turns = turns
             .into_iter()
             .map(|mut turn| {
@@ -534,11 +506,6 @@ impl Probe for FileHost {
             })
             .collect();
         self.write(&transcript, &Transcript { turns, summary })
-    }
-    async fn seed_job(&self, _run: &mut Run, job: CompactionJob<Value>) -> Result<(), Error> {
-        self.reserve(job.id.as_str());
-        self.jobs.lock().unwrap().insert(job.id.clone(), job);
-        Ok(())
     }
     async fn script(&self, _run: &mut Run, responses: Vec<ScriptedResponse>) -> Result<(), Error> {
         self.engine.extend(responses);
@@ -564,7 +531,6 @@ impl Probe for FileHost {
                 })
                 .collect(),
             staged: run.kit.staged.clone(),
-            jobs: self.jobs.lock().unwrap().values().cloned().collect(),
             calls: run.kit.calls.clone(),
             reservations: run.kit.reservations.clone(),
             deliveries: run.kit.deliveries.clone(),
