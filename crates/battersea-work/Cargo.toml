@@ -1,0 +1,31 @@
+[package]
+name = "battersea-work"
+description = "Battersea work coordinator: assigns work to runs and collects what they return"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+publish = false
+include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
+
+[lints]
+workspace = true
+
+[features]
+conformance = []
+
+[dependencies]
+battersea-failure = { path = "../battersea-failure", version = "0.36.0" }
+battersea-model = { path = "../battersea-model", version = "0.36.0" }
+async-trait.workspace = true
+base16ct = { version = "1", features = ["alloc"] }
+schemars.workspace = true
+serde.workspace = true
+sha2 = "0.11"
+tokio.workspace = true
+
+[dev-dependencies]
+futures-util.workspace = true
+tokio.workspace = true

@@ -18,7 +18,7 @@ keeps its sessions, its storage and its own vocabulary; the kit never names them
 | Handlers | `register_handlers<H: Port>` |
 | Port | `pub trait Port: ExecutionHost` |
 | Reference host | `impl Port for battersea_kit::ReferenceHost<reference::State>` |
-| Compaction | `compaction::Policy`, `compaction::evaluate` and `compaction::Runner<H: Port>` |
+| Compaction | `compaction::Policy`, `compaction::pass` and `compaction::refinement_pass`, on the [work coordinator](work.md) |
 | Conformance | `conformance::run`, behind the `conformance` feature |
 | Example host | `examples/kit-conversation`, a transcript in files |
 
@@ -40,12 +40,12 @@ The kit references `prompt.fragment` and `chat.raw` from the shared vocabulary.
 | `ConversationSignalTap` | `conversation.tap` | inline | Passes its input through and fires `received` |
 | `ConversationOutput` | `conversation.output` | sink | Delivers text to the application through the port |
 | `ConversationTranscriptOutput` | `conversation.transcript.output` | sink | Stages each turn it receives for the application to commit |
-| `ConversationCompactionRequest` | `conversation.compaction.request` | sink | Evaluates the policy and requests a compaction job when it decides to compact |
+| `ConversationCompactionRequest` | `conversation.compaction.request` | sink | Measures the transcript and has the coordinator evaluate its compaction |
 | `ConversationCompactionParser` | `conversation.compaction.parse` | inline | Parses a compaction response into a `conversation.summary` |
-| `ConversationMemoryOutput` | `conversation.memory.output` | sink | Writes a summary as the transcript's memory and completes its job |
+| `ConversationMemoryOutput` | `conversation.memory.output` | sink | Stages a summary against its assignment and writes it as the transcript's memory |
 | `ConversationRefinementSource` | `conversation.refine.source` | source | Emits the turn named by the activation's `turn` value for refinement |
 | `ConversationRefinementParser` | `conversation.refine.parse` | inline | Parses a refinement response into a `conversation.revision` |
-| `ConversationRefinementOutput` | `conversation.refine.output` | sink | Revises a committed turn through the port |
+| `ConversationRefinementOutput` | `conversation.refine.output` | sink | Stages a revision against its assignment and revises the committed turn through the port |
 
 `ConversationChat` fires `completed` when it publishes a reply and `over_budget` when the
 budget check refuses dispatch. `ConversationCompactionRequest` fires `requested` or `held`.
@@ -59,26 +59,23 @@ schema is `true`.
 |---|---|
 | `conversation.turn` | `Turn<X>`: `id`, `role` (`system`, `user`, `assistant`, `tool`), `content` as `battersea_model::ContentBlock` values, `created_at`, `revision`, `extension` |
 | `conversation.turns` | `Vec<Turn<X>>` in transcript order |
-| `conversation.summary` | `Summary<X>`: `text`, `through` (the id of the last turn it covers), `job`, `extension` |
-| `conversation.revision` | `Revision<X>`: `turn`, `content`, `extension` |
+| `conversation.summary` | `Summary<X>`: `text`, `through` (the id of the last turn it covers), `assignment`, `extension` |
+| `conversation.revision` | `Revision<X>`: `turn`, `content`, `assignment`, `extension` |
 | `conversation.call_status` | `CallStatus`: `outcome` (`completed`, `failed`, `cancelled`, `over_budget`), `stop_reason`, `usage` as `EngineTokenUsage`, `rounds` |
 | `conversation.tool_rounds` | `Vec<ToolRound>`: each round's calls with `id`, `name`, `arguments`, `ok`, `result` and `ToolCallEvidence` |
 
 The port assigns `id` and `created_at` when it stages a turn; a turn the kit emits before
 staging has neither. `revision` counts the revisions applied to a committed turn, from zero.
 
-Port records that are not tokens: `CompactionJob<X>` (`id`, `transcript`, `evaluation`,
-`state`, `extension`) with states `requested`, `running`, `completed` and `failed`;
-`PolicyEvaluation` (`transcript`, `trigger` as `after_run` or `idle`, `decision` as `compact`
-or `hold`, `measured` turns and tokens after the summary, the `policy` applied); `CallRecord` (`node`, `status`, the
-reservation it settled, `started_at`, `finished_at`); and `SpendEstimate`
-(`input_tokens`, `max_output_tokens`).
+Port records that are not tokens: `CallRecord` (`node`, `status`, the reservation it settled,
+`started_at`, `finished_at`) and `SpendEstimate` (`input_tokens`, `max_output_tokens`).
 
 ## Port
 
 ```rust
 pub trait Port: ExecutionHost {
     type Extension: Serialize + DeserializeOwned + Clone + Default + Send + Sync;
+    type Work: battersea_work::Store;
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
     fn clock(&self) -> Arc<dyn Clock>;
 
@@ -98,10 +95,8 @@ pub trait Port: ExecutionHost {
     async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: EngineTokenUsage) -> Result<(), Self::Error>;
     async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Self::Error>;
 
-    // Compaction
-    fn policy(&self, state: &Self::State, transcript: &TranscriptId) -> Result<Policy, Self::Error>;
-    async fn request_compaction(&self, state: &mut Self::State, evaluation: PolicyEvaluation) -> Result<JobId, Self::Error>;
-    async fn transition(&self, state: &mut Self::State, job: &JobId, to: JobState) -> Result<(), Self::Error>;
+    // Work
+    fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 
     // Output
     async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Self::Error>;
@@ -110,17 +105,19 @@ pub trait Port: ExecutionHost {
 
 `Memory<X>` is the latest `Summary<X>`, if any, and the turns after it. `ToolPlan` is the
 run's `EngineLocalToolDefinition`s, its `EngineLocalToolExecutor` and a round limit that caps a
-chat node's `max_tool_rounds`; a plan without definitions runs the call without tools. `Policy`
-is the compaction policy in force for the transcript. A record the kit creates, such as the
+chat node's `max_tool_rounds`; a plan without definitions runs the call without tools. `work`
+is the coordinator that holds the kit's passes, over the application's `Store`. A record the
+kit creates, such as the
 prompt's turn or a parsed summary, carries `Extension::default()`; the port replaces it when it
 stages, writes or applies the record. The kit's timestamps read the port's clock.
 
-`RunState<X>` declares `STATE_VERSION`. It holds the run's `transcript`, the turns the run has
-staged, its call records, its reservations, its deliveries and the text its buffers hold. The
+`RunState<X>` declares `STATE_VERSION`, the version of a run's serialised form: this state and
+the kit's tokens the run holds. It holds the run's `transcript`, the turns the run has staged,
+its call records, its reservations, its deliveries and the text its buffers hold. The
 application includes it in its versioned host state, and resume refuses another version.
 
-The port waits for no job and lists no memory artifacts: the application runs the compaction
-flow when it chooses and reads its own records. The kit never commits a turn. Staged turns
+The port waits for no assignment and lists no memory artifacts: the application runs the
+compaction flow when it chooses and reads its own records. The kit never commits a turn. Staged turns
 become committed when the application's durable commit of the activation succeeds; a failed or
 cancelled activation leaves them uncommitted.
 
@@ -156,15 +153,22 @@ exceeds it with the runtime's `capacity_exhausted`; `retain` declares `shapes_ou
 `ConversationTranscriptOutput` stages turns in delivery order; a `conversation.turns` value stages
 each turn in turn.
 `ConversationCompactionRequest` measures the turns it receives with the transcript's memory and
-evaluates with the `after_run` trigger. `ConversationCompactionParser` reads the response as the
-summary's text, covering the turns it was given through the last, and names the job in the
-activation's `job` value, if any. `ConversationMemoryOutput` writes the summary and transitions
-the summary's job to `completed`; a job the port no longer knows is `conversation.unknown_job`.
-`ConversationCompactionParser` and `ConversationRefinementParser` refuse a response without text
-as `conversation.unparsable_response` and a turn without an id as `conversation.unknown_turn`.
-`ConversationRefinementSource` emits the committed turn the activation's `turn` value names.
-`ConversationRefinementOutput` refuses a revision of a turn the transcript does not hold as
-`conversation.unknown_turn`.
+has the coordinator evaluate the compaction pass with the `after_run` trigger, its `max_turns`
+and `max_tokens` replacing the pass's bounds. It fires `requested` when the evidence is `due`
+and `held` otherwise. `ConversationCompactionParser` reads the response as the summary's text,
+covering the turns it was given through the last. `ConversationRefinementSource` emits the
+committed turn the activation's `turn` value names, and `ConversationRefinementParser` reads
+the response as that turn's revision. Each parser names the assignment in the activation's
+`assignment` value, if any, and refuses a response without text as
+`conversation.unparsable_response` and a turn without an id as `conversation.unknown_turn`.
+
+`ConversationMemoryOutput` and `ConversationRefinementOutput` first stage their record's
+digest against the assignment the record names, for the transcript's compaction entry or the
+turn's refinement entry. An assignment that is not open, or that does not lease that entry,
+is `conversation.unknown_assignment`, and nothing is written. `ConversationMemoryOutput` then
+writes the summary, and `ConversationRefinementOutput` revises the turn, refusing a turn the
+transcript does not hold as `conversation.unknown_turn`. A record that names no assignment is
+written without staging.
 
 The codes above are recoverable node failures: classified, with external effects settled, so
 `emit` and `skip` apply to them. Cancellation, capacity and contract violations retain their
@@ -172,33 +176,46 @@ control outcomes.
 
 ## Compaction
 
-`compaction::Policy` is `max_turns`, `max_tokens` and `idle`, each optional;
-`ConversationCompactionRequest`'s parameters override the first two.
-`compaction::evaluate(policy, trigger, memory, measure)` is pure. With the `after_run` trigger
-it decides `compact` when the turns after the summary exceed `max_turns` or their measured
-tokens exceed `max_tokens`. With the `idle` trigger it decides `compact` when any turn follows
-the summary. Otherwise it decides `hold`. The evaluation records the trigger and what it
-measured.
+A transcript is a scope of the [work coordinator](work.md) and its turns are subjects. The
+coordinator `Port::work` returns holds two passes:
 
-`compaction::Runner<H: Port>` holds the port and its clock. `after_run(state, transcript)`
-evaluates with `after_run` once a run completes and requests a job on `compact`. Where the
-policy sets `idle`, it then arms a timer for `idle` on the clock; a run on the transcript
-re-arms it, and a run under a policy without `idle` disarms it. `idle_elapsed()` completes when a timer elapses, naming the transcript, and
-`idle(state, transcript)` then evaluates once with `idle`, holding under a policy without
-`idle`. The runner requests at most one job
-per transcript until the application reports the job ended with `job_ended`, which it does when
-its port transitions the job to `completed` or `failed`. A transcript is held while its
-evaluation runs and released when the evaluation holds, fails or is dropped before it ends. The runner never activates a flow: the
-application runs the compaction flow for a requested job, and that flow's
-`ConversationMemoryOutput` completes it.
+| Pass | Shape | Due |
+|---|---|---|
+| `conversation.compaction` | Reduce, one run for each transcript | `Policy::due()` |
+| `conversation.refinement` | Map | When the application makes a turn's entry due |
+
+`compaction::Policy` is `max_turns`, `max_tokens` and `idle`, each optional.
+`compaction::pass(policy, recipe)` and `compaction::refinement_pass(recipe)` build the passes;
+the recipes are the application's. `Policy::due()` is pure. It measures `turns`, the turns
+after the summary, and `tokens`, their tokens as the engine counts them. With the `after_run`
+trigger it decides `due` when `turns` exceeds `max_turns` or `tokens` exceeds `max_tokens`.
+With the `idle` trigger it decides `due` when the policy sets `idle` and any turn follows the
+summary. Otherwise it decides `hold`. The evidence records the trigger, the measures and the
+bounds applied.
+
+`compaction::after_run(host, state, transcript)` measures the transcript's memory and tells the
+coordinator a run on it ended, which evaluates with `after_run` and arms the transcript's idle
+timer afresh where the policy sets `idle`. Once the coordinator's `idle_elapsed()` names the
+transcript, `compaction::idle(host, state, transcript)` evaluates with `idle`.
+`compaction::entry(transcript)` and `compaction::refinement(transcript, turn)` are the keys of
+the entries; the application makes a turn due for refinement with the coordinator's
+`make_due`.
+
+The coordinator yields at most one compaction assignment for a transcript until the
+application reports that the assignment's run ended. The application starts the compaction or
+refinement flow for an assignment with the assignment's identity as the activation's
+`assignment` value, and for refinement the subject as its `turn` value. It reports
+`Outcome::Committed` once its durable commit of the run succeeds and `Outcome::Abandoned`
+otherwise.
 
 ## Reference host
 
-`reference::State` holds transcripts and their turns, staged turns by run, summaries, jobs, a
-spend ledger, call records, deliveries and a scripted `EngineAdapter`. The script is a list of
+`reference::State` holds transcripts and their turns, staged turns by run, summaries, a
+coordinator over `battersea_work::MemoryStore`, a spend ledger, call records, deliveries and a
+scripted `EngineAdapter`. `State::with_policy` sets the compaction pass's policy. The script is a list of
 responses, each a text or a tool-call batch, consumed in order; token counts are the request's
 text length in words. The reference host commits a run's staged turns when its activation
-completes, without durability, and refuses an unknown transcript, job or turn.
+completes, without durability, and refuses an unknown transcript or turn.
 
 ## Model-facing text
 
@@ -219,22 +236,22 @@ pub trait Probe: Port {
     fn extension(&self) -> Self::Extension;
     /// Creates `transcript` holding `turns` committed and `summary` as its memory.
     async fn seed(&self, state: &mut Self::State, transcript: TranscriptId, turns: Vec<Turn<Self::Extension>>, summary: Option<Summary<Self::Extension>>) -> Result<(), Self::Error>;
-    /// Creates `job` as the port holds it, under its id.
-    async fn seed_job(&self, state: &mut Self::State, job: CompactionJob<Self::Extension>) -> Result<(), Self::Error>;
     /// Installs the responses the engine returns, in order.
     async fn script(&self, state: &mut Self::State, responses: Vec<ScriptedResponse>) -> Result<(), Self::Error>;
     /// Offers `plan` to every chat node of the run.
     async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan) -> Result<(), Self::Error>;
     /// The observable state: the transcripts' turns and summaries, the run's staged turns,
-    /// jobs, call records, open reservations and deliveries.
+    /// call records, open reservations and deliveries.
     async fn snapshot(&self, state: &Self::State) -> Result<Snapshot<Self::Extension>, Self::Error>;
 }
 ```
 
-The kit implements `PortAccess<H: Probe>` once over these operations: a case's `Seed`, `Job`,
-`Script` and `Tools` operations run before the activation, and `snapshot` is compared after
-it, each turn, job and reservation id replaced by its order of appearance and the extensions
-removed. The reference host and the example host implement `Probe`; an application implements
+The kit implements `PortAccess<H: Probe>` once over these operations and the port's
+coordinator: a case's `Seed`, `Lease`, `Script` and `Tools` operations run before the
+activation. `Lease` makes an entry due and leases it to the coordinator's next assignment.
+After the activation the suite compares `snapshot`, each turn and reservation id replaced by
+its order of appearance and the extensions removed, with the entries of the kit's passes and
+what is staged against each of their open assignments. The reference host and the example host implement `Probe`; an application implements
 it on its test host. A `ScriptedResponse` is a text, a reasoning delta, a tool-call batch or a
 wait on the clock; the suite's `Tools` operation answers every call with `Echo`, which returns
 the call's arguments. A case may cancel the activation at the wait after its last clock step.
@@ -250,9 +267,9 @@ the call's arguments. A case may cancel the activation at the wait after its las
 | `chat-cancelled` | Cancelling the activation while the engine waits on the clock stops the stream with the cancelled outcome; no reply or status is published and the reservation stays open |
 | `buffer-overflow` | A stream beyond `retain` fails the buffer with the runtime's capacity code; `chat-stream` collects one within it |
 | `stage` | Turns are staged in delivery order and committed on completion |
-| `compaction-request` | A transcript over the node's `max_turns` requests one job; under it, `held` fires |
-| `memory-output` | The summary is written, naming the activation's `job`, and that job completes |
-| `refine` | The named turn is emitted, the revision parsed and applied, and `revision` increments |
+| `compaction-request` | A transcript over the node's `max_turns` has one waiting compaction entry with the evidence; under it, `held` fires |
+| `memory-output` | The summary is written, naming the activation's `assignment`, and its digest is staged against that assignment |
+| `refine` | The named turn is emitted, the revision parsed, staged against the activation's `assignment` and applied, and `revision` increments |
 
 The example host keeps transcripts in files under a directory the test owns, one file per
 transcript, and runs the suite against them.
@@ -275,8 +292,8 @@ sessions, storage and durable commits, with the story memory and media the
 | Tool rounds | A scripted tool call runs through the plan's executor; the limit yields `conversation.tool_rounds_exhausted` |
 | Staging | A failed activation commits nothing on the reference host; a completed one commits in order |
 | Memory | The summary is not counted against `budget`; turns are fitted newest first; a tool call and its results leave together |
-| Compaction | `evaluate` decides from the policy and trigger alone; the runner requests one job per transcript until `job_ended` |
-| Idle | Advancing the clock past `idle` compacts a transcript under both size thresholds; a run before that re-arms the timer; an idle-only policy compacts on no other trigger |
-| Refinement | A revision increments `revision` and leaves the turn's id; an unknown turn is refused |
+| Compaction | `Policy::due()` decides from the trigger and the measures alone; the coordinator yields one assignment per transcript until its run ends |
+| Idle | Advancing the clock past `idle` makes a transcript under both size thresholds due; a run before that arms the timer afresh; an idle-only policy is due on no other trigger |
+| Refinement | A revision increments `revision` and leaves the turn's id; an unknown turn is refused; an assignment that is not open is refused and nothing is written |
 | Model-facing text | `model_facing_text` has the three blocks and the two references; changing a block changes it |
 | Conformance | The suite reaches a host through `Port` and `Probe` only; it passes on the reference host and the file-backed example; a port that drops a staged turn fails with `stage` named |

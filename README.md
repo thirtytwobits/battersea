@@ -46,7 +46,10 @@ Completions have separate adapters. See [provider contract](contracts/providers.
 `battersea-kit` supplies the kit descriptor, the in-memory reference host and the conformance
 harness that [kits](contracts/kits.md) are built on. `battersea-kit-conversation` is the
 [conversation kit](contracts/kit-conversation.md): the nodes of a chat loop over an
-application's transcript, model, tools and spend, reached through its `Port`. `battersea-guard` scans source against the application's
+application's transcript, model, tools and spend, reached through its `Port`.
+`battersea-work` is the [work coordinator](contracts/work.md): it decides what work is due,
+leases it to one run at a time and records what each run committed, over the application's
+store. `battersea-guard` scans source against the application's
 declared prompt roots. Applications retain their prompts, product tools, storage and asset
 ownership.
 

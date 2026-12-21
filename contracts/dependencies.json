@@ -27,6 +27,10 @@
     "battersea-flow",
     "battersea-model"
   ],
+  "battersea-work": [
+    "battersea-failure",
+    "battersea-model"
+  ],
   "battersea-kit": [
     "battersea-flow",
     "battersea-runtime",
@@ -36,7 +40,8 @@
     "battersea-flow",
     "battersea-runtime",
     "battersea-model",
-    "battersea-kit"
+    "battersea-kit",
+    "battersea-work"
   ],
   "battersea-nodes": [
     "battersea-flow",

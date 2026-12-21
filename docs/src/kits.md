@@ -24,8 +24,10 @@ defines its parts, names and release rules.
 6. Add an example host under `examples/kit-NAME` that implements the port over something other
    than the reference host's maps and runs the suite.
 
-A kit may depend on `battersea-flow`, `battersea-runtime`, `battersea-kit` and
-`battersea-model`. A provider, tool runner or store reaches a handler through the port.
+A kit may depend on `battersea-flow`, `battersea-runtime`, `battersea-kit`, `battersea-model`
+and `battersea-work`. A provider, tool runner or store reaches a handler through the port. A
+kit with work to assign to runs over time defines passes of the
+[work coordinator](contracts/work.md), and its port returns the coordinator.
 
 ## Use a kit
 

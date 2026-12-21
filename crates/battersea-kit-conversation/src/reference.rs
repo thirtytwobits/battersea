@@ -1,13 +1,13 @@
 //! Copyright (c) Scott A Dixon
 //!
-//! The port on the kit's reference host: transcripts in memory, a scripted engine and a
-//! spend ledger, on the host's manual clock. A run's staged turns commit when its activation
+//! The port on the kit's reference host: transcripts in memory, a scripted engine, a spend
+//! ledger and a work coordinator over an in-memory store, on the host's manual clock. A run's staged turns commit when its activation
 //! completes, without durability.
 use crate::{
     codes,
-    compaction::{Policy, PolicyEvaluation},
-    CallRecord, CompactionJob, JobId, JobState, Memory, Port, Reservation, Revision, RunState,
-    SpendEstimate, Summary, ToolPlan, TranscriptId, Turn, TurnId,
+    compaction::{self, Policy},
+    CallRecord, Memory, Port, Reservation, Revision, RunState, SpendEstimate, Summary, ToolPlan,
+    TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
 use battersea_kit::{ManualClock, ReferenceError, ReferenceHost, ReferenceState};
@@ -17,6 +17,7 @@ use battersea_model::{
     Failure, StopClass, ToolCallEvidence, ToolCallOutcome, ToolCode,
 };
 use battersea_runtime::{ExecutionError, HandlerRegistry};
+use battersea_work::{Coordinator, Digest, MemoryStore};
 use futures_util::stream;
 use serde_json::Value;
 use std::{
@@ -38,12 +39,12 @@ pub struct Transcript {
 /// What the reference host holds across runs.
 pub struct Store {
     pub transcripts: BTreeMap<TranscriptId, Transcript>,
-    pub jobs: BTreeMap<JobId, CompactionJob<Extension>>,
+    /// The coordinator of the kit's passes.
+    pub work: Arc<Coordinator<MemoryStore>>,
     /// Settled reservations with the usage that settled them.
     pub ledger: Vec<(Reservation, EngineTokenUsage)>,
     /// Tokens the host still lets runs reserve; `None` is unbounded.
     pub budget: Option<u64>,
-    pub policy: Policy,
     pub tools: ToolPlan,
     pub engine: Arc<ScriptedEngine>,
     next: u64,
@@ -74,15 +75,30 @@ pub struct State {
     pub run: RunState<Extension>,
 }
 impl State {
-    /// A run on `transcript` with a store of its own, whose engine reads `clock`.
+    /// A run on `transcript` with a store of its own, whose engine and coordinator read
+    /// `clock`. The compaction pass has no threshold of its own.
     pub fn new(transcript: impl Into<TranscriptId>, clock: Arc<dyn Clock>) -> Self {
+        Self::with_policy(transcript, clock, &Policy::default())
+    }
+    /// A run on `transcript` with a store of its own, whose compaction pass is under
+    /// `policy`.
+    pub fn with_policy(
+        transcript: impl Into<TranscriptId>,
+        clock: Arc<dyn Clock>,
+        policy: &Policy,
+    ) -> Self {
+        let passes = vec![
+            compaction::pass(policy, Digest::of([compaction::PASS])),
+            compaction::refinement_pass(Digest::of([compaction::REFINEMENT_PASS])),
+        ];
+        let work = Coordinator::new(MemoryStore::default(), clock.clone(), passes)
+            .expect("the kit's passes");
         Self {
             store: Arc::new(Mutex::new(Store {
                 transcripts: BTreeMap::new(),
-                jobs: BTreeMap::new(),
+                work: Arc::new(work),
                 ledger: vec![],
                 budget: None,
-                policy: Policy::default(),
                 tools: ToolPlan::default(),
                 engine: Arc::new(ScriptedEngine::new(clock)),
                 next: 0,
@@ -137,6 +153,7 @@ fn refuse(reason: &'static str, failure: Failure) -> ReferenceError {
 #[async_trait]
 impl Port for ReferenceHost<State> {
     type Extension = Extension;
+    type Work = MemoryStore;
     fn run_state(state: &mut Self::State) -> &mut RunState<Extension> {
         &mut state.kit.run
     }
@@ -309,56 +326,8 @@ impl Port for ReferenceHost<State> {
         state.kit.run.calls.push(record);
         Ok(())
     }
-    fn policy(
-        &self,
-        state: &Self::State,
-        transcript: &TranscriptId,
-    ) -> Result<Policy, ReferenceError> {
-        let store = state.kit.store();
-        if !store.transcripts.contains_key(transcript) {
-            return Err(refuse(
-                codes::UNKNOWN_TRANSCRIPT,
-                Failure::from("Transcript is not held.")
-                    .with_context("transcript", transcript.to_string()),
-            ));
-        }
-        Ok(store.policy.clone())
-    }
-    async fn request_compaction(
-        &self,
-        state: &mut Self::State,
-        evaluation: PolicyEvaluation,
-    ) -> Result<JobId, ReferenceError> {
-        let mut store = state.kit.store();
-        let id = JobId(format!("job-{}", store.next()));
-        store.jobs.insert(
-            id.clone(),
-            CompactionJob {
-                id: id.clone(),
-                transcript: evaluation.transcript.clone(),
-                evaluation,
-                state: JobState::Requested,
-                extension: Value::Null,
-            },
-        );
-        Ok(id)
-    }
-    async fn transition(
-        &self,
-        state: &mut Self::State,
-        job: &JobId,
-        to: JobState,
-    ) -> Result<(), ReferenceError> {
-        match state.kit.store().jobs.get_mut(job) {
-            Some(held) => {
-                held.state = to;
-                Ok(())
-            }
-            None => Err(refuse(
-                codes::UNKNOWN_JOB,
-                Failure::from("Job is not held.").with_context("job", job.to_string()),
-            )),
-        }
+    fn work(&self, state: &Self::State) -> Arc<Coordinator<MemoryStore>> {
+        state.kit.store().work.clone()
     }
     async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), ReferenceError> {
         state.kit.run.deliveries.push(text);
@@ -629,9 +598,6 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         for id in turns.iter().filter_map(|turn| turn.id.as_ref()) {
             store.reserve(id.as_str());
         }
-        if let Some(job) = summary.as_ref().and_then(|summary| summary.job.as_ref()) {
-            store.reserve(job.as_str());
-        }
         let turns = turns
             .into_iter()
             .map(|mut turn| {
@@ -644,16 +610,6 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         store
             .transcripts
             .insert(transcript, Transcript { turns, summary });
-        Ok(())
-    }
-    async fn seed_job(
-        &self,
-        state: &mut Self::State,
-        job: CompactionJob<Extension>,
-    ) -> Result<(), ReferenceError> {
-        let mut store = state.kit.store();
-        store.reserve(job.id.as_str());
-        store.jobs.insert(job.id.clone(), job);
         Ok(())
     }
     async fn script(
@@ -692,7 +648,6 @@ impl crate::conformance::Probe for ReferenceHost<State> {
                 })
                 .collect(),
             staged: state.kit.run.staged.clone(),
-            jobs: store.jobs.values().cloned().collect(),
             calls: state.kit.run.calls.clone(),
             reservations: state.kit.run.reservations.clone(),
             deliveries: state.kit.run.deliveries.clone(),

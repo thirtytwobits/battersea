@@ -4,203 +4,17 @@ pub const battersea_kit_conversation::codes::OVER_BUDGET: &str
 pub const battersea_kit_conversation::codes::PROVIDER_FAILED: &str
 pub const battersea_kit_conversation::codes::SPEND_REFUSED: &str
 pub const battersea_kit_conversation::codes::TOOL_ROUNDS_EXHAUSTED: &str
-pub const battersea_kit_conversation::codes::UNKNOWN_JOB: &str
+pub const battersea_kit_conversation::codes::UNKNOWN_ASSIGNMENT: &str
 pub const battersea_kit_conversation::codes::UNKNOWN_TRANSCRIPT: &str
 pub const battersea_kit_conversation::codes::UNKNOWN_TURN: &str
 pub const battersea_kit_conversation::codes::UNPARSABLE_RESPONSE: &str
 pub mod battersea_kit_conversation::compaction
-pub enum battersea_kit_conversation::compaction::Decision
-pub battersea_kit_conversation::compaction::Decision::Compact
-pub battersea_kit_conversation::compaction::Decision::Hold
-impl core::clone::Clone for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::Decision
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::compaction::Decision
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Decision
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Decision::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Decision::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Decision::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::Decision
-impl core::marker::Send for battersea_kit_conversation::compaction::Decision
-impl core::marker::Sync for battersea_kit_conversation::compaction::Decision
-impl core::marker::Unpin for battersea_kit_conversation::compaction::Decision
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Decision
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Decision
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Decision
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::Decision where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Decision where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Decision where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Decision where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Decision::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Decision where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Decision::Error = never
-pub fn battersea_kit_conversation::compaction::Decision::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Decision where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Decision::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Decision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::Decision where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::Decision::Owned = T
-pub fn battersea_kit_conversation::compaction::Decision::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::Decision::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Decision where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Decision where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Decision where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::Decision where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::Decision::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Decision where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::Decision::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::compaction::Decision where T: core::marker::Copy
-pub fn battersea_kit_conversation::compaction::Decision::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Decision where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Decision
-pub type battersea_kit_conversation::compaction::Decision::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Decision where T: ?core::marker::Sized
-pub enum battersea_kit_conversation::compaction::Trigger
-pub battersea_kit_conversation::compaction::Trigger::AfterRun
-pub battersea_kit_conversation::compaction::Trigger::Idle
-impl core::clone::Clone for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::Trigger
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::compaction::Trigger
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Trigger
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Trigger::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Trigger::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Trigger::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::Trigger
-impl core::marker::Send for battersea_kit_conversation::compaction::Trigger
-impl core::marker::Sync for battersea_kit_conversation::compaction::Trigger
-impl core::marker::Unpin for battersea_kit_conversation::compaction::Trigger
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Trigger
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Trigger
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Trigger
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::Trigger where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Trigger where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Trigger where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Trigger where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Trigger::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Trigger where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Trigger::Error = never
-pub fn battersea_kit_conversation::compaction::Trigger::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Trigger where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Trigger::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Trigger::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::Trigger where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::Trigger::Owned = T
-pub fn battersea_kit_conversation::compaction::Trigger::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::Trigger::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Trigger where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Trigger where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Trigger where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::Trigger where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::Trigger::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Trigger where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::Trigger::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::compaction::Trigger where T: core::marker::Copy
-pub fn battersea_kit_conversation::compaction::Trigger::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Trigger where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Trigger
-pub type battersea_kit_conversation::compaction::Trigger::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Trigger where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::compaction::Measured
-pub battersea_kit_conversation::compaction::Measured::tokens: u64
-pub battersea_kit_conversation::compaction::Measured::turns: u64
-impl core::clone::Clone for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::Measured
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::compaction::Measured
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Measured
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Measured::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Measured::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Measured::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::Measured
-impl core::marker::Send for battersea_kit_conversation::compaction::Measured
-impl core::marker::Sync for battersea_kit_conversation::compaction::Measured
-impl core::marker::Unpin for battersea_kit_conversation::compaction::Measured
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Measured
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Measured
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Measured
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::Measured where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Measured where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Measured where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Measured where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Measured::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Measured where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Measured::Error = never
-pub fn battersea_kit_conversation::compaction::Measured::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Measured where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Measured::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Measured::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::Measured where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::Measured::Owned = T
-pub fn battersea_kit_conversation::compaction::Measured::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::Measured::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Measured where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Measured where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Measured where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::Measured where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::Measured::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Measured where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::Measured::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::compaction::Measured where T: core::marker::Copy
-pub fn battersea_kit_conversation::compaction::Measured::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Measured where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Measured
-pub type battersea_kit_conversation::compaction::Measured::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Measured where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::compaction::Policy
 pub battersea_kit_conversation::compaction::Policy::idle: core::option::Option<core::time::Duration>
 pub battersea_kit_conversation::compaction::Policy::max_tokens: core::option::Option<u64>
 pub battersea_kit_conversation::compaction::Policy::max_turns: core::option::Option<u64>
 impl battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::with_overrides(&self, &battersea_kit_conversation::compaction::Policy) -> battersea_kit_conversation::compaction::Policy
+pub fn battersea_kit_conversation::compaction::Policy::due(&self) -> battersea_work::policy::Any
 impl core::clone::Clone for battersea_kit_conversation::compaction::Policy
 pub fn battersea_kit_conversation::compaction::Policy::clone(&self) -> Self
 impl core::cmp::Eq for battersea_kit_conversation::compaction::Policy
@@ -211,15 +25,6 @@ pub fn battersea_kit_conversation::compaction::Policy::default() -> Self
 impl core::fmt::Debug for battersea_kit_conversation::compaction::Policy
 pub fn battersea_kit_conversation::compaction::Policy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Policy
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Policy::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Policy::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Policy::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 impl core::marker::Freeze for battersea_kit_conversation::compaction::Policy
 impl core::marker::Send for battersea_kit_conversation::compaction::Policy
 impl core::marker::Sync for battersea_kit_conversation::compaction::Policy
@@ -255,110 +60,24 @@ impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Polic
 pub fn battersea_kit_conversation::compaction::Policy::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Policy where T: core::clone::Clone
 pub fn battersea_kit_conversation::compaction::Policy::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Policy where T: for<'de> serde_core::de::Deserialize<'de>
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Policy
 pub type battersea_kit_conversation::compaction::Policy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Policy where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::compaction::PolicyEvaluation
-pub battersea_kit_conversation::compaction::PolicyEvaluation::decision: battersea_kit_conversation::compaction::Decision
-pub battersea_kit_conversation::compaction::PolicyEvaluation::measured: battersea_kit_conversation::compaction::Measured
-pub battersea_kit_conversation::compaction::PolicyEvaluation::policy: battersea_kit_conversation::compaction::Policy
-pub battersea_kit_conversation::compaction::PolicyEvaluation::transcript: battersea_kit_conversation::TranscriptId
-pub battersea_kit_conversation::compaction::PolicyEvaluation::trigger: battersea_kit_conversation::compaction::Trigger
-impl core::clone::Clone for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::PolicyEvaluation
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::Send for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::Sync for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::Unpin for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::PolicyEvaluation
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::PolicyEvaluation where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::PolicyEvaluation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::PolicyEvaluation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::PolicyEvaluation where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::PolicyEvaluation where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Error = never
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::PolicyEvaluation where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::PolicyEvaluation where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Owned = T
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::PolicyEvaluation where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::PolicyEvaluation where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::PolicyEvaluation where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::PolicyEvaluation where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::PolicyEvaluation::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::PolicyEvaluation where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::PolicyEvaluation where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::PolicyEvaluation
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::PolicyEvaluation where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::compaction::Runner<H: battersea_kit_conversation::port::Port>
-impl<H: battersea_kit_conversation::port::Port> battersea_kit_conversation::compaction::Runner<H>
-pub const battersea_kit_conversation::compaction::Runner<H>::NODE: &'static str
-pub async fn battersea_kit_conversation::compaction::Runner<H>::after_run(&self, &mut <H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<core::option::Option<battersea_kit_conversation::JobId>, <H as battersea_runtime::host::ExecutionHost>::Error>
-pub async fn battersea_kit_conversation::compaction::Runner<H>::idle(&self, &mut <H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<core::option::Option<battersea_kit_conversation::JobId>, <H as battersea_runtime::host::ExecutionHost>::Error>
-pub async fn battersea_kit_conversation::compaction::Runner<H>::idle_elapsed(&self) -> battersea_kit_conversation::TranscriptId
-pub fn battersea_kit_conversation::compaction::Runner<H>::job_ended(&self, &battersea_kit_conversation::JobId)
-pub fn battersea_kit_conversation::compaction::Runner<H>::new(alloc::rcs::arc::Arc<H>) -> Self
-pub fn battersea_kit_conversation::compaction::Runner<H>::requested(&self, &battersea_kit_conversation::TranscriptId) -> core::option::Option<battersea_kit_conversation::JobId>
-impl<H> !core::marker::Freeze for battersea_kit_conversation::compaction::Runner<H>
-impl<H> core::marker::Send for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::Send
-impl<H> core::marker::Sync for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::Sync
-impl<H> core::marker::Unpin for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::Unpin
-impl<H> core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::UnsafeUnpin
-impl<H> !core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Runner<H>
-impl<H> !core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Runner<H>
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Runner<H> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Runner<H> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Runner<H> where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Runner<H>::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Runner<H> where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Runner<H>::Error = never
-pub fn battersea_kit_conversation::compaction::Runner<H>::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Runner<H> where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Runner<H>::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Runner<H>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Runner<H> where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Runner<H>::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Runner<H> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Runner<H>::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Runner<H> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Runner<H>::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Runner<H>
-pub fn battersea_kit_conversation::compaction::Runner<H>::from(T) -> T
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Runner<H>
-pub type battersea_kit_conversation::compaction::Runner<H>::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Runner<H> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::evaluate<X>(&battersea_kit_conversation::compaction::Policy, battersea_kit_conversation::compaction::Trigger, &battersea_kit_conversation::Memory<X>, u64) -> battersea_kit_conversation::compaction::PolicyEvaluation
+pub const battersea_kit_conversation::compaction::NODE: &str
+pub const battersea_kit_conversation::compaction::PASS: &str
+pub const battersea_kit_conversation::compaction::REFINEMENT_PASS: &str
+pub const battersea_kit_conversation::compaction::TOKENS: &str
+pub const battersea_kit_conversation::compaction::TURNS: &str
+pub async fn battersea_kit_conversation::compaction::after_run<H: battersea_kit_conversation::port::Port>(&H, &<H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<battersea_work::policy::Evidence, <H as battersea_runtime::host::ExecutionHost>::Error>
+pub fn battersea_kit_conversation::compaction::entry(&battersea_kit_conversation::TranscriptId) -> battersea_work::record::EntryKey
+pub async fn battersea_kit_conversation::compaction::idle<H: battersea_kit_conversation::port::Port>(&H, &<H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<battersea_work::policy::Evidence, <H as battersea_runtime::host::ExecutionHost>::Error>
+pub async fn battersea_kit_conversation::compaction::measure<H: battersea_kit_conversation::port::Port>(&H, &<H as battersea_runtime::host::ExecutionHost>::State, &str, &[battersea_kit_conversation::Turn<<H as battersea_kit_conversation::port::Port>::Extension>]) -> core::result::Result<battersea_work::policy::Observation, <H as battersea_runtime::host::ExecutionHost>::Error>
+pub fn battersea_kit_conversation::compaction::pass(&battersea_kit_conversation::compaction::Policy, battersea_work::record::Digest) -> battersea_work::pass::Pass
+pub fn battersea_kit_conversation::compaction::refinement(&battersea_kit_conversation::TranscriptId, &battersea_kit_conversation::TurnId) -> battersea_work::record::EntryKey
+pub fn battersea_kit_conversation::compaction::refinement_pass(battersea_work::record::Digest) -> battersea_work::pass::Pass
+pub fn battersea_kit_conversation::compaction::revision_digest<X>(&battersea_kit_conversation::Revision<X>) -> core::result::Result<battersea_work::record::Digest, serde_json::error::Error>
+pub fn battersea_kit_conversation::compaction::scope(&battersea_kit_conversation::TranscriptId) -> battersea_work::record::ScopeId
+pub fn battersea_kit_conversation::compaction::summary_digest<X>(&battersea_kit_conversation::Summary<X>) -> battersea_work::record::Digest
 pub mod battersea_kit_conversation::conformance
 pub use battersea_kit_conversation::conformance::CaseFailure
 pub use battersea_kit_conversation::conformance::Divergence
@@ -367,8 +86,8 @@ pub use battersea_kit_conversation::conformance::Outcome
 pub use battersea_kit_conversation::conformance::Played
 pub use battersea_kit_conversation::conformance::Side
 pub enum battersea_kit_conversation::conformance::Op
-pub battersea_kit_conversation::conformance::Op::Job
-pub battersea_kit_conversation::conformance::Op::Job::job: battersea_kit_conversation::CompactionJob<()>
+pub battersea_kit_conversation::conformance::Op::Lease
+pub battersea_kit_conversation::conformance::Op::Lease::key: battersea_work::record::EntryKey
 pub battersea_kit_conversation::conformance::Op::Script
 pub battersea_kit_conversation::conformance::Op::Script::responses: alloc::vec::Vec<battersea_kit_conversation::reference::ScriptedResponse>
 pub battersea_kit_conversation::conformance::Op::Seed
@@ -568,7 +287,6 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub struct battersea_kit_conversation::conformance::Snapshot<X>
 pub battersea_kit_conversation::conformance::Snapshot::calls: alloc::vec::Vec<battersea_kit_conversation::CallRecord>
 pub battersea_kit_conversation::conformance::Snapshot::deliveries: alloc::vec::Vec<alloc::string::String>
-pub battersea_kit_conversation::conformance::Snapshot::jobs: alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>
 pub battersea_kit_conversation::conformance::Snapshot::reservations: alloc::vec::Vec<battersea_kit_conversation::Reservation>
 pub battersea_kit_conversation::conformance::Snapshot::staged: alloc::vec::Vec<battersea_kit_conversation::Turn<X>>
 pub battersea_kit_conversation::conformance::Snapshot::transcripts: alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>
@@ -583,13 +301,13 @@ impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_conversation::confo
 pub fn battersea_kit_conversation::conformance::Snapshot<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<X> serde_core::ser::Serialize for battersea_kit_conversation::conformance::Snapshot<X> where X: serde_core::ser::Serialize
 pub fn battersea_kit_conversation::conformance::Snapshot<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<X> core::marker::Freeze for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Freeze, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Freeze, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::marker::Freeze
-impl<X> core::marker::Send for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Send, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Send, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::marker::Send
-impl<X> core::marker::Sync for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Sync, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Sync, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::marker::Sync
-impl<X> core::marker::Unpin for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Unpin, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Unpin, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::marker::Unpin
-impl<X> core::marker::UnsafeUnpin for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::UnsafeUnpin, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::UnsafeUnpin, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::marker::UnsafeUnpin
-impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::panic::unwind_safe::RefUnwindSafe, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::panic::unwind_safe::RefUnwindSafe, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::panic::unwind_safe::RefUnwindSafe
-impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::panic::unwind_safe::UnwindSafe, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::panic::unwind_safe::UnwindSafe, alloc::vec::Vec<battersea_kit_conversation::CompactionJob<X>>: core::panic::unwind_safe::UnwindSafe
+impl<X> core::marker::Freeze for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Freeze, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Send, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Sync, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::Unpin, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::marker::UnsafeUnpin, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::panic::unwind_safe::RefUnwindSafe, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::conformance::TranscriptSnapshot<X>>: core::panic::unwind_safe::UnwindSafe, alloc::vec::Vec<battersea_kit_conversation::Turn<X>>: core::panic::unwind_safe::UnwindSafe
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::conformance::Snapshot<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::conformance::Snapshot<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<T, U> core::convert::Into<U> for battersea_kit_conversation::conformance::Snapshot<X> where U: core::convert::From<T>
@@ -673,14 +391,12 @@ pub fn battersea_kit_conversation::conformance::Probe::extension(&self) -> Self:
 pub fn battersea_kit_conversation::conformance::Probe::offer_tools<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::ToolPlan) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::conformance::Probe::script<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, alloc::vec::Vec<battersea_kit_conversation::reference::ScriptedResponse>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::conformance::Probe::seed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::TranscriptId, alloc::vec::Vec<battersea_kit_conversation::Turn<Self::Extension>>, core::option::Option<battersea_kit_conversation::Summary<Self::Extension>>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit_conversation::conformance::Probe::seed_job<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::CompactionJob<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::conformance::Probe::snapshot<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 Self::State) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::conformance::Snapshot<Self::Extension>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 impl battersea_kit_conversation::conformance::Probe for battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::extension(&self) -> battersea_kit_conversation::reference::Extension
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::offer_tools<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::ToolPlan) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::script<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, alloc::vec::Vec<battersea_kit_conversation::reference::ScriptedResponse>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::seed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::TranscriptId, alloc::vec::Vec<battersea_kit_conversation::Turn<battersea_kit_conversation::reference::Extension>>, core::option::Option<battersea_kit_conversation::Summary<battersea_kit_conversation::reference::Extension>>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::seed_job<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::CompactionJob<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::snapshot<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 Self::State) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::conformance::Snapshot<battersea_kit_conversation::reference::Extension>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::conformance::cases() -> alloc::vec::Vec<battersea_kit::conformance::Case<battersea_kit_conversation::conformance::Op>>
 pub fn battersea_kit_conversation::conformance::comparable_events(&[serde_json::value::Value]) -> alloc::vec::Vec<serde_json::value::Value>
@@ -1662,39 +1378,37 @@ pub fn battersea_kit_conversation::nodes::register_handlers<H: battersea_kit_con
 pub mod battersea_kit_conversation::port
 pub trait battersea_kit_conversation::port::Port: battersea_runtime::host::ExecutionHost
 pub type battersea_kit_conversation::port::Port::Extension: serde_core::ser::Serialize + serde_core::de::DeserializeOwned + core::clone::Clone + core::default::Default + core::marker::Send + core::marker::Sync + 'static
+pub type battersea_kit_conversation::port::Port::Work: battersea_work::store::Store + 'static
 pub fn battersea_kit_conversation::port::Port::clock(&self) -> alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>
 pub fn battersea_kit_conversation::port::Port::deliver<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, alloc::string::String) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::port::Port::engine(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>, Self::Error>
 pub fn battersea_kit_conversation::port::Port::memory<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Memory<Self::Extension>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
-pub fn battersea_kit_conversation::port::Port::policy(&self, &Self::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<battersea_kit_conversation::compaction::Policy, Self::Error>
 pub fn battersea_kit_conversation::port::Port::record_call<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::CallRecord) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit_conversation::port::Port::request_compaction<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::compaction::PolicyEvaluation) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::JobId, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::port::Port::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_conversation::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Reservation, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit_conversation::port::Port::revise<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Revision<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::port::Port::run_state(&mut Self::State) -> &mut battersea_kit_conversation::RunState<Self::Extension>
 pub fn battersea_kit_conversation::port::Port::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Reservation, battersea_model::adapter::EngineTokenUsage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::port::Port::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Turn<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::TurnId, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::port::Port::tool_plan(&self, &Self::State, &str) -> core::result::Result<battersea_kit_conversation::ToolPlan, Self::Error>
-pub fn battersea_kit_conversation::port::Port::transition<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 battersea_kit_conversation::JobId, battersea_kit_conversation::JobState) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit_conversation::port::Port::turns<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_conversation::Turn<Self::Extension>>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit_conversation::port::Port::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<Self::Work>>
 pub fn battersea_kit_conversation::port::Port::write_summary<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Summary<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 impl battersea_kit_conversation::port::Port for battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>
 pub type battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::Extension = serde_json::value::Value
+pub type battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::Work = battersea_work::memory::MemoryStore
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::clock(&self) -> alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::deliver<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, alloc::string::String) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::engine(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>, battersea_kit::reference::ReferenceError>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::memory<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Memory<battersea_kit_conversation::reference::Extension>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::policy(&self, &Self::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<battersea_kit_conversation::compaction::Policy, battersea_kit::reference::ReferenceError>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::record_call<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::CallRecord) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::request_compaction<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::compaction::PolicyEvaluation) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::JobId, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_conversation::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Reservation, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::revise<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Revision<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::run_state(&mut Self::State) -> &mut battersea_kit_conversation::RunState<battersea_kit_conversation::reference::Extension>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Reservation, battersea_model::adapter::EngineTokenUsage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Turn<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::TurnId, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::tool_plan(&self, &Self::State, &str) -> core::result::Result<battersea_kit_conversation::ToolPlan, battersea_kit::reference::ReferenceError>
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::transition<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 battersea_kit_conversation::JobId, battersea_kit_conversation::JobState) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::turns<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_conversation::Turn<battersea_kit_conversation::reference::Extension>>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::write_summary<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Summary<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub mod battersea_kit_conversation::reference
 pub enum battersea_kit_conversation::reference::ScriptedResponse
@@ -1790,6 +1504,7 @@ pub fn battersea_kit_conversation::reference::State::another_run(&self, impl cor
 pub fn battersea_kit_conversation::reference::State::engine(&self) -> alloc::rcs::arc::Arc<battersea_kit_conversation::reference::ScriptedEngine>
 pub fn battersea_kit_conversation::reference::State::new(impl core::convert::Into<battersea_kit_conversation::TranscriptId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
 pub fn battersea_kit_conversation::reference::State::store(&self) -> std::sync::poison::mutex::MutexGuard<'_, battersea_kit_conversation::reference::Store>
+pub fn battersea_kit_conversation::reference::State::with_policy(impl core::convert::Into<battersea_kit_conversation::TranscriptId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>, &battersea_kit_conversation::compaction::Policy) -> Self
 impl core::marker::Freeze for battersea_kit_conversation::reference::State
 impl core::marker::Send for battersea_kit_conversation::reference::State
 impl core::marker::Sync for battersea_kit_conversation::reference::State
@@ -1821,11 +1536,10 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub struct battersea_kit_conversation::reference::Store
 pub battersea_kit_conversation::reference::Store::budget: core::option::Option<u64>
 pub battersea_kit_conversation::reference::Store::engine: alloc::rcs::arc::Arc<battersea_kit_conversation::reference::ScriptedEngine>
-pub battersea_kit_conversation::reference::Store::jobs: alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::JobId, battersea_kit_conversation::CompactionJob<battersea_kit_conversation::reference::Extension>>
 pub battersea_kit_conversation::reference::Store::ledger: alloc::vec::Vec<(battersea_kit_conversation::Reservation, battersea_model::adapter::EngineTokenUsage)>
-pub battersea_kit_conversation::reference::Store::policy: battersea_kit_conversation::compaction::Policy
 pub battersea_kit_conversation::reference::Store::tools: battersea_kit_conversation::ToolPlan
 pub battersea_kit_conversation::reference::Store::transcripts: alloc::collections::btree::map::BTreeMap<battersea_kit_conversation::TranscriptId, battersea_kit_conversation::reference::Transcript>
+pub battersea_kit_conversation::reference::Store::work: alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 impl core::marker::Freeze for battersea_kit_conversation::reference::Store
 impl core::marker::Send for battersea_kit_conversation::reference::Store
 impl core::marker::Sync for battersea_kit_conversation::reference::Store
@@ -1970,72 +1684,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::CallOut
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::CallOutcome
 pub type battersea_kit_conversation::CallOutcome::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::CallOutcome where T: ?core::marker::Sized
-pub enum battersea_kit_conversation::types::JobState
-pub battersea_kit_conversation::types::JobState::Completed
-pub battersea_kit_conversation::types::JobState::Failed
-pub battersea_kit_conversation::types::JobState::Requested
-pub battersea_kit_conversation::types::JobState::Running
-impl battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::is_terminal(self) -> bool
-impl core::clone::Clone for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::JobState
-impl core::cmp::PartialEq for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::JobState
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::JobState
-impl schemars::JsonSchema for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::inline_schema() -> bool
-pub fn battersea_kit_conversation::JobState::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::JobState::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::JobState::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::JobState
-impl core::marker::Send for battersea_kit_conversation::JobState
-impl core::marker::Sync for battersea_kit_conversation::JobState
-impl core::marker::Unpin for battersea_kit_conversation::JobState
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::JobState
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::JobState
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::JobState
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::JobState where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::JobState where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::JobState where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::JobState where U: core::convert::From<T>
-pub fn battersea_kit_conversation::JobState::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::JobState where U: core::convert::Into<T>
-pub type battersea_kit_conversation::JobState::Error = never
-pub fn battersea_kit_conversation::JobState::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::JobState where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::JobState::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::JobState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::JobState where T: core::clone::Clone
-pub type battersea_kit_conversation::JobState::Owned = T
-pub fn battersea_kit_conversation::JobState::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::JobState::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::JobState where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::JobState where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::JobState where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::JobState where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::JobState::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::JobState where T: core::clone::Clone
-pub fn battersea_kit_conversation::JobState::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::JobState where T: core::marker::Copy
-pub fn battersea_kit_conversation::JobState::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::JobState where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::JobState
-pub type battersea_kit_conversation::JobState::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::JobState where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::types::CallRecord
 pub battersea_kit_conversation::types::CallRecord::finished_at: u64
 pub battersea_kit_conversation::types::CallRecord::node: alloc::string::String
@@ -2153,140 +1801,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::CallSta
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::CallStatus
 pub type battersea_kit_conversation::CallStatus::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::CallStatus where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::types::CompactionJob<X>
-pub battersea_kit_conversation::types::CompactionJob::evaluation: battersea_kit_conversation::compaction::PolicyEvaluation
-pub battersea_kit_conversation::types::CompactionJob::extension: X
-pub battersea_kit_conversation::types::CompactionJob::id: battersea_kit_conversation::JobId
-pub battersea_kit_conversation::types::CompactionJob::state: battersea_kit_conversation::JobState
-pub battersea_kit_conversation::types::CompactionJob::transcript: battersea_kit_conversation::TranscriptId
-impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_conversation::CompactionJob<X> where X: serde_core::de::Deserialize<'de>
-pub fn battersea_kit_conversation::CompactionJob<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::clone(&self) -> Self
-impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::eq(&self, &Self) -> bool
-impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_conversation::CompactionJob<X>
-impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<X> schemars::JsonSchema for battersea_kit_conversation::CompactionJob<X> where X: schemars::JsonSchema
-pub fn battersea_kit_conversation::CompactionJob<X>::inline_schema() -> bool
-pub fn battersea_kit_conversation::CompactionJob<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::CompactionJob<X>::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::CompactionJob<X>::schema_name() -> alloc::borrow::Cow<'static, str>
-impl<X> serde_core::ser::Serialize for battersea_kit_conversation::CompactionJob<X> where X: serde_core::ser::Serialize
-pub fn battersea_kit_conversation::CompactionJob<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<X> core::marker::Freeze for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Freeze
-impl<X> core::marker::Send for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Send
-impl<X> core::marker::Sync for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Sync
-impl<X> core::marker::Unpin for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Unpin
-impl<X> core::marker::UnsafeUnpin for battersea_kit_conversation::CompactionJob<X> where X: core::marker::UnsafeUnpin
-impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::CompactionJob<X> where X: core::panic::unwind_safe::RefUnwindSafe
-impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::CompactionJob<X> where X: core::panic::unwind_safe::UnwindSafe
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::CompactionJob<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::CompactionJob<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::CompactionJob<X> where U: core::convert::From<T>
-pub fn battersea_kit_conversation::CompactionJob<X>::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::CompactionJob<X> where U: core::convert::Into<T>
-pub type battersea_kit_conversation::CompactionJob<X>::Error = never
-pub fn battersea_kit_conversation::CompactionJob<X>::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::CompactionJob<X> where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::CompactionJob<X>::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::CompactionJob<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::CompactionJob<X> where T: core::clone::Clone
-pub type battersea_kit_conversation::CompactionJob<X>::Owned = T
-pub fn battersea_kit_conversation::CompactionJob<X>::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::CompactionJob<X>::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::CompactionJob<X> where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::CompactionJob<X>::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::CompactionJob<X> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::CompactionJob<X>::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::CompactionJob<X> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::CompactionJob<X>::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::CompactionJob<X> where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::CompactionJob<X>::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::CompactionJob<X> where T: core::clone::Clone
-pub fn battersea_kit_conversation::CompactionJob<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::CompactionJob<X> where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::CompactionJob<X>
-pub type battersea_kit_conversation::CompactionJob<X>::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::CompactionJob<X> where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::types::JobId(pub alloc::string::String)
-impl battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::as_str(&self) -> &str
-impl core::clone::Clone for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::JobId
-impl core::cmp::Ord for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::cmp(&self, &Self) -> core::cmp::Ordering
-impl core::cmp::PartialEq for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::eq(&self, &Self) -> bool
-impl core::cmp::PartialOrd for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
-impl core::convert::From<&str> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::from(&str) -> Self
-impl core::convert::From<alloc::string::String> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::from(alloc::string::String) -> Self
-impl core::fmt::Debug for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::JobId
-impl schemars::JsonSchema for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::inline_schema() -> bool
-pub fn battersea_kit_conversation::JobId::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::JobId::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::JobId::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::JobId
-impl core::marker::Send for battersea_kit_conversation::JobId
-impl core::marker::Sync for battersea_kit_conversation::JobId
-impl core::marker::Unpin for battersea_kit_conversation::JobId
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::JobId
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::JobId
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::JobId
-impl<Q, K> equivalent::Comparable<K> for battersea_kit_conversation::JobId where Q: core::cmp::Ord + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::compare(&self, &K) -> core::cmp::Ordering
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::JobId where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::JobId where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::JobId where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::JobId where U: core::convert::From<T>
-pub fn battersea_kit_conversation::JobId::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::JobId where U: core::convert::Into<T>
-pub type battersea_kit_conversation::JobId::Error = never
-pub fn battersea_kit_conversation::JobId::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::JobId where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::JobId::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::JobId::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::JobId where T: core::clone::Clone
-pub type battersea_kit_conversation::JobId::Owned = T
-pub fn battersea_kit_conversation::JobId::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::JobId::to_owned(&self) -> T
-impl<T> alloc::string::ToString for battersea_kit_conversation::JobId where T: core::fmt::Display + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::to_string(&self) -> alloc::string::String
-impl<T> core::any::Any for battersea_kit_conversation::JobId where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::JobId where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::JobId where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::JobId where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::JobId::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::JobId where T: core::clone::Clone
-pub fn battersea_kit_conversation::JobId::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::JobId where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::JobId
-pub type battersea_kit_conversation::JobId::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::JobId where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::types::Memory<X>
 pub battersea_kit_conversation::types::Memory::summary: core::option::Option<battersea_kit_conversation::Summary<X>>
 pub battersea_kit_conversation::types::Memory::transcript: battersea_kit_conversation::TranscriptId
@@ -2400,6 +1914,7 @@ impl<T> typenum::type_operators::Same for battersea_kit_conversation::Reservatio
 pub type battersea_kit_conversation::Reservation::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::Reservation where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::types::Revision<X>
+pub battersea_kit_conversation::types::Revision::assignment: core::option::Option<battersea_work::record::AssignmentId>
 pub battersea_kit_conversation::types::Revision::content: alloc::vec::Vec<battersea_model::messages::ContentBlock>
 pub battersea_kit_conversation::types::Revision::extension: X
 pub battersea_kit_conversation::types::Revision::turn: battersea_kit_conversation::TurnId
@@ -2581,8 +2096,8 @@ impl<T> typenum::type_operators::Same for battersea_kit_conversation::SpendEstim
 pub type battersea_kit_conversation::SpendEstimate::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::SpendEstimate where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::types::Summary<X>
+pub battersea_kit_conversation::types::Summary::assignment: core::option::Option<battersea_work::record::AssignmentId>
 pub battersea_kit_conversation::types::Summary::extension: X
-pub battersea_kit_conversation::types::Summary::job: core::option::Option<battersea_kit_conversation::JobId>
 pub battersea_kit_conversation::types::Summary::text: alloc::string::String
 pub battersea_kit_conversation::types::Summary::through: battersea_kit_conversation::TurnId
 impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_conversation::Summary<X> where X: serde_core::de::Deserialize<'de>
@@ -3081,196 +2596,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::CallOut
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::CallOutcome
 pub type battersea_kit_conversation::CallOutcome::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::CallOutcome where T: ?core::marker::Sized
-pub enum battersea_kit_conversation::Decision
-pub battersea_kit_conversation::Decision::Compact
-pub battersea_kit_conversation::Decision::Hold
-impl core::clone::Clone for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::Decision
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::compaction::Decision
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Decision
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Decision::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Decision::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Decision::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::Decision
-impl core::marker::Send for battersea_kit_conversation::compaction::Decision
-impl core::marker::Sync for battersea_kit_conversation::compaction::Decision
-impl core::marker::Unpin for battersea_kit_conversation::compaction::Decision
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Decision
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Decision
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Decision
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::Decision where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Decision where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Decision where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Decision where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Decision::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Decision where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Decision::Error = never
-pub fn battersea_kit_conversation::compaction::Decision::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Decision where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Decision::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Decision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::Decision where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::Decision::Owned = T
-pub fn battersea_kit_conversation::compaction::Decision::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::Decision::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Decision where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Decision where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Decision where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Decision::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::Decision where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::Decision::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Decision
-pub fn battersea_kit_conversation::compaction::Decision::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Decision where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::Decision::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::compaction::Decision where T: core::marker::Copy
-pub fn battersea_kit_conversation::compaction::Decision::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Decision where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Decision
-pub type battersea_kit_conversation::compaction::Decision::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Decision where T: ?core::marker::Sized
-pub enum battersea_kit_conversation::JobState
-pub battersea_kit_conversation::JobState::Completed
-pub battersea_kit_conversation::JobState::Failed
-pub battersea_kit_conversation::JobState::Requested
-pub battersea_kit_conversation::JobState::Running
-impl battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::is_terminal(self) -> bool
-impl core::clone::Clone for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::JobState
-impl core::cmp::PartialEq for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::JobState
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::JobState
-impl schemars::JsonSchema for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::inline_schema() -> bool
-pub fn battersea_kit_conversation::JobState::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::JobState::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::JobState::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::JobState
-impl core::marker::Send for battersea_kit_conversation::JobState
-impl core::marker::Sync for battersea_kit_conversation::JobState
-impl core::marker::Unpin for battersea_kit_conversation::JobState
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::JobState
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::JobState
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::JobState
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::JobState where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::JobState where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::JobState where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::JobState where U: core::convert::From<T>
-pub fn battersea_kit_conversation::JobState::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::JobState where U: core::convert::Into<T>
-pub type battersea_kit_conversation::JobState::Error = never
-pub fn battersea_kit_conversation::JobState::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::JobState where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::JobState::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::JobState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::JobState where T: core::clone::Clone
-pub type battersea_kit_conversation::JobState::Owned = T
-pub fn battersea_kit_conversation::JobState::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::JobState::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::JobState where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::JobState where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::JobState where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobState::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::JobState where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::JobState::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::JobState
-pub fn battersea_kit_conversation::JobState::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::JobState where T: core::clone::Clone
-pub fn battersea_kit_conversation::JobState::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::JobState where T: core::marker::Copy
-pub fn battersea_kit_conversation::JobState::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::JobState where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::JobState
-pub type battersea_kit_conversation::JobState::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::JobState where T: ?core::marker::Sized
-pub enum battersea_kit_conversation::Trigger
-pub battersea_kit_conversation::Trigger::AfterRun
-pub battersea_kit_conversation::Trigger::Idle
-impl core::clone::Clone for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::Trigger
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::compaction::Trigger
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Trigger
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Trigger::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Trigger::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Trigger::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::Trigger
-impl core::marker::Send for battersea_kit_conversation::compaction::Trigger
-impl core::marker::Sync for battersea_kit_conversation::compaction::Trigger
-impl core::marker::Unpin for battersea_kit_conversation::compaction::Trigger
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Trigger
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Trigger
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Trigger
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::Trigger where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Trigger where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Trigger where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Trigger where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Trigger::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Trigger where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Trigger::Error = never
-pub fn battersea_kit_conversation::compaction::Trigger::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Trigger where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Trigger::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Trigger::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::Trigger where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::Trigger::Owned = T
-pub fn battersea_kit_conversation::compaction::Trigger::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::Trigger::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Trigger where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Trigger where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Trigger where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Trigger::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::Trigger where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::Trigger::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Trigger
-pub fn battersea_kit_conversation::compaction::Trigger::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Trigger where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::Trigger::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::compaction::Trigger where T: core::marker::Copy
-pub fn battersea_kit_conversation::compaction::Trigger::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Trigger where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Trigger
-pub type battersea_kit_conversation::compaction::Trigger::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Trigger where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::CallRecord
 pub battersea_kit_conversation::CallRecord::finished_at: u64
 pub battersea_kit_conversation::CallRecord::node: alloc::string::String
@@ -3388,202 +2713,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::CallSta
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::CallStatus
 pub type battersea_kit_conversation::CallStatus::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::CallStatus where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::CompactionJob<X>
-pub battersea_kit_conversation::CompactionJob::evaluation: battersea_kit_conversation::compaction::PolicyEvaluation
-pub battersea_kit_conversation::CompactionJob::extension: X
-pub battersea_kit_conversation::CompactionJob::id: battersea_kit_conversation::JobId
-pub battersea_kit_conversation::CompactionJob::state: battersea_kit_conversation::JobState
-pub battersea_kit_conversation::CompactionJob::transcript: battersea_kit_conversation::TranscriptId
-impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_conversation::CompactionJob<X> where X: serde_core::de::Deserialize<'de>
-pub fn battersea_kit_conversation::CompactionJob<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::clone(&self) -> Self
-impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::eq(&self, &Self) -> bool
-impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_conversation::CompactionJob<X>
-impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<X> schemars::JsonSchema for battersea_kit_conversation::CompactionJob<X> where X: schemars::JsonSchema
-pub fn battersea_kit_conversation::CompactionJob<X>::inline_schema() -> bool
-pub fn battersea_kit_conversation::CompactionJob<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::CompactionJob<X>::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::CompactionJob<X>::schema_name() -> alloc::borrow::Cow<'static, str>
-impl<X> serde_core::ser::Serialize for battersea_kit_conversation::CompactionJob<X> where X: serde_core::ser::Serialize
-pub fn battersea_kit_conversation::CompactionJob<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<X> core::marker::Freeze for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Freeze
-impl<X> core::marker::Send for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Send
-impl<X> core::marker::Sync for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Sync
-impl<X> core::marker::Unpin for battersea_kit_conversation::CompactionJob<X> where X: core::marker::Unpin
-impl<X> core::marker::UnsafeUnpin for battersea_kit_conversation::CompactionJob<X> where X: core::marker::UnsafeUnpin
-impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::CompactionJob<X> where X: core::panic::unwind_safe::RefUnwindSafe
-impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::CompactionJob<X> where X: core::panic::unwind_safe::UnwindSafe
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::CompactionJob<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::CompactionJob<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::CompactionJob<X> where U: core::convert::From<T>
-pub fn battersea_kit_conversation::CompactionJob<X>::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::CompactionJob<X> where U: core::convert::Into<T>
-pub type battersea_kit_conversation::CompactionJob<X>::Error = never
-pub fn battersea_kit_conversation::CompactionJob<X>::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::CompactionJob<X> where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::CompactionJob<X>::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::CompactionJob<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::CompactionJob<X> where T: core::clone::Clone
-pub type battersea_kit_conversation::CompactionJob<X>::Owned = T
-pub fn battersea_kit_conversation::CompactionJob<X>::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::CompactionJob<X>::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::CompactionJob<X> where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::CompactionJob<X>::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::CompactionJob<X> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::CompactionJob<X>::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::CompactionJob<X> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::CompactionJob<X>::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::CompactionJob<X> where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::CompactionJob<X>::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::CompactionJob<X>
-pub fn battersea_kit_conversation::CompactionJob<X>::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::CompactionJob<X> where T: core::clone::Clone
-pub fn battersea_kit_conversation::CompactionJob<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::CompactionJob<X> where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::CompactionJob<X>
-pub type battersea_kit_conversation::CompactionJob<X>::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::CompactionJob<X> where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::JobId(pub alloc::string::String)
-impl battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::as_str(&self) -> &str
-impl core::clone::Clone for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::JobId
-impl core::cmp::Ord for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::cmp(&self, &Self) -> core::cmp::Ordering
-impl core::cmp::PartialEq for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::eq(&self, &Self) -> bool
-impl core::cmp::PartialOrd for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
-impl core::convert::From<&str> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::from(&str) -> Self
-impl core::convert::From<alloc::string::String> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::from(alloc::string::String) -> Self
-impl core::fmt::Debug for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::JobId
-impl schemars::JsonSchema for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::inline_schema() -> bool
-pub fn battersea_kit_conversation::JobId::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::JobId::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::JobId::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::JobId
-impl core::marker::Send for battersea_kit_conversation::JobId
-impl core::marker::Sync for battersea_kit_conversation::JobId
-impl core::marker::Unpin for battersea_kit_conversation::JobId
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::JobId
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::JobId
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::JobId
-impl<Q, K> equivalent::Comparable<K> for battersea_kit_conversation::JobId where Q: core::cmp::Ord + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::compare(&self, &K) -> core::cmp::Ordering
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::JobId where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::JobId where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::JobId where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::JobId where U: core::convert::From<T>
-pub fn battersea_kit_conversation::JobId::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::JobId where U: core::convert::Into<T>
-pub type battersea_kit_conversation::JobId::Error = never
-pub fn battersea_kit_conversation::JobId::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::JobId where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::JobId::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::JobId::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::JobId where T: core::clone::Clone
-pub type battersea_kit_conversation::JobId::Owned = T
-pub fn battersea_kit_conversation::JobId::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::JobId::to_owned(&self) -> T
-impl<T> alloc::string::ToString for battersea_kit_conversation::JobId where T: core::fmt::Display + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::to_string(&self) -> alloc::string::String
-impl<T> core::any::Any for battersea_kit_conversation::JobId where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::JobId where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::JobId where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::JobId::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::JobId where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::JobId::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::JobId
-pub fn battersea_kit_conversation::JobId::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::JobId where T: core::clone::Clone
-pub fn battersea_kit_conversation::JobId::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::JobId where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::JobId
-pub type battersea_kit_conversation::JobId::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::JobId where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::Measured
-pub battersea_kit_conversation::Measured::tokens: u64
-pub battersea_kit_conversation::Measured::turns: u64
-impl core::clone::Clone for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::Measured
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_kit_conversation::compaction::Measured
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Measured
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Measured::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Measured::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Measured::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::Measured
-impl core::marker::Send for battersea_kit_conversation::compaction::Measured
-impl core::marker::Sync for battersea_kit_conversation::compaction::Measured
-impl core::marker::Unpin for battersea_kit_conversation::compaction::Measured
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Measured
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Measured
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Measured
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::Measured where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Measured where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Measured where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Measured where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Measured::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Measured where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Measured::Error = never
-pub fn battersea_kit_conversation::compaction::Measured::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Measured where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Measured::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Measured::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::Measured where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::Measured::Owned = T
-pub fn battersea_kit_conversation::compaction::Measured::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::Measured::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Measured where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Measured where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Measured where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Measured::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::Measured where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::Measured::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Measured
-pub fn battersea_kit_conversation::compaction::Measured::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Measured where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::Measured::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_kit_conversation::compaction::Measured where T: core::marker::Copy
-pub fn battersea_kit_conversation::compaction::Measured::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Measured where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Measured
-pub type battersea_kit_conversation::compaction::Measured::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Measured where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::Memory<X>
 pub battersea_kit_conversation::Memory::summary: core::option::Option<battersea_kit_conversation::Summary<X>>
 pub battersea_kit_conversation::Memory::transcript: battersea_kit_conversation::TranscriptId
@@ -3683,7 +2812,7 @@ pub battersea_kit_conversation::Policy::idle: core::option::Option<core::time::D
 pub battersea_kit_conversation::Policy::max_tokens: core::option::Option<u64>
 pub battersea_kit_conversation::Policy::max_turns: core::option::Option<u64>
 impl battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::with_overrides(&self, &battersea_kit_conversation::compaction::Policy) -> battersea_kit_conversation::compaction::Policy
+pub fn battersea_kit_conversation::compaction::Policy::due(&self) -> battersea_work::policy::Any
 impl core::clone::Clone for battersea_kit_conversation::compaction::Policy
 pub fn battersea_kit_conversation::compaction::Policy::clone(&self) -> Self
 impl core::cmp::Eq for battersea_kit_conversation::compaction::Policy
@@ -3694,15 +2823,6 @@ pub fn battersea_kit_conversation::compaction::Policy::default() -> Self
 impl core::fmt::Debug for battersea_kit_conversation::compaction::Policy
 pub fn battersea_kit_conversation::compaction::Policy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::Policy
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::Policy::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::Policy::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::Policy::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::Policy
-pub fn battersea_kit_conversation::compaction::Policy::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 impl core::marker::Freeze for battersea_kit_conversation::compaction::Policy
 impl core::marker::Send for battersea_kit_conversation::compaction::Policy
 impl core::marker::Sync for battersea_kit_conversation::compaction::Policy
@@ -3738,72 +2858,9 @@ impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Polic
 pub fn battersea_kit_conversation::compaction::Policy::from(T) -> T
 impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::Policy where T: core::clone::Clone
 pub fn battersea_kit_conversation::compaction::Policy::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::Policy where T: for<'de> serde_core::de::Deserialize<'de>
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Policy
 pub type battersea_kit_conversation::compaction::Policy::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Policy where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::PolicyEvaluation
-pub battersea_kit_conversation::PolicyEvaluation::decision: battersea_kit_conversation::compaction::Decision
-pub battersea_kit_conversation::PolicyEvaluation::measured: battersea_kit_conversation::compaction::Measured
-pub battersea_kit_conversation::PolicyEvaluation::policy: battersea_kit_conversation::compaction::Policy
-pub battersea_kit_conversation::PolicyEvaluation::transcript: battersea_kit_conversation::TranscriptId
-pub battersea_kit_conversation::PolicyEvaluation::trigger: battersea_kit_conversation::compaction::Trigger
-impl core::clone::Clone for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::clone(&self) -> Self
-impl core::cmp::Eq for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::cmp::PartialEq for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_kit_conversation::compaction::PolicyEvaluation
-impl schemars::JsonSchema for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::inline_schema() -> bool
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::Send for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::Sync for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::Unpin for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::PolicyEvaluation
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::PolicyEvaluation
-impl<Q, K> equivalent::Equivalent<K> for battersea_kit_conversation::compaction::PolicyEvaluation where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::PolicyEvaluation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::PolicyEvaluation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::PolicyEvaluation where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::PolicyEvaluation where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Error = never
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::PolicyEvaluation where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_kit_conversation::compaction::PolicyEvaluation where T: core::clone::Clone
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Owned = T
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::clone_into(&self, &mut T)
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_kit_conversation::compaction::PolicyEvaluation where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::PolicyEvaluation where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::PolicyEvaluation where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_kit_conversation::compaction::PolicyEvaluation where T: core::clone::Clone
-pub unsafe fn battersea_kit_conversation::compaction::PolicyEvaluation::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::PolicyEvaluation
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_kit_conversation::compaction::PolicyEvaluation where T: core::clone::Clone
-pub fn battersea_kit_conversation::compaction::PolicyEvaluation::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::compaction::PolicyEvaluation where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::PolicyEvaluation
-pub type battersea_kit_conversation::compaction::PolicyEvaluation::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::PolicyEvaluation where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::Reservation
 pub battersea_kit_conversation::Reservation::estimate: battersea_kit_conversation::SpendEstimate
 pub battersea_kit_conversation::Reservation::id: alloc::string::String
@@ -3865,6 +2922,7 @@ impl<T> typenum::type_operators::Same for battersea_kit_conversation::Reservatio
 pub type battersea_kit_conversation::Reservation::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::Reservation where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::Revision<X>
+pub battersea_kit_conversation::Revision::assignment: core::option::Option<battersea_work::record::AssignmentId>
 pub battersea_kit_conversation::Revision::content: alloc::vec::Vec<battersea_model::messages::ContentBlock>
 pub battersea_kit_conversation::Revision::extension: X
 pub battersea_kit_conversation::Revision::turn: battersea_kit_conversation::TurnId
@@ -3983,43 +3041,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_kit_conversation::RunStat
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::RunState<X>
 pub type battersea_kit_conversation::RunState<X>::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::RunState<X> where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::Runner<H: battersea_kit_conversation::port::Port>
-impl<H: battersea_kit_conversation::port::Port> battersea_kit_conversation::compaction::Runner<H>
-pub const battersea_kit_conversation::compaction::Runner<H>::NODE: &'static str
-pub async fn battersea_kit_conversation::compaction::Runner<H>::after_run(&self, &mut <H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<core::option::Option<battersea_kit_conversation::JobId>, <H as battersea_runtime::host::ExecutionHost>::Error>
-pub async fn battersea_kit_conversation::compaction::Runner<H>::idle(&self, &mut <H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<core::option::Option<battersea_kit_conversation::JobId>, <H as battersea_runtime::host::ExecutionHost>::Error>
-pub async fn battersea_kit_conversation::compaction::Runner<H>::idle_elapsed(&self) -> battersea_kit_conversation::TranscriptId
-pub fn battersea_kit_conversation::compaction::Runner<H>::job_ended(&self, &battersea_kit_conversation::JobId)
-pub fn battersea_kit_conversation::compaction::Runner<H>::new(alloc::rcs::arc::Arc<H>) -> Self
-pub fn battersea_kit_conversation::compaction::Runner<H>::requested(&self, &battersea_kit_conversation::TranscriptId) -> core::option::Option<battersea_kit_conversation::JobId>
-impl<H> !core::marker::Freeze for battersea_kit_conversation::compaction::Runner<H>
-impl<H> core::marker::Send for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::Send
-impl<H> core::marker::Sync for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::Sync
-impl<H> core::marker::Unpin for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::Unpin
-impl<H> core::marker::UnsafeUnpin for battersea_kit_conversation::compaction::Runner<H> where alloc::rcs::arc::Arc<H>: core::marker::UnsafeUnpin
-impl<H> !core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::compaction::Runner<H>
-impl<H> !core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::compaction::Runner<H>
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::compaction::Runner<H> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::compaction::Runner<H> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::compaction::Runner<H> where U: core::convert::From<T>
-pub fn battersea_kit_conversation::compaction::Runner<H>::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::compaction::Runner<H> where U: core::convert::Into<T>
-pub type battersea_kit_conversation::compaction::Runner<H>::Error = never
-pub fn battersea_kit_conversation::compaction::Runner<H>::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::compaction::Runner<H> where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::compaction::Runner<H>::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::compaction::Runner<H>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_kit_conversation::compaction::Runner<H> where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Runner<H>::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::compaction::Runner<H> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Runner<H>::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::compaction::Runner<H> where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::compaction::Runner<H>::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_kit_conversation::compaction::Runner<H>
-pub fn battersea_kit_conversation::compaction::Runner<H>::from(T) -> T
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::compaction::Runner<H>
-pub type battersea_kit_conversation::compaction::Runner<H>::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::compaction::Runner<H> where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::SpendEstimate
 pub battersea_kit_conversation::SpendEstimate::input_tokens: u64
 pub battersea_kit_conversation::SpendEstimate::max_output_tokens: core::option::Option<u64>
@@ -4083,8 +3104,8 @@ impl<T> typenum::type_operators::Same for battersea_kit_conversation::SpendEstim
 pub type battersea_kit_conversation::SpendEstimate::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::SpendEstimate where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::Summary<X>
+pub battersea_kit_conversation::Summary::assignment: core::option::Option<battersea_work::record::AssignmentId>
 pub battersea_kit_conversation::Summary::extension: X
-pub battersea_kit_conversation::Summary::job: core::option::Option<battersea_kit_conversation::JobId>
 pub battersea_kit_conversation::Summary::text: alloc::string::String
 pub battersea_kit_conversation::Summary::through: battersea_kit_conversation::TurnId
 impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_conversation::Summary<X> where X: serde_core::de::Deserialize<'de>
@@ -4524,39 +3545,37 @@ pub const battersea_kit_conversation::NAME: &str
 pub const battersea_kit_conversation::TOKEN_TYPES: &[&str]
 pub trait battersea_kit_conversation::Port: battersea_runtime::host::ExecutionHost
 pub type battersea_kit_conversation::Port::Extension: serde_core::ser::Serialize + serde_core::de::DeserializeOwned + core::clone::Clone + core::default::Default + core::marker::Send + core::marker::Sync + 'static
+pub type battersea_kit_conversation::Port::Work: battersea_work::store::Store + 'static
 pub fn battersea_kit_conversation::Port::clock(&self) -> alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>
 pub fn battersea_kit_conversation::Port::deliver<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, alloc::string::String) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::Port::engine(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>, Self::Error>
 pub fn battersea_kit_conversation::Port::memory<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Memory<Self::Extension>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
-pub fn battersea_kit_conversation::Port::policy(&self, &Self::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<battersea_kit_conversation::compaction::Policy, Self::Error>
 pub fn battersea_kit_conversation::Port::record_call<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::CallRecord) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit_conversation::Port::request_compaction<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::compaction::PolicyEvaluation) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::JobId, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::Port::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_conversation::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Reservation, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit_conversation::Port::revise<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Revision<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::Port::run_state(&mut Self::State) -> &mut battersea_kit_conversation::RunState<Self::Extension>
 pub fn battersea_kit_conversation::Port::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Reservation, battersea_model::adapter::EngineTokenUsage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::Port::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Turn<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::TurnId, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::Port::tool_plan(&self, &Self::State, &str) -> core::result::Result<battersea_kit_conversation::ToolPlan, Self::Error>
-pub fn battersea_kit_conversation::Port::transition<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 battersea_kit_conversation::JobId, battersea_kit_conversation::JobState) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit_conversation::Port::turns<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_conversation::Turn<Self::Extension>>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit_conversation::Port::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<Self::Work>>
 pub fn battersea_kit_conversation::Port::write_summary<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Summary<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 impl battersea_kit_conversation::port::Port for battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>
 pub type battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::Extension = serde_json::value::Value
+pub type battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::Work = battersea_work::memory::MemoryStore
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::clock(&self) -> alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::deliver<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, alloc::string::String) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::engine(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::adapter::EngineAdapter>, battersea_kit::reference::ReferenceError>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::memory<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Memory<battersea_kit_conversation::reference::Extension>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::policy(&self, &Self::State, &battersea_kit_conversation::TranscriptId) -> core::result::Result<battersea_kit_conversation::compaction::Policy, battersea_kit::reference::ReferenceError>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::record_call<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::CallRecord) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::request_compaction<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::compaction::PolicyEvaluation) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::JobId, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_conversation::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::Reservation, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::revise<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Revision<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::run_state(&mut Self::State) -> &mut battersea_kit_conversation::RunState<battersea_kit_conversation::reference::Extension>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Reservation, battersea_model::adapter::EngineTokenUsage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Turn<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_conversation::TurnId, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::tool_plan(&self, &Self::State, &str) -> core::result::Result<battersea_kit_conversation::ToolPlan, battersea_kit::reference::ReferenceError>
-pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::transition<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 battersea_kit_conversation::JobId, battersea_kit_conversation::JobState) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::turns<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_kit_conversation::TranscriptId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_conversation::Turn<battersea_kit_conversation::reference::Extension>>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 pub fn battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>::write_summary<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_conversation::Summary<battersea_kit_conversation::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_conversation::register_handlers<H: battersea_kit_conversation::port::Port>(&mut battersea_runtime::registry::RegistryBuilder<H>) -> core::result::Result<(), alloc::string::String>
 pub fn battersea_kit_conversation::register_token_types(&mut battersea_flow::registry::Registry, &battersea_kit_conversation::Options) -> core::result::Result<(), alloc::string::String>

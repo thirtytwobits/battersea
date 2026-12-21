@@ -2,8 +2,26 @@
 
 ## Unreleased
 
+### Breaking
+
+- The conversation kit runs compaction and refinement on the work coordinator.
+  `compaction::Runner`, `compaction::evaluate`, `PolicyEvaluation`, `JobId`, `JobState`,
+  `CompactionJob` and the port's `policy`, `request_compaction` and `transition` are removed.
+  A port declares `type Work: battersea_work::Store` and returns the coordinator from `work`,
+  holding `compaction::pass` and `compaction::refinement_pass`. The application reports a run
+  with `compaction::after_run` and ends each assignment with `assignment_ended`.
+- `Summary.job` is `Summary.assignment`, `Revision` gains `assignment`, the activation value
+  `job` is `assignment` and `conversation.unknown_job` is `conversation.unknown_assignment`.
+  `RunState::STATE_VERSION` is 2; resume refuses a run stored under version 1.
+- `conformance::Probe::seed_job` and `Snapshot.jobs` are removed. The suite leases entries
+  and reads them through the port's coordinator.
+
 ### Added
 
+- `battersea-work` assigns work to runs over time: passes with on-change, threshold and idle
+  due policies, entries, leased assignments, staleness on a changed recipe or digest, and a
+  `Store` trait with an in-memory store and a conformance suite. See
+  [the work contract](contracts/work.md).
 - `battersea_flow::recipe::digest` digests the part of a flow that decides a node's output, so
   a host can tell whether an edit invalidates what it stored. A catalogue parameter that only
   bounds resources declares `shapes_output: false`; `ConversationBuffer.retain` does.

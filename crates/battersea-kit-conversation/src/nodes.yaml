@@ -318,7 +318,7 @@ node_definitions:
   - class_name: ConversationCompactionRequest
     handler_id: conversation.compaction.request
     short_description: Asks for compaction when the policy says so.
-    long_description: Evaluates the transcript's compaction policy, the node's thresholds overriding the port's, and requests a job when the evaluation decides to compact.
+    long_description: Measures the transcript and has the work coordinator evaluate its compaction, the node's thresholds overriding the pass's. Fires requested when compaction is due and held otherwise.
     kind: sink
     parameters:
       - name: max_turns
@@ -383,7 +383,7 @@ node_definitions:
   - class_name: ConversationMemoryOutput
     handler_id: conversation.memory.output
     short_description: Writes a summary as the transcript's memory.
-    long_description: Writes the summary it receives and completes the compaction job it names.
+    long_description: Writes the summary it receives and stages it against the assignment it names.
     kind: sink
     input_ports:
       - name: summary

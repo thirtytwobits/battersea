@@ -2,11 +2,12 @@
 //!
 //! The inline nodes beside the chat: the buffer, the signal tap and the two parsers.
 use super::{fragment, record, refuse, text_of, token, unsigned};
-use crate::{codes, JobId, Port, Revision, Summary, Turn};
+use crate::{codes, Port, Revision, Summary, Turn};
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 use battersea_model::ContentBlock;
 use battersea_runtime::{error_codes, ExecutionError, NodeHandler, Token};
+use battersea_work::AssignmentId;
 use serde_json::Value;
 use std::collections::HashMap;
 use tokio_util::sync::CancellationToken;
@@ -104,6 +105,14 @@ fn response<E: ExecutionError>(text: &Token) -> Result<String, E> {
     Ok(text.to_string())
 }
 
+/// The assignment the activation's `assignment` value names.
+fn assignment(values: &HashMap<String, Value>) -> Option<AssignmentId> {
+    values
+        .get("assignment")
+        .and_then(Value::as_str)
+        .map(AssignmentId::from)
+}
+
 #[async_trait]
 impl<H: Port> NodeHandler<H> for CompactionParserHandler {
     fn handler_id(&self) -> &'static str {
@@ -130,15 +139,10 @@ impl<H: Port> NodeHandler<H> for CompactionParserHandler {
                     "A summary covers committed turns; the last turn given has no id.",
                 )
             })?;
-        let job = runtime
-            .activation_values
-            .get("job")
-            .and_then(Value::as_str)
-            .map(JobId::from);
         let summary = Summary {
             text,
             through,
-            job,
+            assignment: assignment(&runtime.activation_values),
             extension: H::Extension::default(),
         };
         host.emit_flow_token(
@@ -178,6 +182,7 @@ impl<H: Port> NodeHandler<H> for RefinementParserHandler {
         let revision = Revision {
             turn: id,
             content: vec![ContentBlock::Text { text }],
+            assignment: assignment(&runtime.activation_values),
             extension: H::Extension::default(),
         };
         host.emit_flow_token(
