@@ -68,6 +68,16 @@ impl EmbeddingAdapter for LocalEmbeddingAdapter {
     fn model(&self) -> &EmbeddingModel {
         &self.model
     }
+    /// The tokens the model pools: each text through the model's tokeniser, cut to the
+    /// model's maximum length, without the tokens the vocabulary does not hold.
+    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure> {
+        let tokenizer = self.runtime.tokenizer();
+        let max_length = self.runtime.max_length();
+        Ok(texts
+            .iter()
+            .map(|text| tokenizer.tokenize(text, max_length).len() as u64)
+            .sum())
+    }
     async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure> {
         let vectors = self.runtime.encode(texts);
         check_embeddings(&self.model, texts.len(), &vectors)?;

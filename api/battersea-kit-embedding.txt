@@ -1,0 +1,1670 @@
+pub mod battersea_kit_embedding
+pub mod battersea_kit_embedding::codes
+pub const battersea_kit_embedding::codes::INVALID_QUERY: &str
+pub const battersea_kit_embedding::codes::PROVIDER_FAILED: &str
+pub const battersea_kit_embedding::codes::SPEND_REFUSED: &str
+pub const battersea_kit_embedding::codes::UNKNOWN_ASSIGNMENT: &str
+pub const battersea_kit_embedding::codes::UNKNOWN_SUBJECT: &str
+pub mod battersea_kit_embedding::conformance
+pub use battersea_kit_embedding::conformance::CaseFailure
+pub use battersea_kit_embedding::conformance::Divergence
+pub use battersea_kit_embedding::conformance::Fixture
+pub use battersea_kit_embedding::conformance::Outcome
+pub use battersea_kit_embedding::conformance::Played
+pub use battersea_kit_embedding::conformance::Side
+pub enum battersea_kit_embedding::conformance::Op
+pub battersea_kit_embedding::conformance::Op::Items
+pub battersea_kit_embedding::conformance::Op::Items::items: alloc::vec::Vec<(battersea_work::record::SubjectId, alloc::string::String)>
+pub battersea_kit_embedding::conformance::Op::Lease
+pub battersea_kit_embedding::conformance::Op::Lease::subjects: alloc::vec::Vec<battersea_work::record::SubjectId>
+pub battersea_kit_embedding::conformance::Op::Vectors
+pub battersea_kit_embedding::conformance::Op::Vectors::vectors: alloc::vec::Vec<battersea_kit_embedding::Stored<()>>
+impl core::clone::Clone for battersea_kit_embedding::conformance::Op
+pub fn battersea_kit_embedding::conformance::Op::clone(&self) -> Self
+impl core::fmt::Debug for battersea_kit_embedding::conformance::Op
+pub fn battersea_kit_embedding::conformance::Op::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: battersea_kit_embedding::conformance::Probe> battersea_kit::conformance::PortAccess<H, battersea_kit_embedding::conformance::Op> for battersea_kit_embedding::conformance::Access
+pub async fn battersea_kit_embedding::conformance::Access::observe(&self, &H, &<H as battersea_runtime::host::ExecutionHost>::State) -> core::result::Result<serde_json::value::Value, alloc::string::String>
+pub async fn battersea_kit_embedding::conformance::Access::prepare(&self, &H, &mut <H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_embedding::conformance::Op) -> core::result::Result<(), alloc::string::String>
+impl core::marker::Freeze for battersea_kit_embedding::conformance::Op
+impl core::marker::Send for battersea_kit_embedding::conformance::Op
+impl core::marker::Sync for battersea_kit_embedding::conformance::Op
+impl core::marker::Unpin for battersea_kit_embedding::conformance::Op
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::conformance::Op
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::conformance::Op
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::conformance::Op
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::conformance::Op where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::conformance::Op where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::conformance::Op where U: core::convert::From<T>
+pub fn battersea_kit_embedding::conformance::Op::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::conformance::Op where U: core::convert::Into<T>
+pub type battersea_kit_embedding::conformance::Op::Error = never
+pub fn battersea_kit_embedding::conformance::Op::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::conformance::Op where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::conformance::Op::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::conformance::Op::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::conformance::Op where T: core::clone::Clone
+pub type battersea_kit_embedding::conformance::Op::Owned = T
+pub fn battersea_kit_embedding::conformance::Op::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::conformance::Op::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::conformance::Op where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Op::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::conformance::Op where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Op::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::conformance::Op where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Op::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::conformance::Op where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::conformance::Op::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::conformance::Op
+pub fn battersea_kit_embedding::conformance::Op::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::conformance::Op where T: core::clone::Clone
+pub fn battersea_kit_embedding::conformance::Op::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::conformance::Op
+pub type battersea_kit_embedding::conformance::Op::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::conformance::Op where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::conformance::Access
+impl<H: battersea_kit_embedding::conformance::Probe> battersea_kit::conformance::PortAccess<H, battersea_kit_embedding::conformance::Op> for battersea_kit_embedding::conformance::Access
+pub async fn battersea_kit_embedding::conformance::Access::observe(&self, &H, &<H as battersea_runtime::host::ExecutionHost>::State) -> core::result::Result<serde_json::value::Value, alloc::string::String>
+pub async fn battersea_kit_embedding::conformance::Access::prepare(&self, &H, &mut <H as battersea_runtime::host::ExecutionHost>::State, &battersea_kit_embedding::conformance::Op) -> core::result::Result<(), alloc::string::String>
+impl core::marker::Freeze for battersea_kit_embedding::conformance::Access
+impl core::marker::Send for battersea_kit_embedding::conformance::Access
+impl core::marker::Sync for battersea_kit_embedding::conformance::Access
+impl core::marker::Unpin for battersea_kit_embedding::conformance::Access
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::conformance::Access
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::conformance::Access
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::conformance::Access
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::conformance::Access where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::conformance::Access where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::conformance::Access where U: core::convert::From<T>
+pub fn battersea_kit_embedding::conformance::Access::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::conformance::Access where U: core::convert::Into<T>
+pub type battersea_kit_embedding::conformance::Access::Error = never
+pub fn battersea_kit_embedding::conformance::Access::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::conformance::Access where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::conformance::Access::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::conformance::Access::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::conformance::Access where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Access::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::conformance::Access where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Access::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::conformance::Access where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Access::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::conformance::Access
+pub fn battersea_kit_embedding::conformance::Access::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::conformance::Access
+pub type battersea_kit_embedding::conformance::Access::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::conformance::Access where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::conformance::LetterEmbedder
+impl battersea_kit_embedding::reference::LetterEmbedder
+pub fn battersea_kit_embedding::reference::LetterEmbedder::calls(&self) -> alloc::vec::Vec<usize>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::fail(&self, bool)
+pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize) -> Self
+pub fn battersea_kit_embedding::reference::LetterEmbedder::vector(&self, &str) -> alloc::vec::Vec<f32>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::with_limit(self, usize) -> Self
+impl battersea_model::embedding::EmbeddingAdapter for battersea_kit_embedding::reference::LetterEmbedder
+pub fn battersea_kit_embedding::reference::LetterEmbedder::batch_limit(&self) -> core::option::Option<usize>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::model(&self) -> &battersea_model::embedding::EmbeddingModel
+impl !core::marker::Freeze for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::Send for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::Sync for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::Unpin for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::LetterEmbedder
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::From<T>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::Into<T>
+pub type battersea_kit_embedding::reference::LetterEmbedder::Error = never
+pub fn battersea_kit_embedding::reference::LetterEmbedder::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::reference::LetterEmbedder::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::reference::LetterEmbedder::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::reference::LetterEmbedder where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::LetterEmbedder::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::LetterEmbedder::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::LetterEmbedder::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::reference::LetterEmbedder
+pub fn battersea_kit_embedding::reference::LetterEmbedder::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::reference::LetterEmbedder
+pub type battersea_kit_embedding::reference::LetterEmbedder::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::conformance::ReferenceFixture
+impl battersea_kit::conformance::Fixture for battersea_kit_embedding::conformance::ReferenceFixture
+pub type battersea_kit_embedding::conformance::ReferenceFixture::Host = battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::events(&self, &Self::Host, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::host(&self, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self::Host
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::state(&self, &Self::Host, battersea_runtime::state::SchedulerState) -> battersea_kit::reference::ReferenceState<battersea_kit_embedding::reference::State>
+impl core::marker::Freeze for battersea_kit_embedding::conformance::ReferenceFixture
+impl core::marker::Send for battersea_kit_embedding::conformance::ReferenceFixture
+impl core::marker::Sync for battersea_kit_embedding::conformance::ReferenceFixture
+impl core::marker::Unpin for battersea_kit_embedding::conformance::ReferenceFixture
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::conformance::ReferenceFixture
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::conformance::ReferenceFixture
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::conformance::ReferenceFixture
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::conformance::ReferenceFixture where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::conformance::ReferenceFixture where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::conformance::ReferenceFixture where U: core::convert::From<T>
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::conformance::ReferenceFixture where U: core::convert::Into<T>
+pub type battersea_kit_embedding::conformance::ReferenceFixture::Error = never
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::conformance::ReferenceFixture where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::conformance::ReferenceFixture::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::conformance::ReferenceFixture where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::conformance::ReferenceFixture where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::conformance::ReferenceFixture where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::conformance::ReferenceFixture
+pub fn battersea_kit_embedding::conformance::ReferenceFixture::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::conformance::ReferenceFixture
+pub type battersea_kit_embedding::conformance::ReferenceFixture::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::conformance::ReferenceFixture where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::conformance::Snapshot<X>
+pub battersea_kit_embedding::conformance::Snapshot::reservations: alloc::vec::Vec<battersea_kit_embedding::Reservation>
+pub battersea_kit_embedding::conformance::Snapshot::settled: alloc::vec::Vec<(battersea_kit_embedding::Reservation, u64)>
+pub battersea_kit_embedding::conformance::Snapshot::staged: alloc::vec::Vec<battersea_kit_embedding::Stored<X>>
+pub battersea_kit_embedding::conformance::Snapshot::vectors: alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>
+impl<X> battersea_kit_embedding::conformance::Snapshot<X>
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::comparable(&self) -> serde_json::value::Value
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::conformance::Snapshot<X>
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::conformance::Snapshot<X>
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::conformance::Snapshot<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::conformance::Snapshot<X>
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::conformance::Snapshot<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::marker::Freeze, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::marker::Send, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::marker::Sync, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::marker::Unpin, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::marker::UnsafeUnpin, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::panic::unwind_safe::RefUnwindSafe, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::conformance::Snapshot<X> where alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>>: core::panic::unwind_safe::UnwindSafe, alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::conformance::Snapshot<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::conformance::Snapshot<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::conformance::Snapshot<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::conformance::Snapshot<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::conformance::Snapshot<X>::Error = never
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::conformance::Snapshot<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::conformance::Snapshot<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::conformance::Snapshot<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::conformance::Snapshot<X>::Owned = T
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::conformance::Snapshot<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::conformance::Snapshot<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::conformance::Snapshot<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::conformance::Snapshot<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::conformance::Snapshot<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::conformance::Snapshot<X>
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::conformance::Snapshot<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::conformance::Snapshot<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::conformance::Snapshot<X>
+pub type battersea_kit_embedding::conformance::Snapshot<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::conformance::Snapshot<X> where T: ?core::marker::Sized
+pub const battersea_kit_embedding::conformance::MAP: &str
+pub const battersea_kit_embedding::conformance::SCOPE: &str
+pub const battersea_kit_embedding::conformance::SEARCH: &str
+pub trait battersea_kit_embedding::conformance::Probe: battersea_kit_embedding::port::Port
+pub fn battersea_kit_embedding::conformance::Probe::extension(&self) -> Self::Extension
+pub fn battersea_kit_embedding::conformance::Probe::seed_items<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_work::record::ScopeId, alloc::vec::Vec<(battersea_work::record::SubjectId, battersea_kit_embedding::Item<Self::Extension>)>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::conformance::Probe::seed_vectors<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<Self::Extension>>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::conformance::Probe::snapshot<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 Self::State) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_embedding::conformance::Snapshot<Self::Extension>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+impl battersea_kit_embedding::conformance::Probe for battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::extension(&self) -> battersea_kit_embedding::reference::Extension
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::seed_items<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_work::record::ScopeId, alloc::vec::Vec<(battersea_work::record::SubjectId, battersea_kit_embedding::Item<battersea_kit_embedding::reference::Extension>)>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::seed_vectors<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_work::record::ScopeId, alloc::vec::Vec<battersea_kit_embedding::Stored<battersea_kit_embedding::reference::Extension>>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::snapshot<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 Self::State) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_embedding::conformance::Snapshot<battersea_kit_embedding::reference::Extension>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::conformance::assignment(&str) -> alloc::string::String
+pub fn battersea_kit_embedding::conformance::cases() -> alloc::vec::Vec<battersea_kit::conformance::Case<battersea_kit_embedding::conformance::Op>>
+pub fn battersea_kit_embedding::conformance::comparable_events(&[serde_json::value::Value]) -> alloc::vec::Vec<serde_json::value::Value>
+pub fn battersea_kit_embedding::conformance::letters() -> battersea_model::embedding::EmbeddingModel
+pub fn battersea_kit_embedding::conformance::reference_host(alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
+pub fn battersea_kit_embedding::conformance::register_for_suite(&mut battersea_flow::registry::Registry) -> core::result::Result<(), alloc::string::String>
+pub async fn battersea_kit_embedding::conformance::run<F: battersea_kit::conformance::Fixture>(&F) -> core::result::Result<(), battersea_kit::conformance::CaseFailure> where <F as battersea_kit::conformance::Fixture>::Host: battersea_kit_embedding::conformance::Probe
+pub fn battersea_kit_embedding::conformance::suite() -> battersea_kit::conformance::Suite<battersea_kit_embedding::conformance::Op>
+pub mod battersea_kit_embedding::nodes
+pub struct battersea_kit_embedding::nodes::EmbedHandler
+impl<H: battersea_kit_embedding::port::Port> battersea_runtime::handler::NodeHandler<H> for battersea_kit_embedding::nodes::EmbedHandler
+pub fn battersea_kit_embedding::nodes::EmbedHandler::execute_node<'life0, 'life1, 'life2, 'life3, 'life4, 'life5, 'life6, 'async_trait>(&'life0 self, &'life1 H, &'life2 mut <H as battersea_runtime::host::ExecutionHost>::State, &'life3 battersea_flow::types::FlowNode, &'life4 battersea_flow::types::FlowNodeDefinition, core::option::Option<&'life5 std::collections::hash::map::HashMap<alloc::string::String, serde_json::value::Value>>, &'life6 tokio_util::sync::cancellation_token::CancellationToken) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), <H as battersea_runtime::host::ExecutionHost>::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait, 'life5: 'async_trait, 'life6: 'async_trait
+pub fn battersea_kit_embedding::nodes::EmbedHandler::handler_id(&self) -> &'static str
+impl core::marker::Freeze for battersea_kit_embedding::nodes::EmbedHandler
+impl core::marker::Send for battersea_kit_embedding::nodes::EmbedHandler
+impl core::marker::Sync for battersea_kit_embedding::nodes::EmbedHandler
+impl core::marker::Unpin for battersea_kit_embedding::nodes::EmbedHandler
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::nodes::EmbedHandler
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::nodes::EmbedHandler
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::nodes::EmbedHandler
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::nodes::EmbedHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::nodes::EmbedHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::nodes::EmbedHandler where U: core::convert::From<T>
+pub fn battersea_kit_embedding::nodes::EmbedHandler::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::nodes::EmbedHandler where U: core::convert::Into<T>
+pub type battersea_kit_embedding::nodes::EmbedHandler::Error = never
+pub fn battersea_kit_embedding::nodes::EmbedHandler::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::nodes::EmbedHandler where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::nodes::EmbedHandler::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::nodes::EmbedHandler::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::nodes::EmbedHandler where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::EmbedHandler::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::nodes::EmbedHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::EmbedHandler::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::nodes::EmbedHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::EmbedHandler::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::nodes::EmbedHandler
+pub fn battersea_kit_embedding::nodes::EmbedHandler::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::nodes::EmbedHandler
+pub type battersea_kit_embedding::nodes::EmbedHandler::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::nodes::EmbedHandler where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::nodes::NearestHandler
+impl<H: battersea_kit_embedding::port::Port> battersea_runtime::handler::NodeHandler<H> for battersea_kit_embedding::nodes::NearestHandler
+pub fn battersea_kit_embedding::nodes::NearestHandler::execute_node<'life0, 'life1, 'life2, 'life3, 'life4, 'life5, 'life6, 'async_trait>(&'life0 self, &'life1 H, &'life2 mut <H as battersea_runtime::host::ExecutionHost>::State, &'life3 battersea_flow::types::FlowNode, &'life4 battersea_flow::types::FlowNodeDefinition, core::option::Option<&'life5 std::collections::hash::map::HashMap<alloc::string::String, serde_json::value::Value>>, &'life6 tokio_util::sync::cancellation_token::CancellationToken) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), <H as battersea_runtime::host::ExecutionHost>::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait, 'life5: 'async_trait, 'life6: 'async_trait
+pub fn battersea_kit_embedding::nodes::NearestHandler::handler_id(&self) -> &'static str
+impl core::marker::Freeze for battersea_kit_embedding::nodes::NearestHandler
+impl core::marker::Send for battersea_kit_embedding::nodes::NearestHandler
+impl core::marker::Sync for battersea_kit_embedding::nodes::NearestHandler
+impl core::marker::Unpin for battersea_kit_embedding::nodes::NearestHandler
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::nodes::NearestHandler
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::nodes::NearestHandler
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::nodes::NearestHandler
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::nodes::NearestHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::nodes::NearestHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::nodes::NearestHandler where U: core::convert::From<T>
+pub fn battersea_kit_embedding::nodes::NearestHandler::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::nodes::NearestHandler where U: core::convert::Into<T>
+pub type battersea_kit_embedding::nodes::NearestHandler::Error = never
+pub fn battersea_kit_embedding::nodes::NearestHandler::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::nodes::NearestHandler where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::nodes::NearestHandler::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::nodes::NearestHandler::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::nodes::NearestHandler where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::NearestHandler::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::nodes::NearestHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::NearestHandler::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::nodes::NearestHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::NearestHandler::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::nodes::NearestHandler
+pub fn battersea_kit_embedding::nodes::NearestHandler::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::nodes::NearestHandler
+pub type battersea_kit_embedding::nodes::NearestHandler::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::nodes::NearestHandler where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::nodes::OutputHandler
+impl<H: battersea_kit_embedding::port::Port> battersea_runtime::handler::NodeHandler<H> for battersea_kit_embedding::nodes::OutputHandler
+pub fn battersea_kit_embedding::nodes::OutputHandler::execute_sink<'life0, 'life1, 'life2, 'life3, 'life4, 'async_trait>(&'life0 self, &'life1 H, &'life2 mut <H as battersea_runtime::host::ExecutionHost>::State, &'life3 battersea_flow::types::FlowNode, &'life4 str, battersea_runtime::retention::Retained<battersea_runtime::Token>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), <H as battersea_runtime::host::ExecutionHost>::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait
+pub fn battersea_kit_embedding::nodes::OutputHandler::handler_id(&self) -> &'static str
+impl core::marker::Freeze for battersea_kit_embedding::nodes::OutputHandler
+impl core::marker::Send for battersea_kit_embedding::nodes::OutputHandler
+impl core::marker::Sync for battersea_kit_embedding::nodes::OutputHandler
+impl core::marker::Unpin for battersea_kit_embedding::nodes::OutputHandler
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::nodes::OutputHandler
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::nodes::OutputHandler
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::nodes::OutputHandler
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::nodes::OutputHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::nodes::OutputHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::nodes::OutputHandler where U: core::convert::From<T>
+pub fn battersea_kit_embedding::nodes::OutputHandler::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::nodes::OutputHandler where U: core::convert::Into<T>
+pub type battersea_kit_embedding::nodes::OutputHandler::Error = never
+pub fn battersea_kit_embedding::nodes::OutputHandler::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::nodes::OutputHandler where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::nodes::OutputHandler::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::nodes::OutputHandler::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::nodes::OutputHandler where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::OutputHandler::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::nodes::OutputHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::OutputHandler::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::nodes::OutputHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::OutputHandler::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::nodes::OutputHandler
+pub fn battersea_kit_embedding::nodes::OutputHandler::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::nodes::OutputHandler
+pub type battersea_kit_embedding::nodes::OutputHandler::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::nodes::OutputHandler where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::nodes::QueryHandler
+impl<H: battersea_kit_embedding::port::Port> battersea_runtime::handler::NodeHandler<H> for battersea_kit_embedding::nodes::QueryHandler
+pub fn battersea_kit_embedding::nodes::QueryHandler::execute_node<'life0, 'life1, 'life2, 'life3, 'life4, 'life5, 'life6, 'async_trait>(&'life0 self, &'life1 H, &'life2 mut <H as battersea_runtime::host::ExecutionHost>::State, &'life3 battersea_flow::types::FlowNode, &'life4 battersea_flow::types::FlowNodeDefinition, core::option::Option<&'life5 std::collections::hash::map::HashMap<alloc::string::String, serde_json::value::Value>>, &'life6 tokio_util::sync::cancellation_token::CancellationToken) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), <H as battersea_runtime::host::ExecutionHost>::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait, 'life5: 'async_trait, 'life6: 'async_trait
+pub fn battersea_kit_embedding::nodes::QueryHandler::handler_id(&self) -> &'static str
+impl core::marker::Freeze for battersea_kit_embedding::nodes::QueryHandler
+impl core::marker::Send for battersea_kit_embedding::nodes::QueryHandler
+impl core::marker::Sync for battersea_kit_embedding::nodes::QueryHandler
+impl core::marker::Unpin for battersea_kit_embedding::nodes::QueryHandler
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::nodes::QueryHandler
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::nodes::QueryHandler
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::nodes::QueryHandler
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::nodes::QueryHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::nodes::QueryHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::nodes::QueryHandler where U: core::convert::From<T>
+pub fn battersea_kit_embedding::nodes::QueryHandler::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::nodes::QueryHandler where U: core::convert::Into<T>
+pub type battersea_kit_embedding::nodes::QueryHandler::Error = never
+pub fn battersea_kit_embedding::nodes::QueryHandler::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::nodes::QueryHandler where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::nodes::QueryHandler::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::nodes::QueryHandler::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::nodes::QueryHandler where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::QueryHandler::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::nodes::QueryHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::QueryHandler::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::nodes::QueryHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::QueryHandler::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::nodes::QueryHandler
+pub fn battersea_kit_embedding::nodes::QueryHandler::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::nodes::QueryHandler
+pub type battersea_kit_embedding::nodes::QueryHandler::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::nodes::QueryHandler where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::nodes::SourceHandler
+impl<H: battersea_kit_embedding::port::Port> battersea_runtime::handler::NodeHandler<H> for battersea_kit_embedding::nodes::SourceHandler
+pub fn battersea_kit_embedding::nodes::SourceHandler::execute_node<'life0, 'life1, 'life2, 'life3, 'life4, 'life5, 'life6, 'async_trait>(&'life0 self, &'life1 H, &'life2 mut <H as battersea_runtime::host::ExecutionHost>::State, &'life3 battersea_flow::types::FlowNode, &'life4 battersea_flow::types::FlowNodeDefinition, core::option::Option<&'life5 std::collections::hash::map::HashMap<alloc::string::String, serde_json::value::Value>>, &'life6 tokio_util::sync::cancellation_token::CancellationToken) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), <H as battersea_runtime::host::ExecutionHost>::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait, 'life5: 'async_trait, 'life6: 'async_trait
+pub fn battersea_kit_embedding::nodes::SourceHandler::handler_id(&self) -> &'static str
+impl core::marker::Freeze for battersea_kit_embedding::nodes::SourceHandler
+impl core::marker::Send for battersea_kit_embedding::nodes::SourceHandler
+impl core::marker::Sync for battersea_kit_embedding::nodes::SourceHandler
+impl core::marker::Unpin for battersea_kit_embedding::nodes::SourceHandler
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::nodes::SourceHandler
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::nodes::SourceHandler
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::nodes::SourceHandler
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::nodes::SourceHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::nodes::SourceHandler where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::nodes::SourceHandler where U: core::convert::From<T>
+pub fn battersea_kit_embedding::nodes::SourceHandler::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::nodes::SourceHandler where U: core::convert::Into<T>
+pub type battersea_kit_embedding::nodes::SourceHandler::Error = never
+pub fn battersea_kit_embedding::nodes::SourceHandler::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::nodes::SourceHandler where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::nodes::SourceHandler::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::nodes::SourceHandler::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::nodes::SourceHandler where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::SourceHandler::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::nodes::SourceHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::SourceHandler::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::nodes::SourceHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::SourceHandler::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::nodes::SourceHandler
+pub fn battersea_kit_embedding::nodes::SourceHandler::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::nodes::SourceHandler
+pub type battersea_kit_embedding::nodes::SourceHandler::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::nodes::SourceHandler where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::nodes::register_handlers<H: battersea_kit_embedding::port::Port>(&mut battersea_runtime::registry::RegistryBuilder<H>) -> core::result::Result<(), alloc::string::String>
+pub mod battersea_kit_embedding::pass
+pub const battersea_kit_embedding::pass::PASS: &str
+pub fn battersea_kit_embedding::pass::entry(&battersea_work::record::ScopeId, &battersea_work::record::SubjectId) -> battersea_work::record::EntryKey
+pub fn battersea_kit_embedding::pass::output_digest(&battersea_model::embedding::EmbeddingModel, &[f32]) -> battersea_work::record::Digest
+pub fn battersea_kit_embedding::pass::pass(battersea_work::record::Digest, usize) -> battersea_work::pass::Pass
+pub fn battersea_kit_embedding::pass::subject(&battersea_work::record::ScopeId, &battersea_work::record::SubjectId, &str) -> battersea_work::record::Subject
+pub mod battersea_kit_embedding::port
+pub trait battersea_kit_embedding::port::Port: battersea_runtime::host::ExecutionHost
+pub type battersea_kit_embedding::port::Port::Extension: serde_core::ser::Serialize + serde_core::de::DeserializeOwned + core::clone::Clone + core::default::Default + core::marker::Send + core::marker::Sync + 'static
+pub type battersea_kit_embedding::port::Port::Work: battersea_work::store::Store + 'static
+pub fn battersea_kit_embedding::port::Port::embedder(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::embedding::EmbeddingAdapter>, Self::Error>
+pub fn battersea_kit_embedding::port::Port::items<'life0, 'life1, 'life2, 'life3, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 [battersea_work::record::SubjectId]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Item<Self::Extension>>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait
+pub fn battersea_kit_embedding::port::Port::nearest<'life0, 'life1, 'life2, 'life3, 'life4, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 battersea_model::embedding::EmbeddingModel, &'life4 [f32], usize) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Neighbour<Self::Extension>>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait
+pub fn battersea_kit_embedding::port::Port::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_embedding::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_embedding::Reservation, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit_embedding::port::Port::run_state(&mut Self::State) -> &mut battersea_kit_embedding::RunState<Self::Extension>
+pub fn battersea_kit_embedding::port::Port::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Reservation, u64) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::port::Port::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Stored<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::port::Port::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<Self::Work>>
+impl battersea_kit_embedding::port::Port for battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
+pub type battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::Extension = serde_json::value::Value
+pub type battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::Work = battersea_work::memory::MemoryStore
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::embedder(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::embedding::EmbeddingAdapter>, battersea_kit::reference::ReferenceError>
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::items<'life0, 'life1, 'life2, 'life3, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 [battersea_work::record::SubjectId]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Item<battersea_kit_embedding::reference::Extension>>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::nearest<'life0, 'life1, 'life2, 'life3, 'life4, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 battersea_model::embedding::EmbeddingModel, &'life4 [f32], usize) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Neighbour<battersea_kit_embedding::reference::Extension>>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_embedding::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_embedding::Reservation, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::run_state(&mut Self::State) -> &mut battersea_kit_embedding::RunState<battersea_kit_embedding::reference::Extension>
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Reservation, u64) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Stored<battersea_kit_embedding::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
+pub mod battersea_kit_embedding::reference
+pub struct battersea_kit_embedding::reference::LetterEmbedder
+impl battersea_kit_embedding::reference::LetterEmbedder
+pub fn battersea_kit_embedding::reference::LetterEmbedder::calls(&self) -> alloc::vec::Vec<usize>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::fail(&self, bool)
+pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize) -> Self
+pub fn battersea_kit_embedding::reference::LetterEmbedder::vector(&self, &str) -> alloc::vec::Vec<f32>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::with_limit(self, usize) -> Self
+impl battersea_model::embedding::EmbeddingAdapter for battersea_kit_embedding::reference::LetterEmbedder
+pub fn battersea_kit_embedding::reference::LetterEmbedder::batch_limit(&self) -> core::option::Option<usize>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::model(&self) -> &battersea_model::embedding::EmbeddingModel
+impl !core::marker::Freeze for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::Send for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::Sync for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::Unpin for battersea_kit_embedding::reference::LetterEmbedder
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::LetterEmbedder
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::From<T>
+pub fn battersea_kit_embedding::reference::LetterEmbedder::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::Into<T>
+pub type battersea_kit_embedding::reference::LetterEmbedder::Error = never
+pub fn battersea_kit_embedding::reference::LetterEmbedder::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::reference::LetterEmbedder::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::reference::LetterEmbedder::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::reference::LetterEmbedder where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::LetterEmbedder::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::LetterEmbedder::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::LetterEmbedder::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::reference::LetterEmbedder
+pub fn battersea_kit_embedding::reference::LetterEmbedder::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::reference::LetterEmbedder
+pub type battersea_kit_embedding::reference::LetterEmbedder::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::reference::State
+pub battersea_kit_embedding::reference::State::run: battersea_kit_embedding::RunState<battersea_kit_embedding::reference::Extension>
+impl battersea_kit_embedding::reference::State
+pub fn battersea_kit_embedding::reference::State::another_run(&self, impl core::convert::Into<battersea_work::record::ScopeId>) -> Self
+pub fn battersea_kit_embedding::reference::State::new(impl core::convert::Into<battersea_work::record::ScopeId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
+pub fn battersea_kit_embedding::reference::State::store(&self) -> std::sync::poison::mutex::MutexGuard<'_, battersea_kit_embedding::reference::Store>
+impl core::marker::Freeze for battersea_kit_embedding::reference::State
+impl core::marker::Send for battersea_kit_embedding::reference::State
+impl core::marker::Sync for battersea_kit_embedding::reference::State
+impl core::marker::Unpin for battersea_kit_embedding::reference::State
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::State
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::State
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::State
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::State where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::State where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::State where U: core::convert::From<T>
+pub fn battersea_kit_embedding::reference::State::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::reference::State where U: core::convert::Into<T>
+pub type battersea_kit_embedding::reference::State::Error = never
+pub fn battersea_kit_embedding::reference::State::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::reference::State where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::reference::State::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::reference::State::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::reference::State where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::State::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::reference::State where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::State::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::reference::State where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::State::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::reference::State
+pub fn battersea_kit_embedding::reference::State::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::reference::State
+pub type battersea_kit_embedding::reference::State::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::reference::State where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::reference::Store
+pub battersea_kit_embedding::reference::Store::budget: core::option::Option<u64>
+pub battersea_kit_embedding::reference::Store::embedder: alloc::rcs::arc::Arc<battersea_kit_embedding::reference::LetterEmbedder>
+pub battersea_kit_embedding::reference::Store::items: alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::collections::btree::map::BTreeMap<battersea_work::record::SubjectId, battersea_kit_embedding::Item<battersea_kit_embedding::reference::Extension>>>
+pub battersea_kit_embedding::reference::Store::ledger: alloc::vec::Vec<(battersea_kit_embedding::Reservation, u64)>
+pub battersea_kit_embedding::reference::Store::vectors: alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::collections::btree::map::BTreeMap<battersea_work::record::SubjectId, battersea_kit_embedding::Stored<battersea_kit_embedding::reference::Extension>>>
+pub battersea_kit_embedding::reference::Store::work: alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
+impl core::marker::Freeze for battersea_kit_embedding::reference::Store
+impl core::marker::Send for battersea_kit_embedding::reference::Store
+impl core::marker::Sync for battersea_kit_embedding::reference::Store
+impl core::marker::Unpin for battersea_kit_embedding::reference::Store
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::Store
+impl !core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::Store
+impl !core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::Store
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::Store where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::Store where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::Store where U: core::convert::From<T>
+pub fn battersea_kit_embedding::reference::Store::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::reference::Store where U: core::convert::Into<T>
+pub type battersea_kit_embedding::reference::Store::Error = never
+pub fn battersea_kit_embedding::reference::Store::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::reference::Store where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::reference::Store::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::reference::Store::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit_embedding::reference::Store where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::Store::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::reference::Store where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::Store::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::reference::Store where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::reference::Store::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit_embedding::reference::Store
+pub fn battersea_kit_embedding::reference::Store::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::reference::Store
+pub type battersea_kit_embedding::reference::Store::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::reference::Store where T: ?core::marker::Sized
+pub const battersea_kit_embedding::reference::BATCH: usize
+pub fn battersea_kit_embedding::reference::commit(&mut battersea_kit::reference::ReferenceState<battersea_kit_embedding::reference::State>) -> core::result::Result<(), alloc::string::String>
+pub fn battersea_kit_embedding::reference::host(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
+pub fn battersea_kit_embedding::reference::nearest<'a, X: core::clone::Clone + 'a>(impl core::iter::traits::collect::IntoIterator<Item = &'a battersea_kit_embedding::Stored<X>>, &battersea_model::embedding::EmbeddingModel, &[f32], usize) -> alloc::vec::Vec<battersea_kit_embedding::Neighbour<X>>
+pub type battersea_kit_embedding::reference::Extension = serde_json::value::Value
+pub mod battersea_kit_embedding::types
+pub struct battersea_kit_embedding::types::Embedding<X>
+pub battersea_kit_embedding::types::Embedding::extension: X
+pub battersea_kit_embedding::types::Embedding::subject: core::option::Option<battersea_work::record::SubjectId>
+pub battersea_kit_embedding::types::Embedding::vector: alloc::vec::Vec<f32>
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Embedding<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Embedding<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Embedding<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Embedding<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Embedding<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Embedding<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Embedding<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Embedding<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Embedding<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Embedding<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Embedding<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Embedding<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Embedding<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Embedding<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Embedding<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Embedding<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Embedding<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Embedding<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Embedding<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Embedding<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Embedding<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Embedding<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Embedding<X>::Error = never
+pub fn battersea_kit_embedding::Embedding<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Embedding<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Embedding<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Embedding<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Embedding<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Embedding<X>::Owned = T
+pub fn battersea_kit_embedding::Embedding<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Embedding<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Embedding<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Embedding<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Embedding<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Embedding<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Embedding<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Embedding<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Embedding<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Embedding<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Embedding<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Embedding<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Embedding<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Embedding<X>
+pub type battersea_kit_embedding::Embedding<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Embedding<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::Item<X>
+pub battersea_kit_embedding::types::Item::extension: X
+pub battersea_kit_embedding::types::Item::subject: core::option::Option<battersea_work::record::SubjectId>
+pub battersea_kit_embedding::types::Item::text: alloc::string::String
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Item<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Item<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Item<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Item<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Item<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Item<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Item<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Item<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Item<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Item<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Item<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Item<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Item<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Item<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Item<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Item<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Item<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Item<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Item<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Item<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Item<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Item<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Item<X>::Error = never
+pub fn battersea_kit_embedding::Item<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Item<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Item<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Item<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Item<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Item<X>::Owned = T
+pub fn battersea_kit_embedding::Item<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Item<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Item<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Item<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Item<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Item<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Item<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Item<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Item<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Item<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Item<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Item<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Item<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Item<X>
+pub type battersea_kit_embedding::Item<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Item<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::Items<X>
+pub battersea_kit_embedding::types::Items::assignment: core::option::Option<battersea_work::record::AssignmentId>
+pub battersea_kit_embedding::types::Items::items: alloc::vec::Vec<battersea_kit_embedding::Item<X>>
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Items<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Items<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Items<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Items<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Items<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Items<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Items<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Items<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Items<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Items<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Items<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Items<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Items<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Items<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Items<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Items<X>::Error = never
+pub fn battersea_kit_embedding::Items<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Items<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Items<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Items<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Items<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Items<X>::Owned = T
+pub fn battersea_kit_embedding::Items<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Items<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Items<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Items<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Items<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Items<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Items<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Items<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Items<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Items<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Items<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Items<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Items<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Items<X>
+pub type battersea_kit_embedding::Items<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Items<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::Neighbour<X>
+pub battersea_kit_embedding::types::Neighbour::distance: f32
+pub battersea_kit_embedding::types::Neighbour::extension: X
+pub battersea_kit_embedding::types::Neighbour::subject: battersea_work::record::SubjectId
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Neighbour<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Neighbour<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Neighbour<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Neighbour<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Neighbour<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Neighbour<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Neighbour<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Neighbour<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Neighbour<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Neighbour<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Neighbour<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Neighbour<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Neighbour<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Neighbour<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Neighbour<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Neighbour<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Neighbour<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Neighbour<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Neighbour<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Neighbour<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Neighbour<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Neighbour<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Neighbour<X>::Error = never
+pub fn battersea_kit_embedding::Neighbour<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Neighbour<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Neighbour<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Neighbour<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Neighbour<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Neighbour<X>::Owned = T
+pub fn battersea_kit_embedding::Neighbour<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Neighbour<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Neighbour<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Neighbour<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Neighbour<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Neighbour<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Neighbour<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Neighbour<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Neighbour<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Neighbour<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Neighbour<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Neighbour<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Neighbour<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Neighbour<X>
+pub type battersea_kit_embedding::Neighbour<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Neighbour<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::Reservation
+pub battersea_kit_embedding::types::Reservation::estimate: battersea_kit_embedding::SpendEstimate
+pub battersea_kit_embedding::types::Reservation::id: alloc::string::String
+pub battersea_kit_embedding::types::Reservation::node: alloc::string::String
+impl core::clone::Clone for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::clone(&self) -> Self
+impl core::cmp::Eq for battersea_kit_embedding::Reservation
+impl core::cmp::PartialEq for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for battersea_kit_embedding::Reservation
+impl schemars::JsonSchema for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::inline_schema() -> bool
+pub fn battersea_kit_embedding::Reservation::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Reservation::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Reservation::schema_name() -> alloc::borrow::Cow<'static, str>
+impl serde_core::ser::Serialize for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for battersea_kit_embedding::Reservation
+impl core::marker::Send for battersea_kit_embedding::Reservation
+impl core::marker::Sync for battersea_kit_embedding::Reservation
+impl core::marker::Unpin for battersea_kit_embedding::Reservation
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::Reservation
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Reservation
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Reservation
+impl<Q, K> equivalent::Equivalent<K> for battersea_kit_embedding::Reservation where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::equivalent(&self, &K) -> bool
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Reservation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Reservation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Reservation where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Reservation::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Reservation where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Reservation::Error = never
+pub fn battersea_kit_embedding::Reservation::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Reservation where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Reservation::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Reservation::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Reservation where T: core::clone::Clone
+pub type battersea_kit_embedding::Reservation::Owned = T
+pub fn battersea_kit_embedding::Reservation::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Reservation::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Reservation where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Reservation where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Reservation where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Reservation where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Reservation::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Reservation where T: core::clone::Clone
+pub fn battersea_kit_embedding::Reservation::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Reservation where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Reservation
+pub type battersea_kit_embedding::Reservation::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Reservation where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::RunState<X>
+pub battersea_kit_embedding::types::RunState::reservations: alloc::vec::Vec<battersea_kit_embedding::Reservation>
+pub battersea_kit_embedding::types::RunState::scope: battersea_work::record::ScopeId
+pub battersea_kit_embedding::types::RunState::staged: alloc::vec::Vec<battersea_kit_embedding::Stored<X>>
+impl<X: serde_core::de::DeserializeOwned> battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::from_versioned(&serde_json::value::Value) -> core::result::Result<Self, alloc::string::String>
+impl<X: serde_core::ser::Serialize> battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::to_versioned(&self) -> core::result::Result<serde_json::value::Value, alloc::string::String>
+impl<X> battersea_kit_embedding::RunState<X>
+pub const battersea_kit_embedding::RunState<X>::STATE_VERSION: u32
+pub fn battersea_kit_embedding::RunState<X>::new(battersea_work::record::ScopeId) -> Self
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::RunState<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::RunState<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::RunState<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::RunState<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::RunState<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::RunState<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::RunState<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::RunState<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::RunState<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::RunState<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::RunState<X>::Error = never
+pub fn battersea_kit_embedding::RunState<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::RunState<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::RunState<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::RunState<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::RunState<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::RunState<X>::Owned = T
+pub fn battersea_kit_embedding::RunState<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::RunState<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::RunState<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::RunState<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::RunState<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::RunState<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::RunState<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::RunState<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::RunState<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::RunState<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::RunState<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::RunState<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::RunState<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::RunState<X>
+pub type battersea_kit_embedding::RunState<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::RunState<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::SpendEstimate
+pub battersea_kit_embedding::types::SpendEstimate::texts: u64
+pub battersea_kit_embedding::types::SpendEstimate::tokens: u64
+impl core::clone::Clone for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::clone(&self) -> Self
+impl core::cmp::Eq for battersea_kit_embedding::SpendEstimate
+impl core::cmp::PartialEq for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for battersea_kit_embedding::SpendEstimate
+impl core::marker::StructuralPartialEq for battersea_kit_embedding::SpendEstimate
+impl schemars::JsonSchema for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::inline_schema() -> bool
+pub fn battersea_kit_embedding::SpendEstimate::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::SpendEstimate::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::SpendEstimate::schema_name() -> alloc::borrow::Cow<'static, str>
+impl serde_core::ser::Serialize for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for battersea_kit_embedding::SpendEstimate
+impl core::marker::Send for battersea_kit_embedding::SpendEstimate
+impl core::marker::Sync for battersea_kit_embedding::SpendEstimate
+impl core::marker::Unpin for battersea_kit_embedding::SpendEstimate
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::SpendEstimate
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::SpendEstimate
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::SpendEstimate
+impl<Q, K> equivalent::Equivalent<K> for battersea_kit_embedding::SpendEstimate where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::equivalent(&self, &K) -> bool
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::SpendEstimate where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::SpendEstimate where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::SpendEstimate where U: core::convert::From<T>
+pub fn battersea_kit_embedding::SpendEstimate::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::SpendEstimate where U: core::convert::Into<T>
+pub type battersea_kit_embedding::SpendEstimate::Error = never
+pub fn battersea_kit_embedding::SpendEstimate::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::SpendEstimate where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::SpendEstimate::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::SpendEstimate::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::SpendEstimate where T: core::clone::Clone
+pub type battersea_kit_embedding::SpendEstimate::Owned = T
+pub fn battersea_kit_embedding::SpendEstimate::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::SpendEstimate::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::SpendEstimate where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::SpendEstimate where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::SpendEstimate where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::SpendEstimate where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::SpendEstimate::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::SpendEstimate where T: core::clone::Clone
+pub fn battersea_kit_embedding::SpendEstimate::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> outref::AsOut<T> for battersea_kit_embedding::SpendEstimate where T: core::marker::Copy
+pub fn battersea_kit_embedding::SpendEstimate::as_out(&mut self) -> outref::Out<'_, T>
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::SpendEstimate where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::SpendEstimate
+pub type battersea_kit_embedding::SpendEstimate::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::SpendEstimate where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::Stored<X>
+pub battersea_kit_embedding::types::Stored::extension: X
+pub battersea_kit_embedding::types::Stored::model: battersea_model::embedding::EmbeddingModel
+pub battersea_kit_embedding::types::Stored::subject: battersea_work::record::SubjectId
+pub battersea_kit_embedding::types::Stored::vector: alloc::vec::Vec<f32>
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Stored<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Stored<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Stored<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Stored<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Stored<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Stored<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Stored<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Stored<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Stored<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Stored<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Stored<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Stored<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Stored<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Stored<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Stored<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Stored<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Stored<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Stored<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Stored<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Stored<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Stored<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Stored<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Stored<X>::Error = never
+pub fn battersea_kit_embedding::Stored<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Stored<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Stored<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Stored<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Stored<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Stored<X>::Owned = T
+pub fn battersea_kit_embedding::Stored<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Stored<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Stored<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Stored<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Stored<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Stored<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Stored<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Stored<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Stored<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Stored<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Stored<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Stored<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Stored<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Stored<X>
+pub type battersea_kit_embedding::Stored<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Stored<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::types::Vectors<X>
+pub battersea_kit_embedding::types::Vectors::assignment: core::option::Option<battersea_work::record::AssignmentId>
+pub battersea_kit_embedding::types::Vectors::embeddings: alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>
+pub battersea_kit_embedding::types::Vectors::model: battersea_model::embedding::EmbeddingModel
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Vectors<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Vectors<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Vectors<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Vectors<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Vectors<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Vectors<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Vectors<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Vectors<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Vectors<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Vectors<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Vectors<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Vectors<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Vectors<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Vectors<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Vectors<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Vectors<X>::Error = never
+pub fn battersea_kit_embedding::Vectors<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Vectors<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Vectors<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Vectors<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Vectors<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Vectors<X>::Owned = T
+pub fn battersea_kit_embedding::Vectors<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Vectors<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Vectors<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Vectors<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Vectors<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Vectors<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Vectors<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Vectors<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Vectors<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Vectors<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Vectors<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Vectors<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Vectors<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Vectors<X>
+pub type battersea_kit_embedding::Vectors<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Vectors<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::types::distance(&[f32], &[f32]) -> f32
+pub fn battersea_kit_embedding::types::token_schemas(&serde_json::value::Value) -> alloc::vec::Vec<(&'static str, serde_json::value::Value)>
+pub struct battersea_kit_embedding::Embedding<X>
+pub battersea_kit_embedding::Embedding::extension: X
+pub battersea_kit_embedding::Embedding::subject: core::option::Option<battersea_work::record::SubjectId>
+pub battersea_kit_embedding::Embedding::vector: alloc::vec::Vec<f32>
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Embedding<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Embedding<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Embedding<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Embedding<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Embedding<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Embedding<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Embedding<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Embedding<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Embedding<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Embedding<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Embedding<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Embedding<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Embedding<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Embedding<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Embedding<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Embedding<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Embedding<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Embedding<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Embedding<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Embedding<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Embedding<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Embedding<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Embedding<X>::Error = never
+pub fn battersea_kit_embedding::Embedding<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Embedding<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Embedding<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Embedding<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Embedding<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Embedding<X>::Owned = T
+pub fn battersea_kit_embedding::Embedding<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Embedding<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Embedding<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Embedding<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Embedding<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Embedding<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Embedding<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Embedding<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Embedding<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Embedding<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Embedding<X>
+pub fn battersea_kit_embedding::Embedding<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Embedding<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Embedding<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Embedding<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Embedding<X>
+pub type battersea_kit_embedding::Embedding<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Embedding<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Item<X>
+pub battersea_kit_embedding::Item::extension: X
+pub battersea_kit_embedding::Item::subject: core::option::Option<battersea_work::record::SubjectId>
+pub battersea_kit_embedding::Item::text: alloc::string::String
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Item<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Item<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Item<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Item<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Item<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Item<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Item<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Item<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Item<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Item<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Item<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Item<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Item<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Item<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Item<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Item<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Item<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Item<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Item<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Item<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Item<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Item<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Item<X>::Error = never
+pub fn battersea_kit_embedding::Item<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Item<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Item<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Item<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Item<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Item<X>::Owned = T
+pub fn battersea_kit_embedding::Item<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Item<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Item<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Item<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Item<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Item<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Item<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Item<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Item<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Item<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Item<X>
+pub fn battersea_kit_embedding::Item<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Item<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Item<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Item<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Item<X>
+pub type battersea_kit_embedding::Item<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Item<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Items<X>
+pub battersea_kit_embedding::Items::assignment: core::option::Option<battersea_work::record::AssignmentId>
+pub battersea_kit_embedding::Items::items: alloc::vec::Vec<battersea_kit_embedding::Item<X>>
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Items<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Items<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Items<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Items<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Items<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Items<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Items<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Items<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Items<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Items<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Items<X> where alloc::vec::Vec<battersea_kit_embedding::Item<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Items<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Items<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Items<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Items<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Items<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Items<X>::Error = never
+pub fn battersea_kit_embedding::Items<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Items<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Items<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Items<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Items<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Items<X>::Owned = T
+pub fn battersea_kit_embedding::Items<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Items<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Items<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Items<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Items<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Items<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Items<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Items<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Items<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Items<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Items<X>
+pub fn battersea_kit_embedding::Items<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Items<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Items<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Items<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Items<X>
+pub type battersea_kit_embedding::Items<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Items<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Neighbour<X>
+pub battersea_kit_embedding::Neighbour::distance: f32
+pub battersea_kit_embedding::Neighbour::extension: X
+pub battersea_kit_embedding::Neighbour::subject: battersea_work::record::SubjectId
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Neighbour<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Neighbour<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Neighbour<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Neighbour<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Neighbour<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Neighbour<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Neighbour<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Neighbour<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Neighbour<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Neighbour<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Neighbour<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Neighbour<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Neighbour<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Neighbour<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Neighbour<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Neighbour<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Neighbour<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Neighbour<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Neighbour<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Neighbour<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Neighbour<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Neighbour<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Neighbour<X>::Error = never
+pub fn battersea_kit_embedding::Neighbour<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Neighbour<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Neighbour<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Neighbour<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Neighbour<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Neighbour<X>::Owned = T
+pub fn battersea_kit_embedding::Neighbour<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Neighbour<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Neighbour<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Neighbour<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Neighbour<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Neighbour<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Neighbour<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Neighbour<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Neighbour<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Neighbour<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Neighbour<X>
+pub fn battersea_kit_embedding::Neighbour<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Neighbour<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Neighbour<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Neighbour<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Neighbour<X>
+pub type battersea_kit_embedding::Neighbour<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Neighbour<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Options
+pub battersea_kit_embedding::Options::extension_schema: serde_json::value::Value
+impl core::clone::Clone for battersea_kit_embedding::Options
+pub fn battersea_kit_embedding::Options::clone(&self) -> Self
+impl core::fmt::Debug for battersea_kit_embedding::Options
+pub fn battersea_kit_embedding::Options::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for battersea_kit_embedding::Options
+impl core::marker::Send for battersea_kit_embedding::Options
+impl core::marker::Sync for battersea_kit_embedding::Options
+impl core::marker::Unpin for battersea_kit_embedding::Options
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::Options
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Options
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Options
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Options where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Options where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Options where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Options::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Options where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Options::Error = never
+pub fn battersea_kit_embedding::Options::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Options where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Options::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Options::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Options where T: core::clone::Clone
+pub type battersea_kit_embedding::Options::Owned = T
+pub fn battersea_kit_embedding::Options::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Options::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Options where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Options::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Options where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Options::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Options where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Options::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Options where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Options::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Options
+pub fn battersea_kit_embedding::Options::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Options where T: core::clone::Clone
+pub fn battersea_kit_embedding::Options::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Options
+pub type battersea_kit_embedding::Options::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Options where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Reservation
+pub battersea_kit_embedding::Reservation::estimate: battersea_kit_embedding::SpendEstimate
+pub battersea_kit_embedding::Reservation::id: alloc::string::String
+pub battersea_kit_embedding::Reservation::node: alloc::string::String
+impl core::clone::Clone for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::clone(&self) -> Self
+impl core::cmp::Eq for battersea_kit_embedding::Reservation
+impl core::cmp::PartialEq for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for battersea_kit_embedding::Reservation
+impl schemars::JsonSchema for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::inline_schema() -> bool
+pub fn battersea_kit_embedding::Reservation::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Reservation::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Reservation::schema_name() -> alloc::borrow::Cow<'static, str>
+impl serde_core::ser::Serialize for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for battersea_kit_embedding::Reservation
+impl core::marker::Send for battersea_kit_embedding::Reservation
+impl core::marker::Sync for battersea_kit_embedding::Reservation
+impl core::marker::Unpin for battersea_kit_embedding::Reservation
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::Reservation
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Reservation
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Reservation
+impl<Q, K> equivalent::Equivalent<K> for battersea_kit_embedding::Reservation where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::equivalent(&self, &K) -> bool
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Reservation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Reservation where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Reservation where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Reservation::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Reservation where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Reservation::Error = never
+pub fn battersea_kit_embedding::Reservation::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Reservation where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Reservation::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Reservation::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Reservation where T: core::clone::Clone
+pub type battersea_kit_embedding::Reservation::Owned = T
+pub fn battersea_kit_embedding::Reservation::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Reservation::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Reservation where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Reservation where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Reservation where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Reservation::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Reservation where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Reservation::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Reservation
+pub fn battersea_kit_embedding::Reservation::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Reservation where T: core::clone::Clone
+pub fn battersea_kit_embedding::Reservation::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Reservation where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Reservation
+pub type battersea_kit_embedding::Reservation::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Reservation where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::RunState<X>
+pub battersea_kit_embedding::RunState::reservations: alloc::vec::Vec<battersea_kit_embedding::Reservation>
+pub battersea_kit_embedding::RunState::scope: battersea_work::record::ScopeId
+pub battersea_kit_embedding::RunState::staged: alloc::vec::Vec<battersea_kit_embedding::Stored<X>>
+impl<X: serde_core::de::DeserializeOwned> battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::from_versioned(&serde_json::value::Value) -> core::result::Result<Self, alloc::string::String>
+impl<X: serde_core::ser::Serialize> battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::to_versioned(&self) -> core::result::Result<serde_json::value::Value, alloc::string::String>
+impl<X> battersea_kit_embedding::RunState<X>
+pub const battersea_kit_embedding::RunState<X>::STATE_VERSION: u32
+pub fn battersea_kit_embedding::RunState<X>::new(battersea_work::record::ScopeId) -> Self
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::RunState<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::RunState<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::RunState<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::RunState<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::RunState<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::RunState<X> where alloc::vec::Vec<battersea_kit_embedding::Stored<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::RunState<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::RunState<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::RunState<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::RunState<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::RunState<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::RunState<X>::Error = never
+pub fn battersea_kit_embedding::RunState<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::RunState<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::RunState<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::RunState<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::RunState<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::RunState<X>::Owned = T
+pub fn battersea_kit_embedding::RunState<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::RunState<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::RunState<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::RunState<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::RunState<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::RunState<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::RunState<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::RunState<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::RunState<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::RunState<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::RunState<X>
+pub fn battersea_kit_embedding::RunState<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::RunState<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::RunState<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::RunState<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::RunState<X>
+pub type battersea_kit_embedding::RunState<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::RunState<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::SpendEstimate
+pub battersea_kit_embedding::SpendEstimate::texts: u64
+pub battersea_kit_embedding::SpendEstimate::tokens: u64
+impl core::clone::Clone for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::clone(&self) -> Self
+impl core::cmp::Eq for battersea_kit_embedding::SpendEstimate
+impl core::cmp::PartialEq for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for battersea_kit_embedding::SpendEstimate
+impl core::marker::StructuralPartialEq for battersea_kit_embedding::SpendEstimate
+impl schemars::JsonSchema for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::inline_schema() -> bool
+pub fn battersea_kit_embedding::SpendEstimate::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::SpendEstimate::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::SpendEstimate::schema_name() -> alloc::borrow::Cow<'static, str>
+impl serde_core::ser::Serialize for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for battersea_kit_embedding::SpendEstimate
+impl core::marker::Send for battersea_kit_embedding::SpendEstimate
+impl core::marker::Sync for battersea_kit_embedding::SpendEstimate
+impl core::marker::Unpin for battersea_kit_embedding::SpendEstimate
+impl core::marker::UnsafeUnpin for battersea_kit_embedding::SpendEstimate
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::SpendEstimate
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::SpendEstimate
+impl<Q, K> equivalent::Equivalent<K> for battersea_kit_embedding::SpendEstimate where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::equivalent(&self, &K) -> bool
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::SpendEstimate where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::SpendEstimate where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::SpendEstimate where U: core::convert::From<T>
+pub fn battersea_kit_embedding::SpendEstimate::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::SpendEstimate where U: core::convert::Into<T>
+pub type battersea_kit_embedding::SpendEstimate::Error = never
+pub fn battersea_kit_embedding::SpendEstimate::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::SpendEstimate where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::SpendEstimate::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::SpendEstimate::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::SpendEstimate where T: core::clone::Clone
+pub type battersea_kit_embedding::SpendEstimate::Owned = T
+pub fn battersea_kit_embedding::SpendEstimate::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::SpendEstimate::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::SpendEstimate where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::SpendEstimate where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::SpendEstimate where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::SpendEstimate::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::SpendEstimate where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::SpendEstimate::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::SpendEstimate
+pub fn battersea_kit_embedding::SpendEstimate::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::SpendEstimate where T: core::clone::Clone
+pub fn battersea_kit_embedding::SpendEstimate::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> outref::AsOut<T> for battersea_kit_embedding::SpendEstimate where T: core::marker::Copy
+pub fn battersea_kit_embedding::SpendEstimate::as_out(&mut self) -> outref::Out<'_, T>
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::SpendEstimate where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::SpendEstimate
+pub type battersea_kit_embedding::SpendEstimate::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::SpendEstimate where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Stored<X>
+pub battersea_kit_embedding::Stored::extension: X
+pub battersea_kit_embedding::Stored::model: battersea_model::embedding::EmbeddingModel
+pub battersea_kit_embedding::Stored::subject: battersea_work::record::SubjectId
+pub battersea_kit_embedding::Stored::vector: alloc::vec::Vec<f32>
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Stored<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Stored<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Stored<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Stored<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Stored<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Stored<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Stored<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Stored<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Stored<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Stored<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Stored<X> where X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Stored<X> where X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Stored<X> where X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Stored<X> where X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Stored<X> where X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Stored<X> where X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Stored<X> where X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Stored<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Stored<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Stored<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Stored<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Stored<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Stored<X>::Error = never
+pub fn battersea_kit_embedding::Stored<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Stored<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Stored<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Stored<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Stored<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Stored<X>::Owned = T
+pub fn battersea_kit_embedding::Stored<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Stored<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Stored<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Stored<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Stored<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Stored<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Stored<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Stored<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Stored<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Stored<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Stored<X>
+pub fn battersea_kit_embedding::Stored<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Stored<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Stored<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Stored<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Stored<X>
+pub type battersea_kit_embedding::Stored<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Stored<X> where T: ?core::marker::Sized
+pub struct battersea_kit_embedding::Vectors<X>
+pub battersea_kit_embedding::Vectors::assignment: core::option::Option<battersea_work::record::AssignmentId>
+pub battersea_kit_embedding::Vectors::embeddings: alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>
+pub battersea_kit_embedding::Vectors::model: battersea_model::embedding::EmbeddingModel
+impl<'de, X> serde_core::de::Deserialize<'de> for battersea_kit_embedding::Vectors<X> where X: serde_core::de::Deserialize<'de>
+pub fn battersea_kit_embedding::Vectors<X>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<X: core::clone::Clone> core::clone::Clone for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::clone(&self) -> Self
+impl<X: core::cmp::PartialEq> core::cmp::PartialEq for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::eq(&self, &Self) -> bool
+impl<X: core::cmp::PartialEq> core::marker::StructuralPartialEq for battersea_kit_embedding::Vectors<X>
+impl<X: core::fmt::Debug> core::fmt::Debug for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<X> schemars::JsonSchema for battersea_kit_embedding::Vectors<X> where X: schemars::JsonSchema
+pub fn battersea_kit_embedding::Vectors<X>::inline_schema() -> bool
+pub fn battersea_kit_embedding::Vectors<X>::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
+pub fn battersea_kit_embedding::Vectors<X>::schema_id() -> alloc::borrow::Cow<'static, str>
+pub fn battersea_kit_embedding::Vectors<X>::schema_name() -> alloc::borrow::Cow<'static, str>
+impl<X> serde_core::ser::Serialize for battersea_kit_embedding::Vectors<X> where X: serde_core::ser::Serialize
+pub fn battersea_kit_embedding::Vectors<X>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<X> core::marker::Freeze for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::Vectors<X> where alloc::vec::Vec<battersea_kit_embedding::Embedding<X>>: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::Vectors<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::Vectors<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit_embedding::Vectors<X> where U: core::convert::From<T>
+pub fn battersea_kit_embedding::Vectors<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::Vectors<X> where U: core::convert::Into<T>
+pub type battersea_kit_embedding::Vectors<X>::Error = never
+pub fn battersea_kit_embedding::Vectors<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::Vectors<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit_embedding::Vectors<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit_embedding::Vectors<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit_embedding::Vectors<X> where T: core::clone::Clone
+pub type battersea_kit_embedding::Vectors<X>::Owned = T
+pub fn battersea_kit_embedding::Vectors<X>::clone_into(&self, &mut T)
+pub fn battersea_kit_embedding::Vectors<X>::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit_embedding::Vectors<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit_embedding::Vectors<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::Vectors<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Vectors<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::Vectors<X> where T: ?core::marker::Sized
+pub fn battersea_kit_embedding::Vectors<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit_embedding::Vectors<X> where T: core::clone::Clone
+pub unsafe fn battersea_kit_embedding::Vectors<X>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit_embedding::Vectors<X>
+pub fn battersea_kit_embedding::Vectors<X>::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit_embedding::Vectors<X> where T: core::clone::Clone
+pub fn battersea_kit_embedding::Vectors<X>::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> serde_core::de::DeserializeOwned for battersea_kit_embedding::Vectors<X> where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for battersea_kit_embedding::Vectors<X>
+pub type battersea_kit_embedding::Vectors<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::Vectors<X> where T: ?core::marker::Sized
+pub const battersea_kit_embedding::KIT: battersea_kit::kit::Kit
+pub const battersea_kit_embedding::MANIFEST: &str
+pub const battersea_kit_embedding::NAME: &str
+pub const battersea_kit_embedding::TOKEN_TYPES: &[&str]
+pub trait battersea_kit_embedding::Port: battersea_runtime::host::ExecutionHost
+pub type battersea_kit_embedding::Port::Extension: serde_core::ser::Serialize + serde_core::de::DeserializeOwned + core::clone::Clone + core::default::Default + core::marker::Send + core::marker::Sync + 'static
+pub type battersea_kit_embedding::Port::Work: battersea_work::store::Store + 'static
+pub fn battersea_kit_embedding::Port::embedder(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::embedding::EmbeddingAdapter>, Self::Error>
+pub fn battersea_kit_embedding::Port::items<'life0, 'life1, 'life2, 'life3, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 [battersea_work::record::SubjectId]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Item<Self::Extension>>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait
+pub fn battersea_kit_embedding::Port::nearest<'life0, 'life1, 'life2, 'life3, 'life4, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 battersea_model::embedding::EmbeddingModel, &'life4 [f32], usize) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Neighbour<Self::Extension>>, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait
+pub fn battersea_kit_embedding::Port::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_embedding::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_embedding::Reservation, Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit_embedding::Port::run_state(&mut Self::State) -> &mut battersea_kit_embedding::RunState<Self::Extension>
+pub fn battersea_kit_embedding::Port::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Reservation, u64) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::Port::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Stored<Self::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), Self::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::Port::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<Self::Work>>
+impl battersea_kit_embedding::port::Port for battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
+pub type battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::Extension = serde_json::value::Value
+pub type battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::Work = battersea_work::memory::MemoryStore
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::embedder(&self, &Self::State, &str) -> core::result::Result<alloc::rcs::arc::Arc<dyn battersea_model::embedding::EmbeddingAdapter>, battersea_kit::reference::ReferenceError>
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::items<'life0, 'life1, 'life2, 'life3, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 [battersea_work::record::SubjectId]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Item<battersea_kit_embedding::reference::Extension>>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::nearest<'life0, 'life1, 'life2, 'life3, 'life4, 'async_trait>(&'life0 self, &'life1 Self::State, &'life2 battersea_work::record::ScopeId, &'life3 battersea_model::embedding::EmbeddingModel, &'life4 [f32], usize) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_kit_embedding::Neighbour<battersea_kit_embedding::reference::Extension>>, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait, 'life3: 'async_trait, 'life4: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_kit_embedding::SpendEstimate) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_kit_embedding::Reservation, battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::run_state(&mut Self::State) -> &mut battersea_kit_embedding::RunState<battersea_kit_embedding::reference::Extension>
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Reservation, u64) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_kit_embedding::Stored<battersea_kit_embedding::reference::Extension>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_kit::reference::ReferenceError>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
+pub fn battersea_kit_embedding::distance(&[f32], &[f32]) -> f32
+pub fn battersea_kit_embedding::register_handlers<H: battersea_kit_embedding::port::Port>(&mut battersea_runtime::registry::RegistryBuilder<H>) -> core::result::Result<(), alloc::string::String>
+pub fn battersea_kit_embedding::register_token_types(&mut battersea_flow::registry::Registry, &battersea_kit_embedding::Options) -> core::result::Result<(), alloc::string::String>
+pub fn battersea_kit_embedding::token_schemas(&serde_json::value::Value) -> alloc::vec::Vec<(&'static str, serde_json::value::Value)>

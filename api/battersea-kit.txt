@@ -736,6 +736,8 @@ pub type battersea_kit::reference::ReferenceState<X>::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::reference::ReferenceState<X> where T: ?core::marker::Sized
 pub type battersea_kit::reference::Completion<X> = (dyn core::ops::function::Fn(&mut battersea_kit::reference::ReferenceState<X>) -> core::result::Result<(), alloc::string::String> + core::marker::Send + core::marker::Sync)
 pub type battersea_kit::reference::LogicOutputs = (dyn core::ops::function::Fn(&battersea_flow::types::FlowNode, &battersea_flow::types::FlowNodeDefinition, &[battersea_flow::types::FlowActionPortDefinition], &[battersea_flow::types::FlowSignalPortDefinition], &std::collections::hash::set::HashSet<alloc::string::String>, bool) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String> + core::marker::Send + core::marker::Sync)
+pub mod battersea_kit::schema
+pub fn battersea_kit::schema::embed_extension(&mut serde_json::value::Value, &serde_json::value::Value)
 pub mod battersea_kit::text
 pub struct battersea_kit::text::RingBuffer
 impl battersea_kit::text::RingBuffer

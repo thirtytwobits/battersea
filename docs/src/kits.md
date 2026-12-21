@@ -33,6 +33,8 @@ kit with work to assign to runs over time defines passes of the
 
 The [conversation kit](contracts/kit-conversation.md) is the chat loop over your transcript,
 model, tools and spend, with compaction and refinement; `examples/kit-conversation` implements
+its port over files. The [embedding kit](contracts/kit-embedding.md) embeds your texts as
+they change and finds the stored vectors nearest a query; `examples/kit-embedding` implements
 its port over files.
 
 1. Implement the kit's `Port` on your `ExecutionHost`, projecting the kit's `RunState` out of

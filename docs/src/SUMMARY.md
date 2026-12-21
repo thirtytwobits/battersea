@@ -28,6 +28,7 @@
   - [Untrusted execution](contracts/isolation.md)
   - [Kits](contracts/kits.md)
   - [Conversation kit](contracts/kit-conversation.md)
+  - [Embedding kit](contracts/kit-embedding.md)
   - [Work coordinator](contracts/work.md)
 - [Examples](examples.md)
   - [Editor server](editor-server.md)

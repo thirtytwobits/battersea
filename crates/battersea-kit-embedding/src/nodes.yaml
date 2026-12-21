@@ -1,0 +1,132 @@
+formatter_blocks:
+  # ------------------------------------------------------------------
+  # The text the kit's sources render for an embedding model.
+  # EmbeddingSource.items and EmbeddingQuery.text reference these blocks; an
+  # application overrides one by listing a manifest holding only
+  # formatter_blocks after the kit's. The handlers bind text.
+  # ------------------------------------------------------------------
+  embedding.item:
+    bindings:
+      - text
+    template:
+      kind: text
+      text: "{text}"
+  embedding.query:
+    bindings:
+      - text
+    template:
+      kind: text
+      text: "{text}"
+
+node_definitions:
+  - class_name: EmbeddingSource
+    handler_id: embedding.source
+    short_description: The subjects of an assignment.
+    long_description: Emits the subjects the activation's assignment leases, each with its text.
+    kind: source
+    interfaces:
+      - IFlowNodeActivate
+    output_ports:
+      - name: items
+        kind: output
+        token_type: embedding.items
+        mode: final_value
+        phase: snapshot
+        short_description: The assignment's subjects and the text to embed for each.
+        formatter:
+          kind: prompt_template
+          default:
+            ref: embedding.item
+
+  - class_name: EmbeddingQuery
+    handler_id: embedding.query
+    short_description: The text to search for.
+    long_description: Emits the activation's query value as the text to embed.
+    kind: source
+    interfaces:
+      - IFlowNodeActivate
+    output_ports:
+      - name: text
+        kind: output
+        token_type: prompt.fragment
+        mode: final_value
+        phase: snapshot
+        short_description: The query as text.
+        formatter:
+          kind: prompt_template
+          default:
+            ref: embedding.query
+
+  - class_name: EmbeddingEmbed
+    handler_id: embedding.embed
+    short_description: Calls the embedding model.
+    long_description: Turns each text it receives into a vector, in batches within the adapter's limit, reserving spend for each batch.
+    kind: inline
+    input_ports:
+      - name: texts
+        kind: input
+        token_type: oneof
+        accepted_token_types:
+          - embedding.items
+          - prompt.fragment
+          - chat.raw
+        mode: final_value
+        phase: execution
+        short_description: The items of an assignment, or one text.
+    output_ports:
+      - name: vectors
+        kind: output
+        token_type: embedding.vectors
+        mode: final_value
+        phase: execution
+        short_description: One vector for each text, with the model that made them.
+    failure_ports:
+      - name: failure
+        phase: execution
+
+  - class_name: EmbeddingOutput
+    handler_id: embedding.output
+    short_description: Stages vectors for the vector store.
+    long_description: Stages each vector it receives against the assignment that leases its subject.
+    kind: sink
+    input_ports:
+      - name: vectors
+        kind: input
+        token_type: embedding.vectors
+        mode: final_value
+        phase: execution
+    failure_ports:
+      - name: failure
+        phase: execution
+
+  - class_name: EmbeddingNearest
+    handler_id: embedding.nearest
+    short_description: Finds the nearest stored vectors.
+    long_description: Returns the subjects whose stored vectors lie nearest the query vector, with their distances, the nearest first.
+    kind: inline
+    parameters:
+      - name: limit
+        datatype:
+          kind: int
+        editor:
+          kind: unsigned
+          min: 1
+          default_value: 10
+        short_description: The most subjects returned.
+    input_ports:
+      - name: query
+        kind: input
+        token_type: embedding.vectors
+        mode: final_value
+        phase: execution
+        short_description: The query, as one vector.
+    output_ports:
+      - name: neighbours
+        kind: output
+        token_type: embedding.neighbours
+        mode: final_value
+        phase: execution
+        short_description: The nearest subjects and their distances.
+    failure_ports:
+      - name: failure
+        phase: execution

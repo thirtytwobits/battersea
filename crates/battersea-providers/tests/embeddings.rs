@@ -59,6 +59,22 @@ mod mock {
         let refused = MockEmbeddingAdapter::new(0).err().unwrap();
         assert_eq!(refused.kind, ErrorKind::InvalidRequest);
     }
+
+    #[tokio::test]
+    async fn the_mock_estimates_a_token_for_every_four_characters_of_each_text() {
+        let adapter = MockEmbeddingAdapter::new(4).unwrap();
+        let count = |batch: &[&str]| {
+            let batch = texts(batch);
+            let adapter = &adapter;
+            async move { adapter.count_tokens(&batch).await.unwrap() }
+        };
+        assert_eq!(count(&[]).await, 0);
+        assert_eq!(count(&[""]).await, 0);
+        assert_eq!(count(&["cat"]).await, 1);
+        assert_eq!(count(&["the cat"]).await, 2);
+        // Each text is rounded up on its own.
+        assert_eq!(count(&["cat", "the cat", ""]).await, 3);
+    }
 }
 
 #[cfg(feature = "local-embedding")]
@@ -95,6 +111,21 @@ mod local {
             .map(|component| (component / length) as f32)
             .collect()
     }
+    #[tokio::test]
+    async fn the_local_model_counts_the_tokens_its_tokeniser_gives_it() {
+        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let count = |batch: &[&str]| {
+            let batch = texts(batch);
+            let adapter = &adapter;
+            async move { adapter.count_tokens(&batch).await.unwrap() }
+        };
+        assert_eq!(count(&[]).await, 0);
+        assert_eq!(count(&["the cat sat on the mat"]).await, 6);
+        // A word outside the vocabulary is not pooled, so it is not counted.
+        assert_eq!(count(&["the zebra sleeps"]).await, 2);
+        assert_eq!(count(&["The Cat", "", "where is the dog"]).await, 6);
+    }
+
     fn close(left: &[f32], right: &[f32]) -> bool {
         left.len() == right.len()
             && left

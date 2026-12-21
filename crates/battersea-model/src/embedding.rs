@@ -27,6 +27,15 @@ pub struct EmbeddingModel {
 pub trait EmbeddingAdapter: Send + Sync {
     /// The model the adapter runs.
     fn model(&self) -> &EmbeddingModel;
+    /// The most texts one call to [`embed`](Self::embed) takes; `None` is unbounded. A caller
+    /// with more texts makes several calls.
+    fn batch_limit(&self) -> Option<usize> {
+        None
+    }
+    /// The tokens the model reads for `texts` in one call to [`embed`](Self::embed): the
+    /// count the provider's tokeniser gives, or the adapter's estimate where the provider
+    /// has none to ask. A caller reads it to budget a call before making it.
+    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure>;
     /// One vector for each of `texts`, in the order given, each of the model's dimension.
     /// The same text gives the same vector on every call.
     async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure>;

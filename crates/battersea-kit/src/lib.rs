@@ -11,6 +11,7 @@ pub use error::{NodeError, NodeResult};
 pub mod kit;
 pub use kit::{pascal_case, Kit, KitError, GENERIC_KIT, SHARED_TOKEN_TYPES};
 pub mod reference;
+pub mod schema;
 pub use reference::{ReferenceError, ReferenceHost, ReferenceState};
 #[cfg(feature = "conformance")]
 pub mod conformance;
