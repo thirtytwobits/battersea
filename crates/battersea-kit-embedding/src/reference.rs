@@ -254,6 +254,7 @@ pub struct LetterEmbedder {
     limit: Option<usize>,
     calls: Mutex<Vec<usize>>,
     failing: AtomicBool,
+    failing_counts: AtomicBool,
 }
 impl LetterEmbedder {
     /// An embedder of `dimension` components with no batch limit, whose model is
@@ -268,6 +269,7 @@ impl LetterEmbedder {
             limit: None,
             calls: Mutex::default(),
             failing: AtomicBool::new(false),
+            failing_counts: AtomicBool::new(false),
         }
     }
     /// This embedder, taking at most `limit` texts in one call and refusing more.
@@ -275,9 +277,13 @@ impl LetterEmbedder {
         self.limit = Some(limit);
         self
     }
-    /// Whether every call from now fails.
+    /// Whether every call to `embed` from now fails.
     pub fn fail(&self, failing: bool) {
         self.failing.store(failing, Ordering::SeqCst);
+    }
+    /// Whether every token count from now fails.
+    pub fn fail_counts(&self, failing: bool) {
+        self.failing_counts.store(failing, Ordering::SeqCst);
     }
     /// The number of texts each call so far was given, in order.
     pub fn calls(&self) -> Vec<usize> {
@@ -306,6 +312,13 @@ impl EmbeddingAdapter for LetterEmbedder {
     }
     /// One token for each byte of each text.
     async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure> {
+        if self.failing_counts.load(Ordering::SeqCst) {
+            return Err(Failure::new(
+                "reference",
+                "The embedder is set to fail its token counts.",
+                ErrorKind::Mock,
+            ));
+        }
         Ok(texts.iter().map(|text| text.len() as u64).sum())
     }
     async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure> {

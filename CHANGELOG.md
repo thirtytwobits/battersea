@@ -41,6 +41,11 @@
   a host can tell whether an edit invalidates what it stored. A catalogue parameter that only
   bounds resources declares `shapes_output: false`; `ConversationBuffer.retain` does.
 
+### Documentation
+
+- The work coordinator, embeddings, conversation kit and embedding kit contracts are marked
+  implemented.
+
 ## 0.36.0
 
 ### Breaking

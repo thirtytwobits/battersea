@@ -459,6 +459,16 @@ async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
         embedder.embed(&texts(&["a"])).await.unwrap_err().kind,
         ErrorKind::Mock
     );
+    assert_eq!(embedder.count_tokens(&texts(&["a"])).await.unwrap(), 1);
+    embedder.fail_counts(true);
+    assert_eq!(
+        embedder
+            .count_tokens(&texts(&["a"]))
+            .await
+            .unwrap_err()
+            .kind,
+        ErrorKind::Mock
+    );
     assert_eq!(embedder.calls(), [3, 2, 1]);
     assert_eq!(LetterEmbedder::new(4).batch_limit(), None);
 }
@@ -619,6 +629,36 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
         .await
         .unwrap();
     assert!(done.iter().all(|entry| entry.state == EntryState::Done));
+}
+
+#[tokio::test]
+async fn a_failed_token_count_fails_the_run_before_anything_is_reserved_or_embedded() {
+    let host = host();
+    let kit = fresh(&host);
+    hold(&kit, &[("a", "a"), ("b", "ab")]).await;
+    let work = kit.store().work.clone();
+    let embedder = kit.store().embedder.clone();
+    let leased = work.next().await.unwrap().unwrap();
+
+    embedder.fail_counts(true);
+    let ran = run(
+        &host,
+        kit,
+        "uncounted",
+        &[],
+        MAP,
+        "source",
+        json!({"assignment": leased.id}),
+    )
+    .await;
+    assert_eq!(ran.reason(), Some(codes::PROVIDER_FAILED));
+    let kit = &ran.state.kit;
+    assert!(embedder.calls().is_empty());
+    assert!(kit.run.reservations.is_empty());
+    assert!(kit.store().ledger.is_empty());
+    assert!(kit.run.staged.is_empty());
+    assert!(held(kit).is_empty());
+    assert!(work.store().staged(&leased.id).await.unwrap().is_empty());
 }
 
 #[tokio::test]

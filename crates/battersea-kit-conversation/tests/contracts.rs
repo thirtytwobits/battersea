@@ -2,7 +2,7 @@
 //! records, the port on the reference host and compaction on the work coordinator.
 use battersea_flow::registry::Registry;
 use battersea_kit::{
-    conformance::{play, Outcome, Played, EPOCH_MS},
+    conformance::{play, Case, Outcome, Played, EPOCH_MS},
     Clock, KitError, ManualClock, ReferenceHost,
 };
 use battersea_kit_conversation::{
@@ -879,6 +879,28 @@ async fn played(name: &str) -> Played {
         .unwrap()
 }
 
+/// Plays the named case on the reference host after `change` alters it.
+async fn played_with(name: &str, change: impl FnOnce(&mut Case<Op>)) -> Played {
+    let suite = suite();
+    let mut case = suite
+        .cases
+        .iter()
+        .find(|case| case.name == name)
+        .unwrap_or_else(|| panic!("case {name}"))
+        .clone();
+    change(&mut case);
+    play(&suite, &ReferenceFixture, &case, &Access)
+        .await
+        .unwrap()
+}
+
+/// Sets the chat node's parameter `name` in the case's flow from `from` to `to`.
+fn set_parameter(case: &mut Case<Op>, name: &str, from: u64, to: u64) {
+    let authored = format!("\"{name}\": {from}");
+    assert_eq!(case.flow.matches(&authored).count(), 1, "{authored}");
+    case.flow = case.flow.replace(&authored, &format!("\"{name}\": {to}"));
+}
+
 /// The values the run emitted on `node`.`port`, in order.
 fn emitted(played: &Played, node: &str, port: &str) -> Vec<Value> {
     played
@@ -939,6 +961,80 @@ async fn the_prompt_transcript_and_memory_cases_emit_what_their_rows_say() {
     let fitted = &emitted(&memory, "memory", "turns")[0];
     assert_eq!(fitted.as_array().unwrap().len(), 1);
     assert_eq!(fitted[0]["id"], "t5");
+}
+
+#[tokio::test]
+async fn a_request_at_the_budget_is_dispatched_and_one_token_over_it_is_not() {
+    // The request of `chat-stream` counts thirteen tokens.
+    let at = played_with("chat-stream", |case| set_parameter(case, "budget", 100, 13)).await;
+    assert_eq!(at.outcome, Outcome::Completed);
+    let call = &at.state["calls"][0];
+    assert_eq!(call["status"]["outcome"], "completed");
+    assert_eq!(call["status"]["usage"]["input_tokens"], 13);
+    assert_eq!(call["reservation"]["estimate"]["input_tokens"], 13);
+    assert_eq!(at.state["deliveries"], json!(["In the garden."]));
+
+    let over = played_with("chat-stream", |case| set_parameter(case, "budget", 100, 12)).await;
+    assert!(failed_with(
+        &over.outcome,
+        "invalid_request",
+        codes::OVER_BUDGET
+    ));
+    let call = &over.state["calls"][0];
+    assert_eq!(call["status"]["outcome"], "over_budget");
+    assert_eq!(call["status"]["usage"]["input_tokens"], 13);
+    assert_eq!(call["reservation"], Value::Null);
+    assert_eq!(over.state["deliveries"], json!([]));
+    assert_eq!(signals(&over, "chat"), ["over_budget"]);
+}
+
+#[tokio::test]
+async fn tool_calls_beyond_the_round_limit_fail_the_call_as_exhausted() {
+    let exhausted = played_with("chat-tools", |case| {
+        set_parameter(case, "max_tool_rounds", 2, 1);
+        let call = |id: &str| {
+            ScriptedResponse::ToolCalls(vec![EngineLocalToolCall {
+                id: id.into(),
+                name: "echo".into(),
+                arguments: json!({"text": "kept"}),
+            }])
+        };
+        let script = case
+            .before
+            .iter_mut()
+            .find_map(|op| match op {
+                Op::Script { responses } => Some(responses),
+                _ => None,
+            })
+            .unwrap();
+        *script = vec![
+            call("call-1"),
+            call("call-2"),
+            ScriptedResponse::Text("Echoed.".into()),
+        ];
+    })
+    .await;
+    assert!(failed_with(
+        &exhausted.outcome,
+        "invalid_request",
+        codes::TOOL_ROUNDS_EXHAUSTED
+    ));
+    // The round within the limit ran through the executor and is recorded.
+    let rounds = &emitted(&exhausted, "chat", "tool_rounds")[0];
+    assert_eq!(rounds.as_array().unwrap().len(), 1);
+    assert_eq!(rounds[0]["calls"][0]["id"], "call-1");
+    assert_eq!(rounds[0]["calls"][0]["result"], json!({"text": "kept"}));
+    let call = &exhausted.state["calls"][0];
+    assert_eq!(call["status"]["outcome"], "failed");
+    assert_eq!(call["status"]["rounds"], 1);
+    // The reservation is settled, and no reply is delivered or staged.
+    assert_eq!(exhausted.state["reservations"], json!([]));
+    assert_eq!(exhausted.state["deliveries"], json!([]));
+    assert!(emitted(&exhausted, "chat", "reply").is_empty());
+    assert_eq!(
+        exhausted.state["transcripts"]["conformance"]["turns"],
+        json!([])
+    );
 }
 
 #[tokio::test]

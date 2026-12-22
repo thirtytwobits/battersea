@@ -1,6 +1,6 @@
 # Embeddings
 
-Status: proposed; designed in [#134](https://github.com/thirtytwobits/battersea/issues/134).
+Status: implemented; designed in [#134](https://github.com/thirtytwobits/battersea/issues/134).
 
 An embedding adapter turns a batch of texts into one vector for each text.
 

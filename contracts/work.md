@@ -1,6 +1,6 @@
 # Work coordinator
 
-Status: proposed; designed in [#142](https://github.com/thirtytwobits/battersea/issues/142).
+Status: implemented; designed in [#142](https://github.com/thirtytwobits/battersea/issues/142).
 
 A run is a worker: it takes inputs, works through them and ends. The work coordinator assigns
 work to runs over time and collects what they return. It decides what is due, leases it to one

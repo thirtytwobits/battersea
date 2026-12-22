@@ -1,6 +1,6 @@
 # Embedding kit
 
-Status: proposed; designed in [#145](https://github.com/thirtytwobits/battersea/issues/145). Built
+Status: implemented; designed in [#145](https://github.com/thirtytwobits/battersea/issues/145). Built
 to the [kit contract](kits.md).
 
 The embedding kit is the node set that turns an application's texts into vectors and finds the
@@ -164,8 +164,9 @@ staged vectors when its activation completes, without durability.
 
 `LetterEmbedder::new(dimension)` is a deterministic adapter whose vectors can be worked out by
 hand: component `i` counts the bytes of the text whose value modulo `dimension` is `i`, and
-each byte is one token. Its model is `reference`, `letters-N`. `with_limit` sets its `batch_limit`, and `fail` makes every
-call fail.
+each byte is one token. Its model is `reference`, `letters-N`. `with_limit` sets its
+`batch_limit`, `fail` makes every call to `embed` fail and `fail_counts` makes every token
+count fail.
 
 ## Model-facing text
 
@@ -207,6 +208,7 @@ and durable commits.
 | Names | `KIT.check` passes; a handler id outside `embedding` is refused |
 | Map pass | A run embeds the subjects its assignment leases; their entries are done only after the application reports the run committed |
 | Failure | A run whose adapter fails commits no vector and settles its reservation with no tokens; abandoning the assignment yields the same subjects again |
+| Token count | A run whose adapter cannot count its tokens fails with `embedding.provider_failed`; nothing is reserved, embedded or staged |
 | Change | A subject whose text is unchanged is not assigned again; one whose text changed is |
 | Batching | Five texts through an adapter with a limit of two make calls of two, two and one, each reserved and settled with its own token count; the vectors keep the items' order |
 | Spend | A refused reservation makes no call and commits nothing |
