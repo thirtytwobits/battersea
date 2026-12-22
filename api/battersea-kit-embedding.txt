@@ -98,6 +98,7 @@ pub struct battersea_kit_embedding::conformance::LetterEmbedder
 impl battersea_kit_embedding::reference::LetterEmbedder
 pub fn battersea_kit_embedding::reference::LetterEmbedder::calls(&self) -> alloc::vec::Vec<usize>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::fail(&self, bool)
+pub fn battersea_kit_embedding::reference::LetterEmbedder::fail_counts(&self, bool)
 pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize) -> Self
 pub fn battersea_kit_embedding::reference::LetterEmbedder::vector(&self, &str) -> alloc::vec::Vec<f32>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::with_limit(self, usize) -> Self
@@ -437,6 +438,7 @@ pub struct battersea_kit_embedding::reference::LetterEmbedder
 impl battersea_kit_embedding::reference::LetterEmbedder
 pub fn battersea_kit_embedding::reference::LetterEmbedder::calls(&self) -> alloc::vec::Vec<usize>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::fail(&self, bool)
+pub fn battersea_kit_embedding::reference::LetterEmbedder::fail_counts(&self, bool)
 pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize) -> Self
 pub fn battersea_kit_embedding::reference::LetterEmbedder::vector(&self, &str) -> alloc::vec::Vec<f32>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::with_limit(self, usize) -> Self

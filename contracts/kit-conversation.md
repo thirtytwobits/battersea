@@ -1,6 +1,6 @@
 # Conversation kit
 
-Status: proposed; designed in [#69](https://github.com/thirtytwobits/battersea/issues/69). Built
+Status: implemented; designed in [#69](https://github.com/thirtytwobits/battersea/issues/69). Built
 to the [kit contract](kits.md).
 
 The conversation kit is the node set of a chat loop: it takes a prompt, calls a model with the
