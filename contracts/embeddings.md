@@ -23,6 +23,8 @@ pub struct EmbeddingModel {
 
 pub trait EmbeddingAdapter: Send + Sync {
     fn model(&self) -> &EmbeddingModel;
+    fn batch_limit(&self) -> Option<usize> { None }
+    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure>;
     async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure>;
 }
 ```
@@ -30,6 +32,13 @@ pub trait EmbeddingAdapter: Send + Sync {
 `embed` returns one vector for each text, in the order given. Each vector has `dimension`
 components and every component is finite. The same text gives the same vector on every call,
 whatever batch it is in. An empty batch returns no vectors.
+
+`batch_limit` is the most texts one call to `embed` takes; `None` is unbounded. A caller with
+more texts makes several calls.
+
+`count_tokens` is the number of tokens the model reads for a batch: the count the provider's
+tokeniser gives, or the adapter's estimate where the provider has none to ask. A caller reads
+it to budget a call before making it.
 
 `model` names the provider that runs the model, the model's identifier as that provider names
 it and the dimension of its vectors. A host stores the `EmbeddingModel` beside the vectors it
@@ -45,7 +54,8 @@ the model's provider.
 `MockEmbeddingAdapter::new(dimension)` derives each vector from a hash of its text, so the
 same text gives the same vector in every process. Its vectors are of unit length and carry no
 meaning: two texts that mean the same are no closer than two that do not. Its model is
-`mock`, `mock-hash-1`. A dimension of zero is refused as `invalid_request`.
+`mock`, `mock-hash-1`. A dimension of zero is refused as `invalid_request`. Its token count
+is an estimate: a quarter of each text's characters, rounded up.
 
 ## Local provider
 
@@ -65,6 +75,9 @@ A text's vector is the mean of its tokens' vectors, weighted where the model car
 weights, and scaled to unit length unless the model's `config.json` sets `normalize` to
 false. A text with no token of the model's vocabulary has the zero vector.
 
+Its token count is the number of tokens it pools: each text through the model's tokeniser, cut
+to the model's maximum length, without the words its vocabulary does not hold.
+
 ## Boundary
 
 Battersea owns the interface, the mock and the local provider. Applications keep the model's
@@ -78,6 +91,7 @@ came from.
 | Batch | `check_embeddings` refuses a batch with a missing vector, a vector of another dimension or a component that is not finite |
 | Mock | The mock returns one vector for each text, the same vector for the same text from any adapter, and another for another text |
 | Local | The local provider embeds a batch from the fixture model's files; each vector is the unit-length mean of its tokens' vectors |
+| Token count | The mock counts a token for every four characters of each text; the local provider counts the fixture tokeniser's tokens and leaves out a word outside the vocabulary |
 | Determinism | The local provider returns the same vector for the same text on every call, from another adapter over the same files and in another batch |
 | Identity | Changed weights change the local model's identifier and its vectors |
 | Refusal | A missing file and unloadable weights are refused as `invalid_request` |

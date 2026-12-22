@@ -2914,6 +2914,8 @@ impl<T> typenum::type_operators::Same for battersea_model::EmbeddingModel
 pub type battersea_model::EmbeddingModel::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_model::EmbeddingModel where T: ?core::marker::Sized
 pub trait battersea_model::embedding::EmbeddingAdapter: core::marker::Send + core::marker::Sync
+pub fn battersea_model::embedding::EmbeddingAdapter::batch_limit(&self) -> core::option::Option<usize>
+pub fn battersea_model::embedding::EmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_model::embedding::EmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_model::embedding::EmbeddingAdapter::model(&self) -> &battersea_model::EmbeddingModel
 pub fn battersea_model::embedding::check_embeddings(&battersea_model::EmbeddingModel, usize, &[alloc::vec::Vec<f32>]) -> core::result::Result<(), battersea_failure::Failure>
@@ -10442,6 +10444,8 @@ pub fn battersea_model::CredentialResolver::resolve(&self, &battersea_model::Cre
 impl battersea_model::CredentialResolver for battersea_model::EnvironmentCredentials
 pub fn battersea_model::EnvironmentCredentials::resolve(&self, &battersea_model::CredentialReference) -> core::result::Result<battersea_model::ResolvedCredential, battersea_model::ProviderConfigurationError>
 pub trait battersea_model::EmbeddingAdapter: core::marker::Send + core::marker::Sync
+pub fn battersea_model::EmbeddingAdapter::batch_limit(&self) -> core::option::Option<usize>
+pub fn battersea_model::EmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_model::EmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_model::EmbeddingAdapter::model(&self) -> &battersea_model::EmbeddingModel
 pub trait battersea_model::EngineAdapter: core::marker::Send + core::marker::Sync

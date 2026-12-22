@@ -125,6 +125,14 @@
       "NOTICE",
       "src/nodes.yaml"
     ],
+    "battersea-kit-embedding": [
+      "Cargo.toml",
+      "src/lib.rs",
+      "README.md",
+      "LICENSE",
+      "NOTICE",
+      "src/nodes.yaml"
+    ],
     "battersea-nodes": [
       "Cargo.toml",
       "src/lib.rs",

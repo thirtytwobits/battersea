@@ -43,6 +43,13 @@
     "battersea-kit",
     "battersea-work"
   ],
+  "battersea-kit-embedding": [
+    "battersea-flow",
+    "battersea-runtime",
+    "battersea-model",
+    "battersea-kit",
+    "battersea-work"
+  ],
   "battersea-nodes": [
     "battersea-flow",
     "battersea-runtime",

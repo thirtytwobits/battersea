@@ -18,6 +18,16 @@
 
 ### Added
 
+- `battersea-kit-embedding` is the embedding kit: nodes that embed the texts a work
+  coordinator's assignment leases, stage each vector for the application to commit and find
+  the stored vectors nearest a query, over the application's texts, embedding model, spend
+  and vector store. See [the embedding kit contract](contracts/kit-embedding.md).
+- `EmbeddingAdapter::batch_limit` is the most texts one call to `embed` takes, and
+  `EmbeddingAdapter::count_tokens` is the number of tokens the model reads for a batch. The
+  local provider counts with the model's tokeniser; the mock estimates a token for every four
+  characters.
+- `battersea_kit::schema::embed_extension` places an application's extension schema in a
+  kit record's schema.
 - `battersea_model::EmbeddingAdapter` turns a batch of texts into one vector for each, and
   reports its model's identifier and dimension. `battersea-providers` supplies
   `MockEmbeddingAdapter` and, behind the `local-embedding` feature, `LocalEmbeddingAdapter`,

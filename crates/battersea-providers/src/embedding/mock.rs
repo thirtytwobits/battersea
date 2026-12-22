@@ -67,6 +67,13 @@ impl EmbeddingAdapter for MockEmbeddingAdapter {
     fn model(&self) -> &EmbeddingModel {
         &self.model
     }
+    /// An estimate: a quarter of each text's characters, rounded up.
+    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure> {
+        Ok(texts
+            .iter()
+            .map(|text| crate::estimate_mock_token_count(text))
+            .sum())
+    }
     async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure> {
         let vectors: Vec<Vec<f32>> = texts
             .iter()

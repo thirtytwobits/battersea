@@ -49,6 +49,8 @@ Completions have separate adapters. See [provider contract](contracts/providers.
 harness that [kits](contracts/kits.md) are built on. `battersea-kit-conversation` is the
 [conversation kit](contracts/kit-conversation.md): the nodes of a chat loop over an
 application's transcript, model, tools and spend, reached through its `Port`.
+`battersea-kit-embedding` is the [embedding kit](contracts/kit-embedding.md): the nodes that
+embed an application's texts as they change and find the stored vectors nearest a query.
 `battersea-work` is the [work coordinator](contracts/work.md): it decides what work is due,
 leases it to one run at a time and records what each run committed, over the application's
 store. `battersea-guard` scans source against the application's
