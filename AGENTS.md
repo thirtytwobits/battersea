@@ -26,6 +26,11 @@ There is one path for each job. A change replaces what it supersedes in the same
 its tests, schemas and documentation. Nothing is named legacy or deprecated, kept for
 compatibility or read in an earlier shape, and a parameter nobody reads is removed.
 
+Battersea owes no compatibility until its crates are published to a registry. A tagged version
+is a snapshot of `main`. Give an interface the shape its design calls for and change every use
+of it in the same change. Breakage is not a cost to weigh against a design, and no adapter,
+shim or workaround keeps an earlier shape working.
+
 `release.json` records release metadata. Keep the MIT licence and source notices in every
 package. Keep package versions synchronised; review public API snapshots when the contract changes.
 Registry publication is disabled; releases deliver tagged Cargo sources and npm tarballs.
