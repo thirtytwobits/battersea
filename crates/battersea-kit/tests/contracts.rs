@@ -7,10 +7,11 @@ use battersea_flow::{
     FlowParameterEditor, FlowParameterEditorKind,
 };
 use battersea_kit::conformance::{self, Case, Divergence, Fixture, PortAccess, Suite, EPOCH_MS};
-use battersea_kit::{Clock, Kit, KitError, ManualClock, ReferenceHost, ReferenceState};
+use battersea_kit::{Clock, Kit, KitError, ManualClock, ReferenceHost};
+use battersea_runtime::Run;
 use battersea_runtime::{
-    EventKind, ExecutionError, ExecutionEvent, ExecutionHost, NodeHandler, RegistryBuilder,
-    Retained, RunPhase, SchedulerState, Token,
+    Error, EventKind, ExecutionEvent, ExecutionHost, NodeHandler, RegistryBuilder, Retained,
+    RunPhase, SchedulerState, Token,
 };
 use serde_json::{json, Value};
 use std::{collections::HashMap, sync::Arc, time::Duration};
@@ -312,7 +313,7 @@ impl<H: ExecutionHost> NodeHandler<H> for Source {
         _definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         token: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let value = values
             .and_then(|values| values.get("text"))
             .cloned()
@@ -342,9 +343,9 @@ impl<H: ExecutionHost> NodeHandler<H> for Sink {
         _node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         if self.fail_on.is_some_and(|run| runtime.run_id == run) {
-            return Err(H::Error::internal(
+            return Err(Error::internal(
                 battersea_runtime::Failure::from(self.message)
                     .with_context("value", format!("{:?}", value.value)),
             ));
@@ -360,17 +361,17 @@ impl NodeHandler<ReferenceHost<Vec<String>>> for SleepySink {
     async fn execute_sink(
         &self,
         host: &ReferenceHost<Vec<String>>,
-        _runtime: &mut ReferenceState<Vec<String>>,
+        _runtime: &mut Run<Vec<String>>,
         _node: &FlowNode,
         _port: &str,
         _value: Retained<Token>,
-    ) -> Result<(), battersea_kit::ReferenceError> {
+    ) -> Result<(), battersea_runtime::Error> {
         let clock = host.clock().as_ref();
         let work = battersea_kit::clock::sleep(clock, self.wait);
         match self.timeout {
             Some(limit) => battersea_kit::clock::timeout(clock, limit, work)
                 .await
-                .map_err(|_elapsed| battersea_kit::ReferenceError::internal("the work timed out")),
+                .map_err(|_elapsed| battersea_runtime::Error::internal("the work timed out")),
             None => {
                 work.await;
                 Ok(())
@@ -417,7 +418,7 @@ impl Fixture for Example {
         }
         ReferenceHost::new(builder.build(), clock)
     }
-    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> ReferenceState<Vec<String>> {
+    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<Vec<String>> {
         host.state(scheduler, self.state.clone())
     }
     fn events(&self, host: &Self::Host, run_id: &str) -> Vec<ExecutionEvent> {
@@ -430,7 +431,7 @@ impl PortAccess<ReferenceHost<Vec<String>>, ()> for Access {
     async fn prepare(
         &self,
         _host: &ReferenceHost<Vec<String>>,
-        _state: &mut ReferenceState<Vec<String>>,
+        _state: &mut Run<Vec<String>>,
         _operation: &(),
     ) -> Result<(), String> {
         Ok(())
@@ -438,9 +439,9 @@ impl PortAccess<ReferenceHost<Vec<String>>, ()> for Access {
     async fn observe(
         &self,
         _host: &ReferenceHost<Vec<String>>,
-        state: &ReferenceState<Vec<String>>,
+        state: &Run<Vec<String>>,
     ) -> Result<Value, String> {
-        Ok(json!(state.kit))
+        Ok(json!(state.state))
     }
 }
 
@@ -544,7 +545,7 @@ async fn the_reference_host_converts_automation_writes_with_the_kits_registry() 
         .unwrap_err();
     assert_eq!(
         refused.reason_code(),
-        Some(battersea_kit::reference::codes::INVALID_PARAMETER_WRITE)
+        Some(battersea_runtime::error_codes::INVALID_PARAMETER_WRITE)
     );
     assert!(
         format!("{:?}", refused.failure().cause).contains("Unknown datatype"),
@@ -589,7 +590,7 @@ async fn the_reference_host_runs_a_flow_on_its_manual_clock() {
     )
     .await
     .unwrap();
-    assert_eq!(state.kit, ["kit state"]);
+    assert_eq!(state.state, ["kit state"]);
     assert!(matches!(
         host.phase("direct"),
         Some(RunPhase::CompletionPending)

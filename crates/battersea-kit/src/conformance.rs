@@ -7,9 +7,7 @@
 use crate::Kit;
 use battersea_flow::{catalog::Catalog, dsl::parse_flow_dsl, registry::Registry};
 use battersea_model::ManualClock;
-use battersea_runtime::{
-    ActivationHost, ExecutionError, ExecutionEvent, ExecutionHost, SchedulerState,
-};
+use battersea_runtime::{ActivationHost, Error, ExecutionEvent, ExecutionHost, SchedulerState};
 use futures_util::future::{select, Either};
 use serde_json::{json, Value};
 use std::{
@@ -130,7 +128,7 @@ pub enum Outcome {
     },
 }
 impl Outcome {
-    fn from_result<E: ExecutionError>(result: Result<(), E>) -> Self {
+    fn from_result(result: Result<(), Error>) -> Self {
         match result {
             Ok(()) => Self::Completed,
             Err(error) => Self::Failed {

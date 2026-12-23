@@ -9,86 +9,26 @@ use battersea_runtime::*;
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
-    ops::{Deref, DerefMut},
     sync::Mutex,
 };
 use tokio_util::sync::CancellationToken;
 
 /// The application's own refusal codes, beside the runtime's `error_codes`.
 mod codes {
-    pub const INVALID_PARAMETER_WRITE: &str = "invalid_parameter_write";
     pub const INVALID_FLOW: &str = "invalid_flow";
     pub const ALREADY_ACCEPTED: &str = "already_accepted";
 }
-#[derive(Debug)]
-struct Error {
-    code: &'static str,
-    reason: Option<&'static str>,
-    failure: battersea_runtime::Failure,
-}
-impl Error {
-    fn new(
-        code: &'static str,
-        reason: Option<&'static str>,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self {
-            code,
-            reason,
-            failure: failure.into(),
-        }
-    }
-}
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.code, self.failure)
-    }
-}
-impl std::error::Error for Error {}
-impl ExecutionError for Error {
-    fn invalid_request(
-        reason: &'static str,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self::new("invalid_request", Some(reason), failure)
-    }
-    fn internal(failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("internal", None, failure)
-    }
-    fn cancelled(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("cancelled", Some(reason), failure)
-    }
-    fn interrupted(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("interrupted", Some(reason), failure)
-    }
-    fn code(&self) -> &str {
-        self.code
-    }
-    fn reason_code(&self) -> Option<&str> {
-        self.reason
-    }
-    fn failure(&self) -> &battersea_runtime::Failure {
-        &self.failure
-    }
-}
-struct Run {
-    scheduler: SchedulerState,
+/// What the application's nodes record of a run.
+#[derive(Default)]
+struct Work {
     output: Vec<Retained<Value>>,
     order: Vec<&'static str>,
 }
-impl Deref for Run {
-    type Target = SchedulerState;
-    fn deref(&self) -> &Self::Target {
-        &self.scheduler
-    }
-}
-impl DerefMut for Run {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.scheduler
-    }
-}
+/// The application's run state: the scheduler's with the application's beside it.
+type Run = battersea_runtime::Run<Work>;
 struct Application {
     handlers: HandlerRegistry<Self>,
+    registry: Registry,
     phases: Mutex<HashMap<String, RunPhase>>,
     events: Mutex<Vec<ExecutionEvent>>,
     fail_accept: bool,
@@ -132,7 +72,7 @@ impl NodeHandler<Application> for Source {
         values: Option<&HashMap<String, Value>>,
         token: &CancellationToken,
     ) -> Result<(), Error> {
-        run.order.push("source");
+        run.state.order.push("source");
         let value = values
             .and_then(|v| v.get("text"))
             .cloned()
@@ -170,8 +110,8 @@ impl NodeHandler<Application> for Sink {
         _port: &str,
         token: Retained<Token>,
     ) -> Result<(), Error> {
-        run.order.push("sink");
-        run.output.push(
+        run.state.order.push("sink");
+        run.state.output.push(
             run.retention
                 .retain("output", token.value.clone())
                 .map_err(|message| {
@@ -188,46 +128,22 @@ impl NodeHandler<Application> for Sink {
 #[async_trait]
 impl ExecutionHost for Application {
     type State = Run;
-    type Error = Error;
     fn controller_activation_effects(
         &self,
         run: &mut Run,
         _node: &str,
         _values: &HashMap<String, Value>,
     ) {
-        run.order.push("controller");
+        run.state.order.push("controller");
     }
     fn handlers(&self) -> &HandlerRegistry<Self> {
         &self.handlers
     }
+    fn registry(&self) -> &Registry {
+        &self.registry
+    }
     async fn execution_event(&self, _run: &Run, event: ExecutionEvent) {
         self.events.lock().unwrap().push(event);
-    }
-    async fn resolve_parameter_write(
-        &self,
-        _run: &Run,
-        _node: &FlowNode,
-        parameter: &FlowParameterDefinition,
-        value: &Value,
-    ) -> Result<Value, Error> {
-        Registry::default()
-            .convert_automation_value(parameter, value)
-            .map_err(|e| {
-                Error::invalid_request(
-                    codes::INVALID_PARAMETER_WRITE,
-                    battersea_runtime::Failure::from("Parameter value cannot be converted.")
-                        .caused_by_text(e.to_string()),
-                )
-            })
-    }
-    async fn commit_parameter_write(
-        &self,
-        _run: &mut Run,
-        _node: &FlowNode,
-        _parameter: &FlowParameterDefinition,
-        _value: &Value,
-    ) -> Result<(), Error> {
-        Ok(())
     }
     fn prepare_logic_outputs(
         &self,
@@ -241,10 +157,6 @@ impl ExecutionHost for Application {
         battersea_nodes::logic::prepare_logic_outputs(
             node, definition, actions, signals, fired, enabled,
         )
-        .map_err(battersea_nodes::NodeError::into_host)
-    }
-    fn logic_gate_label(&self, _node: &FlowNode, definition: &FlowNodeDefinition) -> String {
-        definition.class_name.clone()
     }
 }
 #[async_trait]
@@ -284,11 +196,11 @@ impl ActivationHost for Application {
         Ok(())
     }
     async fn preflight_activation(&self, run: &mut Run) -> Result<(), Error> {
-        run.order.push("preflight");
+        run.state.order.push("preflight");
         Ok(())
     }
     async fn complete_execution(&self, run: &mut Run) -> Result<(), Error> {
-        run.order.push("complete");
+        run.state.order.push("complete");
         Ok(())
     }
     async fn retain_execution_phase(&self, run: &Run, phase: RunPhase) -> Result<(), Error> {
@@ -312,6 +224,7 @@ fn application() -> Application {
     battersea_nodes::conformance::register_probe_handlers(&mut builder).unwrap();
     Application {
         handlers: builder.build(),
+        registry,
         phases: Mutex::default(),
         events: Mutex::default(),
         fail_accept: false,
@@ -356,14 +269,13 @@ flow 1 "example" {{
     .unwrap();
     let catalog = application().handlers.bind_catalog(catalog).unwrap();
     assert!(catalog.validate(&flow).valid);
-    Run {
-        scheduler: SchedulerState::new(id.into(), &flow, catalog.definitions().clone()).unwrap(),
-        output: vec![],
-        order: vec![],
-    }
+    Run::new(
+        SchedulerState::new(id.into(), &flow, catalog.definitions().clone()).unwrap(),
+        Work::default(),
+    )
 }
 fn fanout_run(id: &str) -> Run {
-    let mut state = run(id);
+    let state = run(id);
     let mut flow = serde_json::to_value(&state.flow).unwrap();
     flow["nodes"].as_array_mut().unwrap().push(json!({"id":"copy", "definition_name":"Multiplexer", "instance_name":"Copy", "parameter_values":{"output_ports":2}}));
     flow["nodes"]
@@ -376,8 +288,10 @@ fn fanout_run(id: &str) -> Run {
         {"id":"second", "source_node_id":"copy", "source_port":"output-1", "target_node_id":"second", "target_port":"text", "kind":"token", "order":1}
     ]);
     let flow = battersea_flow::document::load_document(&flow.to_string()).unwrap();
-    state.scheduler = SchedulerState::new(id.into(), &flow, state.definitions.clone()).unwrap();
-    state
+    Run::new(
+        SchedulerState::new(id.into(), &flow, state.definitions.clone()).unwrap(),
+        Work::default(),
+    )
 }
 async fn demonstrate_generic_fanout() -> Result<(), Error> {
     let app = application();
@@ -392,6 +306,7 @@ async fn demonstrate_generic_fanout() -> Result<(), Error> {
     .await?;
     assert_eq!(
         state
+            .state
             .output
             .iter()
             .map(|value| (**value).clone())
@@ -413,7 +328,8 @@ async fn main() -> Result<(), Error> {
     )
     .await?;
     assert_eq!(
-        run.output
+        run.state
+            .output
             .iter()
             .map(|value| (**value).clone())
             .collect::<Vec<_>>(),
@@ -468,14 +384,15 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(
-            run.output
+            run.state
+                .output
                 .iter()
                 .map(|value| (**value).clone())
                 .collect::<Vec<_>>(),
             vec![payload]
         );
         assert_eq!(
-            run.order,
+            run.state.order,
             ["preflight", "source", "sink", "controller", "complete"]
         );
         assert!(matches!(
@@ -500,11 +417,7 @@ mod tests {
             application()
         }
         fn state(&self, _host: &Application, scheduler: SchedulerState) -> Run {
-            Run {
-                scheduler,
-                output: vec![],
-                order: vec![],
-            }
+            Run::new(scheduler, Work::default())
         }
         fn events(&self, host: &Application, run_id: &str) -> Vec<ExecutionEvent> {
             host.events
@@ -535,7 +448,7 @@ mod tests {
             version: 1,
             value: json!({}),
         };
-        let Err(restore) = app.restore_host_state(state.scheduler, saved) else {
+        let Err(restore) = app.restore_host_state(state.into_parts().0, saved) else {
             panic!("the host has no checkpoint format");
         };
         assert_eq!(
@@ -561,7 +474,7 @@ mod tests {
             .unwrap_err();
         assert_eq!(error.reason_code(), Some(error_codes::UNKNOWN_HANDLER));
         assert!(app.phases.lock().unwrap().is_empty());
-        assert!(run.order.is_empty());
+        assert!(run.state.order.is_empty());
     }
     #[tokio::test]
     async fn failures_cancellation_and_panics_keep_the_accepted_identity() {
@@ -596,7 +509,7 @@ mod tests {
                     | ("panic", Outcome::Interrupted { .. })
                     | ("cancel", Outcome::Cancelled { .. })
             ));
-            assert!(run.output.is_empty());
+            assert!(run.state.output.is_empty());
         }
     }
     #[tokio::test]
@@ -613,7 +526,7 @@ mod tests {
             )
             .await
             .is_err());
-        assert!(state.order.is_empty());
+        assert!(state.state.order.is_empty());
         app.fail_accept = false;
         app.fail_completion = true;
         assert!(app
@@ -629,7 +542,7 @@ mod tests {
             app.phases.lock().unwrap().get(&state.run_id),
             Some(RunPhase::Accepted)
         ));
-        let calls = state.output.len();
+        let calls = state.state.output.len();
         assert!(app
             .run_activation(
                 &mut state,
@@ -639,6 +552,6 @@ mod tests {
             )
             .await
             .is_err());
-        assert_eq!(state.output.len(), calls);
+        assert_eq!(state.state.output.len(), calls);
     }
 }

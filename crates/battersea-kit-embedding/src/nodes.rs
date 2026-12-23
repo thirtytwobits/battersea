@@ -11,9 +11,7 @@ use battersea_flow::{
 };
 use battersea_kit::text::activation_text;
 use battersea_model::{check_embeddings, Failure};
-use battersea_runtime::{
-    error_codes, ExecutionError, NodeHandler, RegistryBuilder, Retained, Token,
-};
+use battersea_runtime::{error_codes, Error, NodeHandler, RegistryBuilder, Retained, Token};
 use battersea_work::{AssignmentId, Cost, Staged, SubjectId, Unit};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Map, Value};
@@ -43,19 +41,19 @@ pub fn register_handlers<H: Port>(builder: &mut RegistryBuilder<H>) -> Result<()
 }
 
 /// `record` as a token of `token_type`.
-fn token<E: ExecutionError>(token_type: &str, record: &impl Serialize) -> Result<Token, E> {
+fn token(token_type: &str, record: &impl Serialize) -> Result<Token, Error> {
     Ok(Token {
         token_type: token_type.into(),
         value: serde_json::to_value(record).map_err(|error| {
-            E::internal(Failure::from("The record cannot be serialised.").caused_by(&error))
+            Error::internal(Failure::from("The record cannot be serialised.").caused_by(&error))
         })?,
     })
 }
 
 /// The record a token of the kit's type carries.
-fn record<T: DeserializeOwned, E: ExecutionError>(token: &Token) -> Result<T, E> {
+fn record<T: DeserializeOwned>(token: &Token) -> Result<T, Error> {
     serde_json::from_value(token.value.clone()).map_err(|error| {
-        E::invalid_request(
+        Error::invalid_request(
             error_codes::INCOMPATIBLE_TOKEN_TYPE,
             Failure::from("The token is malformed.")
                 .with_context("tokenType", token.token_type.as_str())
@@ -65,17 +63,13 @@ fn record<T: DeserializeOwned, E: ExecutionError>(token: &Token) -> Result<T, E>
 }
 
 /// `text` as the node's output `port` renders it for the embedding model.
-fn render<E: ExecutionError>(
-    definition: &FlowNodeDefinition,
-    port: &str,
-    text: &str,
-) -> Result<String, E> {
+fn render(definition: &FlowNodeDefinition, port: &str, text: &str) -> Result<String, Error> {
     let port = definition
         .output_ports
         .iter()
         .find(|candidate| candidate.name == port)
         .ok_or_else(|| {
-            E::internal(
+            Error::internal(
                 Failure::from("The definition declares no such output port.")
                     .with_context("definition", definition.class_name.as_str())
                     .with_context("port", port),
@@ -84,7 +78,7 @@ fn render<E: ExecutionError>(
     let mut bindings = Map::new();
     bindings.insert("text".into(), json!(text));
     render_port_formatter(port, None, &bindings).map_err(|error| {
-        E::internal(
+        Error::internal(
             Failure::from("Rendering the output port failed.")
                 .with_context("definition", definition.class_name.as_str())
                 .with_context("port", port.name.as_str())
@@ -94,8 +88,8 @@ fn render<E: ExecutionError>(
 }
 
 /// A refusal with one of the kit's codes.
-fn refuse<E: ExecutionError>(code: &'static str, failure: impl Into<Failure>) -> E {
-    E::invalid_request(code, failure)
+fn refuse(code: &'static str, failure: impl Into<Failure>) -> Error {
+    Error::recoverable(code, failure)
 }
 
 #[async_trait]
@@ -111,15 +105,13 @@ impl<H: Port> NodeHandler<H> for SourceHandler {
         definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        let id = AssignmentId::from(
-            activation_text(values, "assignment").map_err(|error| error.into_host::<H::Error>())?,
-        );
+    ) -> Result<(), Error> {
+        let id = AssignmentId::from(activation_text(values, "assignment")?);
         let assignment = host
             .work(runtime)
             .assignment(&id)
             .await
-            .map_err(pass::refused::<H::Error>)?;
+            .map_err(pass::refused)?;
         let scope = H::run_state(runtime).scope.clone();
         if assignment.pass.as_str() != pass::PASS || assignment.scope != scope {
             return Err(refuse(
@@ -139,7 +131,7 @@ impl<H: Port> NodeHandler<H> for SourceHandler {
             .collect();
         let held = host.items(runtime, &scope, &subjects).await?;
         if held.len() != subjects.len() {
-            return Err(H::Error::internal(
+            return Err(Error::internal(
                 Failure::from("The port did not return one item for each subject.")
                     .with_context("subjects", subjects.len())
                     .with_context("items", held.len()),
@@ -149,7 +141,7 @@ impl<H: Port> NodeHandler<H> for SourceHandler {
         for (subject, item) in subjects.into_iter().zip(held) {
             items.push(Item {
                 subject: Some(subject),
-                text: render::<H::Error>(definition, "items", &item.text)?,
+                text: render(definition, "items", &item.text)?,
                 extension: item.extension,
             });
         }
@@ -181,10 +173,9 @@ impl<H: Port> NodeHandler<H> for QueryHandler {
         definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        let query =
-            activation_text(values, "query").map_err(|error| error.into_host::<H::Error>())?;
-        let text = render::<H::Error>(definition, "text", &query)?;
+    ) -> Result<(), Error> {
+        let query = activation_text(values, "query")?;
+        let text = render(definition, "text", &query)?;
         let fragment = Token {
             token_type: "prompt.fragment".into(),
             value: prompt_fragment_value(text, PromptFragmentEncoding::PlainText),
@@ -196,14 +187,12 @@ impl<H: Port> NodeHandler<H> for QueryHandler {
 
 /// The items a token on the embed node's input carries: the items of an assignment, or the
 /// text of a fragment as one item without a subject.
-fn items_of<X: DeserializeOwned + Default, E: ExecutionError>(
-    token: &Token,
-) -> Result<Items<X>, E> {
+fn items_of<X: DeserializeOwned + Default>(token: &Token) -> Result<Items<X>, Error> {
     if token.token_type == "embedding.items" {
         return record(token);
     }
     let text = prompt_fragment_text(&token.value).ok_or_else(|| {
-        E::invalid_request(
+        Error::invalid_request(
             error_codes::INCOMPATIBLE_TOKEN_TYPE,
             Failure::from("The token carries no text.")
                 .with_context("tokenType", token.token_type.as_str()),
@@ -232,17 +221,16 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
         _definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        let Items { assignment, items } = items_of::<H::Extension, H::Error>(
-            &*host.take_flow_input_token(runtime, &node.id, "texts")?,
-        )?;
+    ) -> Result<(), Error> {
+        let Items { assignment, items } =
+            items_of::<H::Extension>(&*host.take_flow_input_token(runtime, &node.id, "texts")?)?;
         let embedder = host.embedder(runtime, &node.id)?;
         let model = embedder.model().clone();
         let batch = embedder.batch_limit().unwrap_or(items.len()).max(1);
         let mut embeddings = Vec::with_capacity(items.len());
         for items in items.chunks(batch) {
             if cancel.is_cancelled() {
-                return Err(H::Error::cancelled(
+                return Err(Error::cancelled(
                     error_codes::ACTIVATION_CANCELLED,
                     "Flow activation cancelled.",
                 ));
@@ -304,27 +292,23 @@ impl<H: Port> NodeHandler<H> for OutputHandler {
         _node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let Vectors {
             model,
             assignment,
             embeddings,
         }: Vectors<H::Extension> = record(&value)?;
-        let id = assignment.ok_or_else(|| {
-            refuse::<H::Error>(codes::UNKNOWN_ASSIGNMENT, "The vectors name no assignment.")
-        })?;
+        let id = assignment
+            .ok_or_else(|| refuse(codes::UNKNOWN_ASSIGNMENT, "The vectors name no assignment."))?;
         let work = host.work(runtime);
-        let assignment = work
-            .assignment(&id)
-            .await
-            .map_err(pass::refused::<H::Error>)?;
+        let assignment = work.assignment(&id).await.map_err(pass::refused)?;
         let scope = H::run_state(runtime).scope.clone();
         // Every vector is checked before any is staged, so a refusal stages nothing.
         let mut vectors = Vec::with_capacity(embeddings.len());
         for embedding in embeddings {
-            let subject = embedding.subject.ok_or_else(|| {
-                refuse::<H::Error>(codes::UNKNOWN_SUBJECT, "A vector names no subject.")
-            })?;
+            let subject = embedding
+                .subject
+                .ok_or_else(|| refuse(codes::UNKNOWN_SUBJECT, "A vector names no subject."))?;
             let key = pass::entry(&scope, &subject);
             if !assignment.entries.contains(&key) {
                 return Err(refuse(
@@ -348,9 +332,7 @@ impl<H: Port> NodeHandler<H> for OutputHandler {
                 output: pass::output_digest(&stored.model, &stored.vector),
                 cost: Cost::default(),
             };
-            work.stage(&id, staged)
-                .await
-                .map_err(pass::refused::<H::Error>)?;
+            work.stage(&id, staged).await.map_err(pass::refused)?;
             host.stage(runtime, stored).await?;
         }
         Ok(())
@@ -370,7 +352,7 @@ impl<H: Port> NodeHandler<H> for NearestHandler {
         definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let query: Vectors<H::Extension> =
             record(&*host.take_flow_input_token(runtime, &node.id, "query")?)?;
         let [embedding] = query.embeddings.as_slice() else {

@@ -5,10 +5,7 @@
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 
-use crate::{NodeError as EngineError, NodeResult as EngineResult};
-use battersea_runtime::{
-    error_codes, ExecutionError, ExecutionHost, NodeHandler as FlowRuntimeHandler,
-};
+use battersea_runtime::{error_codes, Error, ExecutionHost, NodeHandler as FlowRuntimeHandler};
 
 pub struct LogicMultiplexerHandler;
 pub struct LogicDemultiplexerHandler;
@@ -21,20 +18,20 @@ fn record_logic_action<H: ExecutionHost>(
     runtime: &mut H::State,
     node: &FlowNode,
     action_port: &str,
-) -> Result<(), H::Error> {
+) -> Result<(), Error> {
     let definition = battersea_flow::catalog::node_definition(&runtime.definitions, node)
-        .ok_or_else(|| H::Error::internal("Flow runtime lost a logic definition."))?;
+        .ok_or_else(|| Error::internal("Flow runtime lost a logic definition."))?;
     let action_ports = battersea_flow::ports::expanded_action_ports_for_node(
         &runtime.definitions,
         node,
     )
     .map_err(|text| {
-        H::Error::internal(
+        Error::internal(
             battersea_runtime::Failure::from("Node ports cannot be expanded.").caused_by_text(text),
         )
     })?;
     if !action_ports.iter().any(|port| port.name == action_port) {
-        return Err(H::Error::invalid_request(
+        return Err(Error::invalid_request(
             error_codes::UNSUPPORTED_ACTION_PORT,
             battersea_runtime::Failure::from("The definition does not support the action port.")
                 .with_context("definition", definition.class_name.as_str())
@@ -60,7 +57,7 @@ macro_rules! impl_logic_handler {
                 node: &FlowNode,
                 _definition: &FlowNodeDefinition,
                 action_port: &str,
-            ) -> Result<(), H::Error> {
+            ) -> Result<(), Error> {
                 record_logic_action(core, runtime, node, action_port)
             }
         }
@@ -81,7 +78,7 @@ pub fn prepare_logic_outputs(
     signal_ports: &[battersea_flow::FlowSignalPortDefinition],
     fired_ports: &std::collections::HashSet<String>,
     enabled: bool,
-) -> EngineResult<Vec<String>> {
+) -> Result<Vec<String>, Error> {
     Ok(match definition.handler_id.as_str() {
         "battersea.logic.multiplexer" => {
             if enabled && fired_ports.contains("input") {
@@ -153,7 +150,7 @@ pub fn prepare_logic_outputs(
             }
         }
         _ => {
-            return Err(EngineError::invalid_request(
+            return Err(Error::invalid_request(
                 error_codes::UNSUPPORTED_HANDLER_OPERATION,
                 battersea_runtime::Failure::from("Flow handler does not support logic evaluation.")
                     .with_context("handler", definition.handler_id.as_str()),

@@ -24,25 +24,28 @@ fn edge_targets<'a>(edges: impl IntoIterator<Item = &'a FlowEdge>) -> Value {
 #[async_trait]
 pub trait ExecutionHost: Sized + Send + Sync {
     type State: std::ops::Deref<Target = SchedulerState> + std::ops::DerefMut + Send + Sync;
-    type Error: ExecutionError;
     /// Durable hosts encode all application-owned node state and resource references.
     /// This is called only when a checkpoint journal is enabled by the activation host.
     fn checkpoint_host_state(
         &self,
         _runtime: &Self::State,
-    ) -> Result<crate::recovery::VersionedState, Self::Error> {
-        Err(Self::Error::invalid_request(
+    ) -> Result<crate::recovery::VersionedState, crate::Error> {
+        Err(crate::Error::invalid_request(
             error_codes::UNSUPPORTED_HOST_OPERATION,
             "Host does not implement durable state checkpoints.",
         ))
     }
+    /// The effects of activating a controller node on the host's own state.
     fn controller_activation_effects(
         &self,
-        runtime: &mut Self::State,
-        node: &str,
-        values: &HashMap<String, Value>,
-    );
+        _runtime: &mut Self::State,
+        _node: &str,
+        _values: &HashMap<String, Value>,
+    ) {
+    }
     fn handlers(&self) -> &HandlerRegistry<Self>;
+    /// The datatypes the host's catalogue registers. Automation writes convert through it.
+    fn registry(&self) -> &battersea_flow::registry::Registry;
     async fn execution_event(&self, runtime: &Self::State, event: ExecutionEvent);
     async fn publish_execution_record(
         &self,
@@ -80,23 +83,39 @@ pub trait ExecutionHost: Sized + Send + Sync {
         _id: &str,
         _node_id: &str,
         _failure: &Failure,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         Ok(())
     }
+    /// The value an automation write stores: `value` converted to the parameter's datatype.
     async fn resolve_parameter_write(
         &self,
-        runtime: &Self::State,
-        node: &FlowNode,
+        _runtime: &Self::State,
+        _node: &FlowNode,
         parameter: &FlowParameterDefinition,
         value: &Value,
-    ) -> Result<Value, Self::Error>;
+    ) -> Result<Value, crate::Error> {
+        self.registry()
+            .convert_automation_value(parameter, value)
+            .map_err(|error| {
+                crate::Error::invalid_request(
+                    error_codes::INVALID_PARAMETER_WRITE,
+                    crate::failure::wrapping(
+                        "Parameter value cannot be converted.",
+                        error.to_string(),
+                    ),
+                )
+            })
+    }
+    /// Stores an automation write in the host's own records before the run's flow takes it.
     async fn commit_parameter_write(
         &self,
-        runtime: &mut Self::State,
-        node: &FlowNode,
-        parameter: &FlowParameterDefinition,
-        value: &Value,
-    ) -> Result<(), Self::Error>;
+        _runtime: &mut Self::State,
+        _node: &FlowNode,
+        _parameter: &FlowParameterDefinition,
+        _value: &Value,
+    ) -> Result<(), crate::Error> {
+        Ok(())
+    }
 
     async fn apply_automation_write(
         &self,
@@ -107,7 +126,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         target: &FlowNode,
         port: &FlowAutomationPortDefinition,
         token: &Token,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         let Some(parameter) = node_definition(&runtime.definitions, target)
             .and_then(|d| d.parameters.iter().find(|p| p.name == port.parameter_name))
             .cloned()
@@ -165,16 +184,25 @@ pub trait ExecutionHost: Sized + Send + Sync {
         Ok(())
     }
 
+    /// The signals a logic node fires. A host whose catalogue has logic nodes evaluates them
+    /// here.
     fn prepare_logic_outputs(
         &self,
-        node: &FlowNode,
-        definition: &FlowNodeDefinition,
-        actions: &[FlowActionPortDefinition],
-        signals: &[FlowSignalPortDefinition],
-        fired: &HashSet<String>,
-        enabled: bool,
-    ) -> Result<Vec<String>, Self::Error>;
-    fn logic_gate_label(&self, node: &FlowNode, definition: &FlowNodeDefinition) -> String;
+        _node: &FlowNode,
+        _definition: &FlowNodeDefinition,
+        _actions: &[FlowActionPortDefinition],
+        _signals: &[FlowSignalPortDefinition],
+        _fired: &HashSet<String>,
+        _enabled: bool,
+    ) -> Result<Vec<String>, crate::Error> {
+        Err(crate::Error::invalid_request(
+            error_codes::UNSUPPORTED_HOST_OPERATION,
+            "Host does not evaluate logic nodes.",
+        ))
+    }
+    fn logic_gate_label(&self, _node: &FlowNode, definition: &FlowNodeDefinition) -> String {
+        definition.class_name.clone()
+    }
     fn flow_token_excerpt(value: &Value) -> Option<String> {
         if let Some(text) = value.as_str() {
             let excerpt = text.trim().chars().take(72).collect::<String>();
@@ -271,7 +299,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         activated_node_id: &str,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         let source_ids = runtime
             .flow
             .nodes
@@ -290,7 +318,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             .collect::<Vec<_>>();
         let source_ids =
             order_source_phase_materialization(runtime, source_ids).map_err(|message| {
-                Self::Error::invalid_request(
+                crate::Error::invalid_request(
                     error_codes::INVALID_EXECUTION_CONTRACT,
                     crate::failure::wrapping("Source materialisation cannot be ordered.", message),
                 )
@@ -301,9 +329,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 .nodes_by_id
                 .get(&node_id)
                 .cloned()
-                .ok_or_else(|| Self::Error::internal("Flow runtime lost a source node."))?;
+                .ok_or_else(|| crate::Error::internal("Flow runtime lost a source node."))?;
             let definition = node_definition(&runtime.definitions, &node)
-                .ok_or_else(|| Self::Error::internal("Flow runtime lost a source definition."))?
+                .ok_or_else(|| crate::Error::internal("Flow runtime lost a source definition."))?
                 .clone();
             if battersea_flow::catalog::node_implements_interface(
                 &runtime.definitions,
@@ -360,21 +388,21 @@ pub trait ExecutionHost: Sized + Send + Sync {
         node_id: &str,
         activation_values: Option<&HashMap<String, Value>>,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if runtime.stopped_nodes.contains(node_id) {
             return Ok(());
         }
         crate::durable::begin::<Self>(runtime, node_id, "execute_node")?;
-        let step: Result<(), Self::Error> = async {
+        let step: Result<(), crate::Error> = async {
             let node = runtime.nodes_by_id.get(node_id).cloned().ok_or_else(|| {
-                Self::Error::invalid_request(
+                crate::Error::invalid_request(
                     error_codes::UNKNOWN_NODE,
                     crate::Failure::from("Unknown flow node.").with_context("node", node_id),
                 )
             })?;
             let definition = node_definition(&runtime.definitions, &node)
                 .ok_or_else(|| {
-                    Self::Error::invalid_request(
+                    crate::Error::invalid_request(
                         error_codes::UNKNOWN_DEFINITION,
                         crate::Failure::from("Unknown flow node definition.")
                             .with_context("definition", node.definition_name.as_str()),
@@ -422,7 +450,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             runtime.started_nodes.insert(node.id.clone());
             let phase = if definition.kind == FlowNodeClass::Source
                 && !expanded_output_ports_for_node(&runtime.definitions, &node)
-                    .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+                    .map_err(crate::failure::unexpandable_ports)?
                     .iter()
                     .any(|p| p.phase == FlowPortPhase::Execution)
             {
@@ -477,12 +505,12 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node_id: &str,
         port_name: &str,
-    ) -> Result<Retained<Token>, Self::Error> {
+    ) -> Result<Retained<Token>, crate::Error> {
         let value = runtime
             .input_tokens
             .remove(&(node_id.into(), port_name.into()))
             .ok_or_else(|| {
-                Self::Error::invalid_request(
+                crate::Error::invalid_request(
                     error_codes::MISSING_INPUT_VALUE,
                     crate::Failure::from("Input holds no final value.")
                         .with_context("node", node_id)
@@ -538,9 +566,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &Self::State,
         node: &FlowNode,
-    ) -> Result<bool, Self::Error> {
+    ) -> Result<bool, crate::Error> {
         Ok(expanded_input_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+            .map_err(crate::failure::unexpandable_ports)?
             .iter()
             .any(|port| {
                 let key = (node.id.clone(), port.name.clone());
@@ -557,12 +585,12 @@ pub trait ExecutionHost: Sized + Send + Sync {
         source_port: &str,
         value: Token,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         self.check_cancelled(runtime, token)?;
         let source = runtime
             .nodes_by_id
             .get(source_node_id)
-            .ok_or_else(|| Self::Error::internal("Missing token source."))?;
+            .ok_or_else(|| crate::Error::internal("Missing token source."))?;
         let failure_port = node_definition(&runtime.definitions, source)
             .is_some_and(|d| d.failure_ports.iter().any(|p| p.name == source_port));
         let driver_failure = runtime
@@ -570,17 +598,17 @@ pub trait ExecutionHost: Sized + Send + Sync {
             .as_ref()
             .is_some_and(|(node, port)| node == source_node_id && port == source_port);
         if (failure_port || runtime.stopped_nodes.contains(source_node_id)) && !driver_failure {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::CLOSED_OUTPUT,
                 "Node output is stopped or reserved for driver failure publication.",
             ));
         }
         let port = expanded_output_ports_for_node(&runtime.definitions, source)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+            .map_err(crate::failure::unexpandable_ports)?
             .into_iter()
             .find(|p| p.name == source_port)
             .ok_or_else(|| {
-                Self::Error::invalid_request(
+                crate::Error::invalid_request(
                     error_codes::UNKNOWN_OUTPUT_PORT,
                     "Unknown output port.",
                 )
@@ -589,7 +617,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         if runtime.closed_outputs.contains(&key)
             || (port.mode == FlowPortMode::FinalValue && runtime.final_outputs.contains(&key))
         {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::CLOSED_OUTPUT,
                 crate::Failure::from("Output is closed or has already published its final value.")
                     .with_context("node", source_node_id)
@@ -601,7 +629,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             .get(source_node_id)
             .is_some_and(|phase| *phase != port.phase)
         {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::MISMATCHED_OUTPUT_PHASE,
                 crate::Failure::from("Output belongs to a different node phase.")
                     .with_context("node", source_node_id)
@@ -609,7 +637,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             ));
         }
         if port.token_type != "auto" && !port_accepts_token_type(&port, &value.token_type) {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::INCOMPATIBLE_TOKEN_TYPE,
                 crate::Failure::from("Output cannot emit the token type.")
                     .with_context("node", source_node_id)
@@ -626,21 +654,21 @@ pub trait ExecutionHost: Sized + Send + Sync {
             &(&value, &runtime.signal_cause),
             runtime.flow.execution.limits.retained_bytes as usize,
         )
-        .map_err(crate::pump::PumpError::into_error::<Self::Error>)?;
+        .map_err(crate::pump::PumpError::into_error)?;
         // Check the complete fan-out before reserving or exposing any destination.
         for edge in &edges {
             let target = runtime
                 .nodes_by_id
                 .get(&edge.target_node_id)
                 .ok_or_else(|| {
-                    Self::Error::invalid_request(
+                    crate::Error::invalid_request(
                         error_codes::UNKNOWN_EDGE_TARGET,
                         "Unknown fan-out target.",
                     )
                 })?;
             let automation = expanded_automation_ports_for_node(&runtime.definitions, target)
                 .map_err(|message| {
-                    Self::Error::invalid_request(
+                    crate::Error::invalid_request(
                         error_codes::UNKNOWN_DEFINITION,
                         crate::failure::wrapping("Node ports cannot be expanded.", message),
                     )
@@ -651,7 +679,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 if port.mode != FlowPortMode::FinalValue
                     || !automation_port_accepts_token_type(&target_port, &value.token_type)
                 {
-                    return Err(Self::Error::invalid_request(
+                    return Err(crate::Error::invalid_request(
                         error_codes::INCOMPATIBLE_EDGE_TARGET,
                         crate::Failure::from("Incompatible automation destination.")
                             .with_context("edge", edge.id.as_str()),
@@ -660,7 +688,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             } else {
                 let target_port = expanded_input_ports_for_node(&runtime.definitions, target)
                     .map_err(|message| {
-                        Self::Error::invalid_request(
+                        crate::Error::invalid_request(
                             error_codes::INVALID_DYNAMIC_PORTS,
                             crate::failure::wrapping("Node ports cannot be expanded.", message),
                         )
@@ -668,7 +696,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                     .into_iter()
                     .find(|p| p.name == edge.target_port)
                     .ok_or_else(|| {
-                        Self::Error::invalid_request(
+                        crate::Error::invalid_request(
                             error_codes::UNKNOWN_EDGE_TARGET,
                             "Unknown fan-out input.",
                         )
@@ -676,7 +704,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 if port.mode != target_port.mode
                     || !port_accepts_token_type(&target_port, &value.token_type)
                 {
-                    return Err(Self::Error::invalid_request(
+                    return Err(crate::Error::invalid_request(
                         error_codes::INCOMPATIBLE_EDGE_TARGET,
                         crate::Failure::from("Incompatible token destination.")
                             .with_context("edge", edge.id.as_str()),
@@ -688,7 +716,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 .as_ref()
                 .is_some_and(|q| bytes > q.max_event_bytes as usize)
             {
-                return Err(Self::Error::invalid_request(
+                return Err(crate::Error::invalid_request(
                     error_codes::PAYLOAD_TOO_LARGE,
                     crate::Failure::from("Token exceeds the edge's event limit.")
                         .with_context("edge", edge.id.as_str())
@@ -747,7 +775,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                                     &(old.value.as_ref(), &old.cause),
                                     usize::MAX,
                                 )
-                                .map_err(|e| Self::Error::internal(e.failure()))?;
+                                .map_err(|e| crate::Error::internal(e.failure()))?;
                                 let sequence = old.sequence;
                                 drop(old);
                                 self.publish_execution_record(runtime, source_node_id, EventKind::TokenDrop, "Discarded oldest streaming delivery.".into(), Some(json!({"edgeId":edge.id,"sourcePort":source_port,"tokenType":value.token_type,"sequence":sequence,"encodedBytes":discarded_bytes}))).await;
@@ -767,7 +795,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 if !self.progress_delivery(runtime, token).await?
                     && !self.execute_ready_inline(runtime, token).await?
                 {
-                    return Err(Self::Error::invalid_request(
+                    return Err(crate::Error::invalid_request(
                         error_codes::CAPACITY_DEADLOCK,
                         crate::failure::wrapping("Capacity deadlock publishing an output.", reason)
                             .with_context("node", source_node_id)
@@ -820,9 +848,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
         node: &FlowNode,
         input_port: &str,
         value: Retained<Token>,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         let definition = node_definition(&runtime.definitions, node)
-            .ok_or_else(|| Self::Error::internal("Missing sink definition."))?
+            .ok_or_else(|| crate::Error::internal("Missing sink definition."))?
             .clone();
         execute_registered_sink(self, runtime, node, &definition, input_port, value).await
     }
@@ -832,12 +860,12 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node: &FlowNode,
         action_port: &str,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if runtime.stopped_nodes.contains(&node.id) {
             return Ok(());
         }
         let definition = node_definition(&runtime.definitions, node)
-            .ok_or_else(|| Self::Error::internal("Flow runtime lost an action definition."))?
+            .ok_or_else(|| crate::Error::internal("Flow runtime lost an action definition."))?
             .clone();
         self.publish_execution_record(
             runtime,
@@ -857,7 +885,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
 
         let result = if action_port == FLOW_ACTION_DISABLE {
             if !Self::definition_is_output_capable(&definition) {
-                Err(Self::Error::invalid_request(
+                Err(crate::Error::invalid_request(
                     error_codes::UNSUPPORTED_ACTION_PORT,
                     crate::Failure::from("Flow node does not support the action port.")
                         .with_context("node", node.id.as_str())
@@ -885,7 +913,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         self.enqueue_ready_nodes(runtime);
         loop {
             self.check_cancelled(runtime, token)?;
@@ -919,7 +947,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                     continue;
                 }
                 let ports = expanded_input_ports_for_node(&runtime.definitions, node)
-                    .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+                    .map_err(crate::failure::unexpandable_ports)?;
                 let missing = self
                     .connected_input_ports(runtime, &node.id)
                     .into_iter()
@@ -948,7 +976,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 runtime.executed_nodes.insert(node.id.clone());
                 self.discard_queued_input_tokens_for_node(runtime, &node.id);
                 for port in expanded_output_ports_for_node(&runtime.definitions, &node)
-                    .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+                    .map_err(crate::failure::unexpandable_ports)?
                 {
                     if port.phase == FlowPortPhase::Execution {
                         self.close_flow_output(runtime, &node.id, &port.name)
@@ -979,7 +1007,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 .map(|node| node.id.clone())
                 .collect::<Vec<_>>();
             if !blocked.is_empty() {
-                return Err(Self::Error::invalid_request(
+                return Err(crate::Error::invalid_request(
                     error_codes::UNSATISFIED_INPUTS,
                     crate::Failure::from("Flow cannot complete with unsatisfied inputs.")
                         .with_context("nodes", blocked),
@@ -1006,10 +1034,10 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node: &FlowNode,
         emitted_ports: &[String],
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         let emitted = emitted_ports.iter().collect::<HashSet<_>>();
         let signal_ports = expanded_signal_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+            .map_err(crate::failure::unexpandable_ports)?;
         for port in signal_ports {
             if emitted.contains(&port.name) {
                 continue;
@@ -1024,7 +1052,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
     async fn evaluate_ready_logic_nodes(
         &self,
         runtime: &mut Self::State,
-    ) -> Result<bool, Self::Error> {
+    ) -> Result<bool, crate::Error> {
         let logic_nodes = runtime
             .flow
             .nodes
@@ -1056,9 +1084,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &Self::State,
         node: &FlowNode,
-    ) -> Result<bool, Self::Error> {
+    ) -> Result<bool, crate::Error> {
         let action_ports = expanded_action_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+            .map_err(crate::failure::unexpandable_ports)?;
         let mut has_participating_input = false;
         for action_port in action_ports {
             let incoming_edge = runtime
@@ -1092,14 +1120,14 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         node: &FlowNode,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         crate::durable::begin::<Self>(runtime, &node.id, "logic")?;
-        let step: Result<(), Self::Error> = async {
+        let step: Result<(), crate::Error> = async {
             let definition = node_definition(&runtime.definitions, node)
-                .ok_or_else(|| Self::Error::internal("Flow runtime lost a logic definition."))?
+                .ok_or_else(|| crate::Error::internal("Flow runtime lost a logic definition."))?
                 .clone();
             let action_ports = expanded_action_ports_for_node(&runtime.definitions, node)
-                .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+                .map_err(crate::failure::unexpandable_ports)?;
             let fired_ports = action_ports
                 .iter()
                 .filter(|port| {
@@ -1110,7 +1138,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 .map(|port| port.name.clone())
                 .collect::<HashSet<_>>();
             let signal_ports = expanded_signal_ports_for_node(&runtime.definitions, node)
-                .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+                .map_err(crate::failure::unexpandable_ports)?;
             let enabled = if runtime
                 .incoming_signal_edges
                 .get(&(node.id.clone(), "enable".to_string()))
@@ -1184,10 +1212,10 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         message: &'static str,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         runtime.cancellation_requested = true;
         runtime.activation_token.cancel();
-        Err(Self::Error::cancelled(
+        Err(crate::Error::cancelled(
             error_codes::ACTIVATION_CANCELLED,
             message,
         ))
@@ -1198,15 +1226,15 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node: &FlowNode,
         signal_port: &str,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if runtime.stopped_nodes.contains(&node.id) {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::CLOSED_OUTPUT,
                 "Node signals are stopped.",
             ));
         }
         if !expanded_signal_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+            .map_err(crate::failure::unexpandable_ports)?
             .iter()
             .any(|p| p.name == signal_port)
         {
@@ -1222,14 +1250,14 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 &(edge, &runtime.signal_cause),
                 runtime.flow.execution.limits.retained_bytes as usize,
             )
-            .map_err(crate::pump::PumpError::into_error::<Self::Error>)?;
+            .map_err(crate::pump::PumpError::into_error)?;
             let charge = loop {
                 self.check_cancelled(runtime, &token)?;
                 match runtime.retention.reserve(1, bytes, None) {
                     Ok(charge) => break charge,
                     Err(reason) => {
                         if !self.progress_delivery(runtime, &token).await? {
-                            return Err(Self::Error::invalid_request(
+                            return Err(crate::Error::invalid_request(
                                 error_codes::CAPACITY_DEADLOCK,
                                 crate::failure::wrapping(
                                     "Capacity deadlock publishing a signal.",
@@ -1275,7 +1303,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node: &FlowNode,
         _definition: &FlowNodeDefinition,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         self.emit_flow_signal(runtime, node, FLOW_SIGNAL_POST_ACTIVATE)
             .await
     }
@@ -1283,9 +1311,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &Self::State,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if token.is_cancelled() || runtime.activation_token.is_cancelled() {
-            Err(Self::Error::cancelled(
+            Err(crate::Error::cancelled(
                 error_codes::ACTIVATION_CANCELLED,
                 "Flow activation cancelled.",
             ))
@@ -1301,9 +1329,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node_id: &str,
         source: impl futures_util::Stream<Item = crate::ProviderEvent> + Send + 'static,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if runtime.producers.contains_key(node_id) {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::DUPLICATE_PROVIDER,
                 crate::Failure::from("Node already has an active provider.")
                     .with_context("node", node_id),
@@ -1312,7 +1340,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         let phase = *runtime
             .node_phases
             .get(node_id)
-            .ok_or_else(|| Self::Error::internal("A provider must start in a node turn."))?;
+            .ok_or_else(|| crate::Error::internal("A provider must start in a node turn."))?;
         let q = runtime.flow.execution.limits.provider_queue.clone();
         let token = runtime.activation_token.clone();
         let capacity = loop {
@@ -1326,7 +1354,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                     if !self.progress_delivery(runtime, &token).await?
                         && !self.execute_ready_inline(runtime, &token).await?
                     {
-                        return Err(Self::Error::invalid_request(
+                        return Err(crate::Error::invalid_request(
                             error_codes::CAPACITY_DEADLOCK,
                             crate::failure::wrapping(
                                 "Capacity deadlock starting a provider.",
@@ -1343,7 +1371,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             q.bytes as usize,
             q.max_event_bytes as usize,
         )
-        .map_err(crate::pump::PumpError::into_error::<Self::Error>)?;
+        .map_err(crate::pump::PumpError::into_error)?;
         let pump = crate::payload_pump::PayloadPump::spawn(
             source,
             limits,
@@ -1351,7 +1379,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             node_id.into(),
             token,
         )
-        .map_err(crate::pump::PumpError::into_error::<Self::Error>)?;
+        .map_err(crate::pump::PumpError::into_error)?;
         runtime.producers.insert(
             node_id.into(),
             crate::delivery::Producer {
@@ -1368,7 +1396,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node_id: &str,
         port: &str,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         let key = (node_id.to_string(), port.to_string());
         if runtime.closed_outputs.contains(&key) {
             return Ok(());
@@ -1377,7 +1405,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             &(node_id, port, &runtime.signal_cause),
             runtime.flow.execution.limits.retained_bytes as usize,
         )
-        .map_err(crate::pump::PumpError::into_error::<Self::Error>)?;
+        .map_err(crate::pump::PumpError::into_error)?;
         let token = runtime.activation_token.clone();
         let charge = loop {
             self.check_cancelled(runtime, &token)?;
@@ -1385,7 +1413,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 Ok(charge) => break charge,
                 Err(reason) => {
                     if !self.progress_delivery(runtime, &token).await? {
-                        return Err(Self::Error::invalid_request(
+                        return Err(crate::Error::invalid_request(
                             error_codes::CAPACITY_DEADLOCK,
                             crate::failure::wrapping(
                                 "Capacity deadlock closing an output.",
@@ -1435,12 +1463,12 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node: &FlowNode,
         phase: FlowPortPhase,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if runtime.stopped_nodes.contains(&node.id) {
             return Ok(());
         }
         for port in expanded_output_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+            .map_err(crate::failure::unexpandable_ports)?
         {
             if port.phase == phase {
                 self.close_flow_output(runtime, &node.id, &port.name)
@@ -1448,7 +1476,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             }
         }
         let definition = node_definition(&runtime.definitions, node)
-            .ok_or_else(|| Self::Error::internal("Missing node definition."))?
+            .ok_or_else(|| crate::Error::internal("Missing node definition."))?
             .clone();
         if phase == FlowPortPhase::Snapshot {
             runtime.materialized_sources.insert(node.id.clone());
@@ -1464,14 +1492,14 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 &(&node.id, &runtime.signal_cause),
                 runtime.flow.execution.limits.retained_bytes as usize,
             )
-            .map_err(crate::pump::PumpError::into_error::<Self::Error>)?;
+            .map_err(crate::pump::PumpError::into_error)?;
             let token = runtime.activation_token.clone();
             let charge = loop {
                 match runtime.retention.reserve(1, bytes, None) {
                     Ok(charge) => break charge,
                     Err(reason) => {
                         if !self.progress_delivery(runtime, &token).await? {
-                            return Err(Self::Error::invalid_request(
+                            return Err(crate::Error::invalid_request(
                                 error_codes::CAPACITY_DEADLOCK,
                                 crate::failure::wrapping(
                                     "Capacity deadlock applying controller effects.",
@@ -1495,7 +1523,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 });
         }
         let inputs = expanded_input_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+            .map_err(crate::failure::unexpandable_ports)?;
         for port in inputs {
             if port.phase == phase {
                 runtime.input_tokens.remove(&(node.id.clone(), port.name));
@@ -1539,7 +1567,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         token: &CancellationToken,
-    ) -> Result<bool, Self::Error> {
+    ) -> Result<bool, crate::Error> {
         while let Some(id) = runtime.ready_inline_nodes.pop_front() {
             if runtime.started_nodes.contains(&id)
                 || runtime.executed_nodes.contains(&id)
@@ -1558,17 +1586,17 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         node: &FlowNode,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         if runtime.executed_nodes.contains(&node.id) {
             return Ok(());
         }
         let definition = node_definition(&runtime.definitions, node)
-            .ok_or_else(|| Self::Error::internal("Missing sink definition."))?;
+            .ok_or_else(|| crate::Error::internal("Missing sink definition."))?;
         if definition.kind != FlowNodeClass::Sink {
             return Ok(());
         }
         let ports = expanded_input_ports_for_node(&runtime.definitions, node)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?;
+            .map_err(crate::failure::unexpandable_ports)?;
         let ready = self
             .connected_input_ports(runtime, &node.id)
             .iter()
@@ -1596,12 +1624,12 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         token: &CancellationToken,
-    ) -> Result<bool, Self::Error> {
+    ) -> Result<bool, crate::Error> {
         if runtime.data_queue.is_empty() && runtime.control_queue.is_empty() {
             return Ok(false);
         }
         crate::durable::begin::<Self>(runtime, "$scheduler", "deliver")?;
-        let progress: Result<bool, Self::Error> = async {
+        let progress: Result<bool, crate::Error> = async {
         self.check_cancelled(runtime, token)?;
         let data_first = match (runtime.data_queue.front(), runtime.control_queue.front()) {
             (Some(data), Some(control)) => data.sequence < control.sequence,
@@ -1660,7 +1688,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                             }
                             crate::marking::publish(self, runtime, &edge.target_node_id, "Delivered close.", vec![edge.id.clone()]).await;
                             self.publish_execution_record(runtime,&edge.target_node_id,EventKind::TokenClose,"Input closed.".into(),Some(json!({"edgeId":edge.id,"targetPort":edge.target_port,"sourceNode":node,"sourcePort":port,"direction":"input"}))).await;
-                            let target = runtime.nodes_by_id.get(&edge.target_node_id).cloned().ok_or_else(|| Self::Error::internal("Missing closure target."))?;
+                            let target = runtime.nodes_by_id.get(&edge.target_node_id).cloned().ok_or_else(|| crate::Error::internal("Missing closure target."))?;
                             if self.has_failed_input(runtime, &target.id) {
                                 crate::failure::skip_dependency(self, runtime, &target).await?;
                             } else {
@@ -1671,11 +1699,11 @@ pub trait ExecutionHost: Sized + Send + Sync {
                     }
                     crate::delivery::Control::Signal(edge) => {
                         crate::marking::publish(self, runtime, &edge.target_node_id, "Delivering signal.", vec![edge.id.clone()]).await;
-                        let target = runtime.nodes_by_id.get(&edge.target_node_id).cloned().ok_or_else(|| Self::Error::internal("Missing signal target."))?;
+                        let target = runtime.nodes_by_id.get(&edge.target_node_id).cloned().ok_or_else(|| crate::Error::internal("Missing signal target."))?;
                         if runtime.stopped_nodes.contains(&target.id) { return Ok(()); }
                         let key = (target.id.clone(), edge.target_port.clone());
                         if runtime.signal_cause.contains(&key) {
-                            return Err(Self::Error::invalid_request(error_codes::SIGNAL_CYCLE, crate::Failure::from("Signal cycle.").with_context("path", json!(runtime.signal_cause)).with_context("target", json!(key)).with_context("edge", edge.id.as_str())));
+                            return Err(crate::Error::invalid_request(error_codes::SIGNAL_CYCLE, crate::Failure::from("Signal cycle.").with_context("path", json!(runtime.signal_cause)).with_context("target", json!(key)).with_context("edge", edge.id.as_str())));
                         }
                         runtime.signal_cause.push(key.clone());
                         runtime.signal_action_latches.insert(key);
@@ -1702,14 +1730,14 @@ pub trait ExecutionHost: Sized + Send + Sync {
         edge: &FlowEdge,
         value: Retained<Token>,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         let target = runtime
             .nodes_by_id
             .get(&edge.target_node_id)
             .cloned()
-            .ok_or_else(|| Self::Error::internal("Missing token target."))?;
+            .ok_or_else(|| crate::Error::internal("Missing token target."))?;
         let definition = node_definition(&runtime.definitions, &target)
-            .ok_or_else(|| Self::Error::internal("Missing target definition."))?
+            .ok_or_else(|| crate::Error::internal("Missing target definition."))?
             .clone();
         if runtime.stopped_nodes.contains(&target.id)
             || self.edge_source_is_disabled(runtime, edge)
@@ -1726,7 +1754,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             return Ok(());
         }
         if let Some(port) = expanded_automation_ports_for_node(&runtime.definitions, &target)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+            .map_err(crate::failure::unexpandable_ports)?
             .into_iter()
             .find(|p| p.name == edge.target_port)
         {
@@ -1743,10 +1771,10 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 .await;
         }
         let port = expanded_input_ports_for_node(&runtime.definitions, &target)
-            .map_err(crate::failure::unexpandable_ports::<Self::Error>)?
+            .map_err(crate::failure::unexpandable_ports)?
             .into_iter()
             .find(|p| p.name == edge.target_port)
-            .ok_or_else(|| Self::Error::internal("Missing input port."))?;
+            .ok_or_else(|| crate::Error::internal("Missing input port."))?;
         self.publish_execution_record(runtime, &target.id, EventKind::TokenReceive, format!("Received {} on {}.", value.token_type, port.name), Some(json!({"edgeId":edge.id,"sourceNodeId":edge.source_node_id,"sourcePort":edge.source_port,"targetPort":edge.target_port,"tokenType":value.token_type,"value":value.value}))).await;
         runtime.node_phases.insert(target.id.clone(), port.phase);
         if port.mode == FlowPortMode::FinalValue
@@ -1754,7 +1782,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 .received_final_inputs
                 .insert((target.id.clone(), port.name.clone()))
         {
-            return Err(Self::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::DUPLICATE_FINAL_VALUE,
                 crate::Failure::from("Final input received more than one value.")
                     .with_context("node", target.id.as_str())
@@ -1792,7 +1820,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
         runtime: &mut Self::State,
         node: &str,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         while !runtime.materialized_sources.contains(node) {
             self.check_cancelled(runtime, token)?;
             if self.progress_delivery(runtime, token).await? {
@@ -1802,7 +1830,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                 continue;
             }
             if !runtime.producers.contains_key(node) {
-                return Err(Self::Error::internal("Snapshot phase did not complete."));
+                return Err(crate::Error::internal("Snapshot phase did not complete."));
             }
             self.next_provider_event(runtime, token).await?;
         }
@@ -1813,9 +1841,9 @@ pub trait ExecutionHost: Sized + Send + Sync {
         &self,
         runtime: &mut Self::State,
         token: &CancellationToken,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<(), crate::Error> {
         crate::durable::begin::<Self>(runtime, "$providers", "provider_event")?;
-        let step: Result<(), Self::Error> = async {
+        let step: Result<(), crate::Error> = async {
         use futures_util::future::select_all;
         // Each future borrows only its mailbox. No producer has access to graph state.
         let last = runtime.last_provider.clone();
@@ -1837,7 +1865,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
             .collect::<Vec<_>>();
         let ((node_id, delivery), _, _) = tokio::select! {
             biased;
-            _ = token.cancelled() => return Err(Self::Error::cancelled(error_codes::ACTIVATION_CANCELLED, "Flow activation cancelled.")),
+            _ = token.cancelled() => return Err(crate::Error::cancelled(error_codes::ACTIVATION_CANCELLED, "Flow activation cancelled.")),
             value = select_all(futures) => value,
         };
         self.check_cancelled(runtime, token)?;
@@ -1852,11 +1880,11 @@ pub trait ExecutionHost: Sized + Send + Sync {
             .nodes_by_id
             .get(&node_id)
             .cloned()
-            .ok_or_else(|| Self::Error::internal("Missing provider node."))?;
+            .ok_or_else(|| crate::Error::internal("Missing provider node."))?;
         let definition = node_definition(&runtime.definitions, &node)
-            .ok_or_else(|| Self::Error::internal("Missing provider definition."))?
+            .ok_or_else(|| crate::Error::internal("Missing provider definition."))?
             .clone();
-        match delivery.map_err(crate::pump::PumpError::into_error::<Self::Error>)? {
+        match delivery.map_err(crate::pump::PumpError::into_error)? {
             Some(delivery) => {
                 self.publish_execution_record(
                     runtime,
@@ -1885,7 +1913,7 @@ pub trait ExecutionHost: Sized + Send + Sync {
                         }
                     }
                     crate::ProviderEvent::Failure { failure } => {
-                        let error = Self::Error::internal(failure.clone());
+                        let error = crate::Error::internal(failure.clone());
                         drop(delivery);
                         crate::failure::handle_error(self, runtime, &node, &definition,
                             "provider_event", error).await?;

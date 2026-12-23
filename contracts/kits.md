@@ -78,9 +78,12 @@ kit's `X` and whose clock is a `ManualClock`. A kit implements its port for
 `ReferenceHost<reference::State>`. The reference host is the kit's own test host and the oracle
 its conformance suite compares against. It makes no durable commitment and has no checkpoints.
 A kit that registers parameter datatypes builds the reference host `with_registry`, so its
-automation writes convert as an application's registry does. A refusal with a kit's own reason
-code is a recoverable node failure on the reference host, so `emit` and `skip` apply to it; the
-runtime's codes and the host's own keep their control outcomes.
+automation writes convert as an application's registry does.
+
+A kit's handlers and its port implementations raise a refusal with one of the kit's codes
+through `battersea_runtime::Error::recoverable`, after the kit's effects have settled, so
+`emit` and `skip` apply to it on every host. The runtime's codes and a host's own keep their
+control outcomes.
 
 ## Conformance
 
@@ -158,7 +161,7 @@ no port and its suite proves catalogue composition and handler behaviour on the 
 host: `conformance::PROBE_MANIFEST` adds a source that emits activation values and a sink,
 whose handlers the application registers beside the generic handlers in its test host. Other
 kits do not depend on it; the application composes it beside them. `battersea_kit` holds the
-`NodeError` and `text` helpers kits share, and `battersea-nodes` re-exports them.
+`text` helpers kits share.
 
 ## Verification
 

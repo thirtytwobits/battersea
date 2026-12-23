@@ -1,5 +1,5 @@
 //! Codes naming the refusals Battersea's runtime and generic nodes report through
-//! [`ExecutionError`](crate::ExecutionError). Each code names one failure and is stable across
+//! [`Error`](crate::Error). Each code names one failure and is stable across
 //! releases; the message carries the detail. Hosts choose their own codes for their refusals.
 
 macro_rules! error_codes {
@@ -16,8 +16,11 @@ error_codes! {
     /// A handler does not implement the entry point the runtime called, for example sink
     /// execution or logic evaluation.
     UNSUPPORTED_HANDLER_OPERATION = "unsupported_handler_operation";
-    /// The host does not implement durable checkpoint capture or restoration.
+    /// The host does not implement an operation the runtime called: durable checkpoint
+    /// capture or restoration, or logic evaluation.
     UNSUPPORTED_HOST_OPERATION = "unsupported_host_operation";
+    /// An automation write whose value cannot be converted to the parameter's datatype.
+    INVALID_PARAMETER_WRITE = "invalid_parameter_write";
     /// No handler is registered for a definition's `handler_id`.
     UNKNOWN_HANDLER = "unknown_handler";
     /// The flow has no node with the requested id.

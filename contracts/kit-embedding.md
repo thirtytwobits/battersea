@@ -68,16 +68,16 @@ pub trait Port: ExecutionHost {
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
 
     // Texts
-    async fn items(&self, state: &Self::State, scope: &ScopeId, subjects: &[SubjectId]) -> Result<Vec<Item<Self::Extension>>, Self::Error>;
+    async fn items(&self, state: &Self::State, scope: &ScopeId, subjects: &[SubjectId]) -> Result<Vec<Item<Self::Extension>>, Error>;
 
     // Calls
-    fn embedder(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EmbeddingAdapter>, Self::Error>;
-    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Self::Error>;
-    async fn settle(&self, state: &mut Self::State, reservation: Reservation, tokens: u64) -> Result<(), Self::Error>;
+    fn embedder(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EmbeddingAdapter>, Error>;
+    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Error>;
+    async fn settle(&self, state: &mut Self::State, reservation: Reservation, tokens: u64) -> Result<(), Error>;
 
     // Vectors
-    async fn stage(&self, state: &mut Self::State, vector: Stored<Self::Extension>) -> Result<(), Self::Error>;
-    async fn nearest(&self, state: &Self::State, scope: &ScopeId, model: &EmbeddingModel, vector: &[f32], limit: usize) -> Result<Vec<Neighbour<Self::Extension>>, Self::Error>;
+    async fn stage(&self, state: &mut Self::State, vector: Stored<Self::Extension>) -> Result<(), Error>;
+    async fn nearest(&self, state: &Self::State, scope: &ScopeId, model: &EmbeddingModel, vector: &[f32], limit: usize) -> Result<Vec<Neighbour<Self::Extension>>, Error>;
 
     // Work
     fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;

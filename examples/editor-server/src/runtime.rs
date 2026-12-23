@@ -5,7 +5,6 @@ use battersea_runtime::*;
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
-    ops::{Deref, DerefMut},
     path::PathBuf,
     sync::{Arc, Mutex},
 };
@@ -18,79 +17,19 @@ pub mod codes {
     pub const INVALID_KEY: &str = "invalid_key";
     pub const UNKNOWN_ACTIVATION: &str = "unknown_activation";
     pub const INVALID_RUNTIME_CURSOR: &str = "invalid_runtime_cursor";
-    pub const INVALID_PARAMETER_WRITE: &str = "invalid_parameter_write";
     pub const INVALID_EXPORTER: &str = "invalid_exporter";
     pub const CAPTURE_FAILED: &str = "capture_failed";
 }
-#[derive(Debug)]
-pub struct Error {
-    pub code: String,
-    pub reason: Option<&'static str>,
-    pub failure: battersea_runtime::Failure,
-}
-impl Error {
-    fn new(
-        code: &str,
-        reason: Option<&'static str>,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self {
-            code: code.into(),
-            reason,
-            failure: failure.into(),
-        }
-    }
-}
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.code, self.failure)
-    }
-}
-impl std::error::Error for Error {}
-impl ExecutionError for Error {
-    fn invalid_request(
-        reason: &'static str,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self::new("invalid_request", Some(reason), failure)
-    }
-    fn internal(failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("internal", None, failure)
-    }
-    fn cancelled(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("cancelled", Some(reason), failure)
-    }
-    fn interrupted(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("interrupted", Some(reason), failure)
-    }
-    fn code(&self) -> &str {
-        &self.code
-    }
-    fn reason_code(&self) -> Option<&str> {
-        self.reason
-    }
-    fn failure(&self) -> &battersea_runtime::Failure {
-        &self.failure
-    }
-}
-pub struct Run {
-    scheduler: SchedulerState,
+/// What the application's nodes and its tap record of a run.
+pub struct Capture {
     pub output: Vec<Retained<Value>>,
     pub tap: Mutex<battersea_pianola::PianolaTap>,
 }
-impl Deref for Run {
-    type Target = SchedulerState;
-    fn deref(&self) -> &SchedulerState {
-        &self.scheduler
-    }
-}
-impl DerefMut for Run {
-    fn deref_mut(&mut self) -> &mut SchedulerState {
-        &mut self.scheduler
-    }
-}
+/// The application's run state: the scheduler's with the application's beside it.
+pub type Run = battersea_runtime::Run<Capture>;
 pub struct Application {
     pub handlers: HandlerRegistry<Self>,
+    registry: Registry,
     pub catalog: Catalog,
     pub root: PathBuf,
     pub view: Mutex<battersea_telemetry::view::View>,
@@ -165,7 +104,7 @@ impl NodeHandler<Application> for Output {
         _: &str,
         token: Retained<Token>,
     ) -> Result<(), Error> {
-        run.output.push(
+        run.state.output.push(
             run.retention
                 .retain("output", token.value.clone())
                 .map_err(|message| {
@@ -204,6 +143,7 @@ impl Application {
             .map_err(crate::io)?;
         Ok(Self {
             handlers,
+            registry: Registry::default(),
             catalog,
             root,
             view: Mutex::new(
@@ -325,26 +265,30 @@ impl Application {
         Ok(())
     }
     pub fn run(&self, id: String, flow: &FlowDocument) -> Result<Run, Error> {
-        Ok(Run {
-            scheduler: SchedulerState::new(id, flow, self.catalog.definitions().clone()).map_err(
-                |issues| {
-                    Error::invalid_request(
-                        codes::INVALID_FLOW,
-                        crate::wrapping("Flow is invalid.", format!("{issues:?}")),
-                    )
-                },
-            )?,
-            output: vec![],
-            tap: Mutex::new(battersea_pianola::PianolaTap::new(
-                vec![battersea_pianola::PianolaTapTarget {
-                    flow_key: flow.flow_key.clone(),
-                    node_id: None,
-                    port: "text".into(),
-                }],
-                16 * 1024 * 1024,
-                self.clock.clone(),
-            )),
-        })
+        let scheduler = SchedulerState::new(id, flow, self.catalog.definitions().clone()).map_err(
+            |issues| {
+                Error::invalid_request(
+                    codes::INVALID_FLOW,
+                    crate::wrapping("Flow is invalid.", format!("{issues:?}")),
+                )
+            },
+        )?;
+        let tap = battersea_pianola::PianolaTap::new(
+            vec![battersea_pianola::PianolaTapTarget {
+                flow_key: flow.flow_key.clone(),
+                node_id: None,
+                port: "text".into(),
+            }],
+            16 * 1024 * 1024,
+            self.clock.clone(),
+        );
+        Ok(Run::new(
+            scheduler,
+            Capture {
+                output: vec![],
+                tap: Mutex::new(tap),
+            },
+        ))
     }
     pub fn write_record(&self, id: &str, value: &Value, create: bool) -> Result<(), Error> {
         use std::io::Write;
@@ -371,10 +315,11 @@ impl Application {
 #[async_trait]
 impl ExecutionHost for Application {
     type State = Run;
-    type Error = Error;
-    fn controller_activation_effects(&self, _: &mut Run, _: &str, _: &HashMap<String, Value>) {}
     fn handlers(&self) -> &HandlerRegistry<Self> {
         &self.handlers
+    }
+    fn registry(&self) -> &Registry {
+        &self.registry
     }
     async fn execution_event(&self, _: &Run, event: ExecutionEvent) {
         let now = self.clock.unix_ms().expect("wall clock");
@@ -389,38 +334,13 @@ impl ExecutionHost for Application {
         self.changed.notify_waiters();
     }
     fn observe_token(&self, run: &Run, node: &str, port: &str, token: &Token) {
-        run.tap.lock().unwrap().capture(
+        run.state.tap.lock().unwrap().capture(
             &run.flow.flow_key,
             node,
             port,
             &token.token_type,
             &token.value,
         );
-    }
-    async fn resolve_parameter_write(
-        &self,
-        _: &Run,
-        _: &FlowNode,
-        parameter: &FlowParameterDefinition,
-        value: &Value,
-    ) -> Result<Value, Error> {
-        Registry::default()
-            .convert_automation_value(parameter, value)
-            .map_err(|e| {
-                Error::invalid_request(
-                    codes::INVALID_PARAMETER_WRITE,
-                    crate::wrapping("Parameter value cannot be converted.", e),
-                )
-            })
-    }
-    async fn commit_parameter_write(
-        &self,
-        _: &mut Run,
-        _: &FlowNode,
-        _: &FlowParameterDefinition,
-        _: &Value,
-    ) -> Result<(), Error> {
-        Ok(())
     }
     fn prepare_logic_outputs(
         &self,
@@ -434,10 +354,6 @@ impl ExecutionHost for Application {
         battersea_nodes::logic::prepare_logic_outputs(
             node, definition, actions, signals, fired, enabled,
         )
-        .map_err(battersea_nodes::NodeError::into_host::<Error>)
-    }
-    fn logic_gate_label(&self, _: &FlowNode, definition: &FlowNodeDefinition) -> String {
-        definition.class_name.clone()
     }
 }
 #[async_trait]
@@ -464,12 +380,6 @@ impl ActivationHost for Application {
         }
         Ok(())
     }
-    async fn preflight_activation(&self, _: &mut Run) -> Result<(), Error> {
-        Ok(())
-    }
-    async fn complete_execution(&self, _: &mut Run) -> Result<(), Error> {
-        Ok(())
-    }
     async fn retain_execution_phase(&self, run: &Run, phase: RunPhase) -> Result<(), Error> {
         let phase = match phase {
             RunPhase::CompletionPending => RunPhase::Terminal {
@@ -477,7 +387,7 @@ impl ActivationHost for Application {
             },
             other => other,
         };
-        let tap = run.tap.lock().unwrap();
+        let tap = run.state.tap.lock().unwrap();
         if let Some(error) = tap.error() {
             return Err(Error::invalid_request(
                 codes::CAPTURE_FAILED,
@@ -489,7 +399,7 @@ impl ActivationHost for Application {
             .into_iter()
             .map(|e| json!({"node_id":e.node_id,"port":e.port,"value":e.value,"ordinal":e.ordinal}))
             .collect();
-        self.write_record(&run.run_id, &json!({"id":run.run_id,"flow":run.flow,"phase":phase,"output":run.output,"capture":capture}), false)?;
+        self.write_record(&run.run_id, &json!({"id":run.run_id,"flow":run.flow,"phase":phase,"output":run.state.output,"capture":capture}), false)?;
         Ok(())
     }
 }

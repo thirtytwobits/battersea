@@ -7,7 +7,7 @@ use battersea_flow::{
 };
 use battersea_kit::{
     conformance::{play, Outcome, Played, EPOCH_MS},
-    KitError, ManualClock, ReferenceError, ReferenceHost, ReferenceState,
+    KitError, ManualClock, ReferenceHost,
 };
 use battersea_kit_embedding::{
     codes,
@@ -21,9 +21,9 @@ use battersea_kit_embedding::{
     MANIFEST, NAME,
 };
 use battersea_model::{EmbeddingAdapter, EmbeddingModel, ErrorKind};
+use battersea_runtime::Run;
 use battersea_runtime::{
-    ActivationHost, ExecutionError, ExecutionHost, NodeHandler, RegistryBuilder, SchedulerState,
-    Token,
+    ActivationHost, Error, ExecutionHost, NodeHandler, RegistryBuilder, SchedulerState, Token,
 };
 use battersea_work::{
     AssignmentId, EntryState, Outcome as Ended, PassName, ScopeId, Store, SubjectId,
@@ -74,12 +74,12 @@ impl NodeHandler<ReferenceHost<State>> for VectorsHandler {
     async fn execute_node(
         &self,
         host: &ReferenceHost<State>,
-        runtime: &mut ReferenceState<State>,
+        runtime: &mut Run<State>,
         node: &FlowNode,
         _definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), ReferenceError> {
+    ) -> Result<(), Error> {
         let token = Token {
             token_type: "embedding.vectors".into(),
             value: values.unwrap()["vectors"].clone(),
@@ -104,8 +104,8 @@ fn fresh(host: &ReferenceHost<State>) -> State {
 
 /// One run of a flow on the reference host.
 struct Ran {
-    outcome: Result<(), ReferenceError>,
-    state: ReferenceState<State>,
+    outcome: Result<(), Error>,
+    state: Run<State>,
     events: Vec<Value>,
 }
 impl Ran {
@@ -495,7 +495,7 @@ async fn a_map_pass_embeds_its_assignment_and_its_vectors_are_done_only_when_the
     )
     .await;
     ran.outcome.as_ref().unwrap();
-    let kit = &ran.state.kit;
+    let kit = &ran.state.state;
     // The run completed, so the host committed its staged vectors.
     assert!(kit.run.staged.is_empty());
     assert_eq!(held(kit), ["a", "b", "c"]);
@@ -558,12 +558,12 @@ async fn a_staged_vector_reaches_the_store_on_completion_and_not_before() {
         extension: json!({"source": "wiki"}),
     };
     host.stage(&mut state, vector.clone()).await.unwrap();
-    assert_eq!(state.kit.run.staged, std::slice::from_ref(&vector));
-    assert!(held(&state.kit).is_empty());
+    assert_eq!(state.state.run.staged, std::slice::from_ref(&vector));
+    assert!(held(&state.state).is_empty());
     host.complete_execution(&mut state).await.unwrap();
-    assert!(state.kit.run.staged.is_empty());
+    assert!(state.state.run.staged.is_empty());
     assert_eq!(
-        state.kit.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("a")],
+        state.state.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("a")],
         vector
     );
 }
@@ -589,7 +589,7 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
     )
     .await;
     assert_eq!(failed.reason(), Some(codes::PROVIDER_FAILED));
-    let kit = &failed.state.kit;
+    let kit = &failed.state.state;
     assert!(held(kit).is_empty());
     assert!(kit.run.staged.is_empty());
     assert!(work.store().staged(&first.id).await.unwrap().is_empty());
@@ -623,7 +623,7 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
     )
     .await;
     again.outcome.as_ref().unwrap();
-    assert_eq!(held(&again.state.kit), ["a", "b"]);
+    assert_eq!(held(&again.state.state), ["a", "b"]);
     let done = work
         .assignment_ended(&second.id, Ended::Committed)
         .await
@@ -652,7 +652,7 @@ async fn a_failed_token_count_fails_the_run_before_anything_is_reserved_or_embed
     )
     .await;
     assert_eq!(ran.reason(), Some(codes::PROVIDER_FAILED));
-    let kit = &ran.state.kit;
+    let kit = &ran.state.state;
     assert!(embedder.calls().is_empty());
     assert!(kit.run.reservations.is_empty());
     assert!(kit.store().ledger.is_empty());
@@ -682,7 +682,7 @@ async fn an_unchanged_text_is_not_embedded_again_and_a_changed_one_is() {
     work.assignment_ended(&first.id, Ended::Committed)
         .await
         .unwrap();
-    let kit = &ran.state.kit;
+    let kit = &ran.state.state;
 
     hold(kit, &[("a", "a")]).await;
     assert!(work.next().await.unwrap().is_none());
@@ -709,10 +709,10 @@ async fn an_unchanged_text_is_not_embedded_again_and_a_changed_one_is() {
     .await;
     ran.outcome.as_ref().unwrap();
     assert_eq!(
-        ran.state.kit.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("b")].vector,
+        ran.state.state.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("b")].vector,
         [0.0, 0.0, 1.0, 0.0]
     );
-    assert_eq!(ran.state.kit.store().embedder.calls(), [2, 1]);
+    assert_eq!(ran.state.state.store().embedder.calls(), [2, 1]);
 }
 
 #[tokio::test]
@@ -744,7 +744,7 @@ async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch
     )
     .await;
     ran.outcome.as_ref().unwrap();
-    let kit = &ran.state.kit;
+    let kit = &ran.state.state;
     assert_eq!(kit.store().embedder.calls(), [2, 2, 1]);
     let settled: Vec<(u64, u64, u64)> = kit
         .store()
@@ -791,7 +791,7 @@ async fn spend_is_refused_beyond_the_budget_and_nothing_is_dispatched() {
     )
     .await;
     assert_eq!(ran.reason(), Some(codes::SPEND_REFUSED));
-    let kit = &ran.state.kit;
+    let kit = &ran.state.state;
     assert!(kit.store().embedder.calls().is_empty());
     assert!(kit.run.reservations.is_empty());
     assert!(kit.store().ledger.is_empty());
@@ -823,7 +823,7 @@ async fn a_vector_carries_the_extension_of_its_item_to_the_store() {
     .await;
     ran.outcome.as_ref().unwrap();
     assert_eq!(
-        ran.state.kit.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("a")].extension,
+        ran.state.state.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("a")].extension,
         json!({"source": "wiki"})
     );
 }
@@ -878,10 +878,10 @@ async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_no
         )
         .await;
         assert_eq!(ran.reason(), Some(code), "case {index}");
-        assert!(ran.state.kit.run.staged.is_empty(), "case {index}");
+        assert!(ran.state.state.run.staged.is_empty(), "case {index}");
         assert!(work.store().staged(&leased.id).await.unwrap().is_empty());
-        assert!(held(&ran.state.kit).is_empty());
-        run_kit = ran.state.kit.another_run(SCOPE);
+        assert!(held(&ran.state.state).is_empty());
+        run_kit = ran.state.state.another_run(SCOPE);
     }
 
     // The leased subject alone is staged.
@@ -898,7 +898,7 @@ async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_no
     )
     .await;
     ran.outcome.as_ref().unwrap();
-    assert_eq!(held(&ran.state.kit), ["a"]);
+    assert_eq!(held(&ran.state.state), ["a"]);
     assert_eq!(work.store().staged(&leased.id).await.unwrap().len(), 1);
 }
 
@@ -920,7 +920,7 @@ async fn the_source_refuses_an_assignment_of_another_scope() {
     )
     .await;
     assert_eq!(ran.reason(), Some(codes::UNKNOWN_ASSIGNMENT));
-    assert!(ran.state.kit.store().embedder.calls().is_empty());
+    assert!(ran.state.state.store().embedder.calls().is_empty());
 }
 
 fn vector(subject: &str, model: EmbeddingModel, vector: [f32; 4]) -> Stored<Value> {
@@ -994,7 +994,7 @@ async fn nearest_orders_subjects_by_distance_and_omits_vectors_of_another_model(
 
     let ran = run(
         &host,
-        ran.state.kit.another_run(SCOPE),
+        ran.state.state.another_run(SCOPE),
         "two",
         &[],
         &search(2),
@@ -1006,8 +1006,8 @@ async fn nearest_orders_subjects_by_distance_and_omits_vectors_of_another_model(
     assert_eq!(neighbours.as_array().unwrap().len(), 2);
     assert_eq!(neighbours[1]["subject"], "near");
     // The query is embedded and settled as any call is.
-    assert_eq!(ran.state.kit.store().embedder.calls(), [1, 1]);
-    assert_eq!(ran.state.kit.store().ledger.len(), 2);
+    assert_eq!(ran.state.state.store().embedder.calls(), [1, 1]);
+    assert_eq!(ran.state.state.store().ledger.len(), 2);
 }
 
 #[tokio::test]

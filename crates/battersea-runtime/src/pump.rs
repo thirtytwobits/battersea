@@ -120,14 +120,14 @@ impl PumpError {
 
     /// This failure as a host error: cancellation, interruption for a stopped producer, or a
     /// refused request.
-    pub(crate) fn into_error<E: crate::ExecutionError>(self) -> E {
+    pub(crate) fn into_error(self) -> crate::Error {
         let reason = self.code();
         match self {
-            Self::Cancelled => E::cancelled(reason, self.failure()),
+            Self::Cancelled => crate::Error::cancelled(reason, self.failure()),
             Self::ProducerPanicked | Self::ProducerStopped => {
-                E::interrupted(reason, self.failure())
+                crate::Error::interrupted(reason, self.failure())
             }
-            _ => E::invalid_request(reason, self.failure()),
+            _ => crate::Error::invalid_request(reason, self.failure()),
         }
     }
 }

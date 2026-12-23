@@ -18,7 +18,7 @@ use battersea_model::{
     engine::EngineChatParameters, EngineTextStream, EngineTextStreamEvent, EngineTokenUsage,
     ErrorKind, Failure, Message, Role, ToolCallEvidence, ToolCode,
 };
-use battersea_runtime::{ExecutionError, NodeHandler, ProviderEvent, Token};
+use battersea_runtime::{Error, NodeHandler, ProviderEvent, Token};
 use futures_util::{stream, Stream, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -263,7 +263,7 @@ async fn record_call<H: Port>(
     node: &str,
     status: CallStatus,
     started_at: u64,
-) -> Result<(), H::Error> {
+) -> Result<(), Error> {
     let reservation = H::run_state(runtime)
         .reservations
         .iter()
@@ -313,15 +313,14 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let connected: HashSet<String> = host
             .connected_input_ports(runtime, &node.id)
             .into_iter()
             .collect();
         let mut messages = vec![];
         if connected.contains("system") {
-            let system =
-                text_of::<H::Error>(&*host.take_flow_input_token(runtime, &node.id, "system")?)?;
+            let system = text_of(&*host.take_flow_input_token(runtime, &node.id, "system")?)?;
             if !system.trim().is_empty() {
                 messages.push(Message::text(Role::System, system));
             }
@@ -331,8 +330,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
                 turns_of(&*host.take_flow_input_token(runtime, &node.id, "history")?)?;
             messages.extend(messages_of(&history));
         }
-        let prompt =
-            text_of::<H::Error>(&*host.take_flow_input_token(runtime, &node.id, "prompt")?)?;
+        let prompt = text_of(&*host.take_flow_input_token(runtime, &node.id, "prompt")?)?;
         messages.push(Message::text(Role::User, prompt));
 
         let budget = unsigned(node, definition, "budget").unwrap_or(8000);
@@ -352,7 +350,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         let input_tokens = engine
             .count_text_stream_input_tokens(request.clone())
             .await
-            .map_err(|error| provider_failed::<H::Error>(&error))?;
+            .map_err(|error| provider_failed(&error))?;
         if input_tokens > budget {
             let status = CallStatus {
                 outcome: CallOutcome::OverBudget,
@@ -422,9 +420,9 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         _definition: &FlowNodeDefinition,
         value: &Value,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let completion: Completion = serde_json::from_value(value.clone()).map_err(|error| {
-            H::Error::internal(
+            Error::internal(
                 battersea_model::Failure::from("The chat completion is malformed.")
                     .caused_by(&error),
             )

@@ -11,9 +11,9 @@ use battersea_flow::{
     document::{inspect_document, load_document, DocumentInspection},
     FlowDocument,
 };
-use battersea_runtime::{ActivationHost, ExecutionError};
+use battersea_runtime::{ActivationHost, Error, ErrorClass};
 use clap::{Parser, Subcommand};
-use runtime::{codes, Application, Error};
+use runtime::{codes, Application};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -137,15 +137,23 @@ struct LiveRun {
     status: String,
     token: CancellationToken,
 }
-impl IntoResponse for Error {
+/// A refused request as its HTTP response.
+#[derive(Debug)]
+struct Refused(Error);
+impl From<Error> for Refused {
+    fn from(error: Error) -> Self {
+        Self(error)
+    }
+}
+impl IntoResponse for Refused {
     fn into_response(self) -> Response {
         (
-            if self.code == "invalid_request" {
+            if self.0.class() == ErrorClass::InvalidRequest {
                 StatusCode::BAD_REQUEST
             } else {
                 StatusCode::INTERNAL_SERVER_ERROR
             },
-            Json(json!({"error":self.to_string()})),
+            Json(json!({"error":self.0.to_string()})),
         )
             .into_response()
     }
@@ -199,7 +207,7 @@ fn read(app: &App, name: &str) -> Result<FlowDocument, Error> {
 async fn catalogue(State(app): State<App>) -> Json<Value> {
     Json(json!(app.runtime.catalog.entries().collect::<Vec<_>>()))
 }
-async fn list(State(app): State<App>) -> Result<Json<Value>, Error> {
+async fn list(State(app): State<App>) -> Result<Json<Value>, Refused> {
     let mut entries = vec![];
     for entry in std::fs::read_dir(app.runtime.root.join("flows")).map_err(io)? {
         let entry = entry.map_err(io)?;
@@ -232,7 +240,7 @@ async fn list(State(app): State<App>) -> Result<Json<Value>, Error> {
 async fn read_flow(
     State(app): State<App>,
     Path(name): Path<String>,
-) -> Result<Json<FlowDocument>, Error> {
+) -> Result<Json<FlowDocument>, Refused> {
     Ok(Json(read(&app, &name)?))
 }
 async fn validate(State(app): State<App>, Json(flow): Json<FlowDocument>) -> Json<Value> {
@@ -241,7 +249,7 @@ async fn validate(State(app): State<App>, Json(flow): Json<FlowDocument>) -> Jso
 async fn save(
     State(app): State<App>,
     Json(flow): Json<FlowDocument>,
-) -> Result<Json<Value>, Error> {
+) -> Result<Json<Value>, Refused> {
     let _guard = app.writes.lock().unwrap();
     key(&flow.flow_key)?;
     let validation = app.runtime.catalog.validate(&flow);
@@ -249,7 +257,8 @@ async fn save(
         return Err(Error::invalid_request(
             codes::INVALID_FLOW,
             wrapping("Flow is invalid.", format!("{:?}", validation.issues)),
-        ));
+        )
+        .into());
     }
     let path = app
         .runtime
@@ -266,7 +275,7 @@ async fn save(
             })?;
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(io(error)),
+        Err(error) => return Err(io(error).into()),
     }
     let tmp = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
     std::fs::write(&tmp, serde_json::to_vec_pretty(&flow).map_err(io)?).map_err(io)?;
@@ -282,7 +291,7 @@ struct CloneRequest {
 async fn clone_flow(
     State(app): State<App>,
     Json(request): Json<CloneRequest>,
-) -> Result<Json<Value>, Error> {
+) -> Result<Json<Value>, Refused> {
     let _guard = app.writes.lock().unwrap();
     let mut flow = read(&app, &request.current_flow_key)?;
     key(&request.next_flow_key)?;
@@ -306,7 +315,7 @@ async fn clone_flow(
 async fn delete_flow(
     State(app): State<App>,
     Path(name): Path<String>,
-) -> Result<Json<Value>, Error> {
+) -> Result<Json<Value>, Refused> {
     let _guard = app.writes.lock().unwrap();
     std::fs::remove_file(
         app.runtime
@@ -382,7 +391,7 @@ async fn start(app: &App, request: Activation) -> Result<String, Error> {
 async fn activate(
     State(app): State<App>,
     Json(request): Json<Activation>,
-) -> Result<Json<Value>, Error> {
+) -> Result<Json<Value>, Refused> {
     let id = start(&app, request).await?;
     Ok(Json(json!({"id":id,"status":"running"})))
 }
@@ -458,7 +467,7 @@ fn snapshot(app: &App, id: &str) -> Result<(String, Vec<Value>), Error> {
         history.events.into_iter().map(|(_, event)| event).collect(),
     ))
 }
-async fn inspect(State(app): State<App>, Path(id): Path<String>) -> Result<Json<Value>, Error> {
+async fn inspect(State(app): State<App>, Path(id): Path<String>) -> Result<Json<Value>, Refused> {
     let (status, events) = snapshot(&app, &id)?;
     Ok(Json(
         json!({"id":id,"status":status,"events":events,"observation_error":*app.runtime.observation_error.lock().unwrap()}),
@@ -472,9 +481,9 @@ struct RuntimeQuery {
 async fn runtime_view(
     State(app): State<App>,
     Query(query): Query<RuntimeQuery>,
-) -> Result<Json<Value>, Error> {
+) -> Result<Json<Value>, Refused> {
     if let Some(error) = app.runtime.observation_error.lock().unwrap().clone() {
-        return Err(io(error));
+        return Err(io(error).into());
     }
     let view = app.runtime.view.lock().unwrap();
     let update = match (query.epoch, query.revision) {
@@ -488,12 +497,13 @@ async fn runtime_view(
             return Err(Error::invalid_request(
                 codes::INVALID_RUNTIME_CURSOR,
                 "Runtime cursor requires epoch and revision",
-            ))
+            )
+            .into())
         }
     };
     Ok(Json(serde_json::to_value(update).map_err(io)?))
 }
-async fn cancel(State(app): State<App>, Path(id): Path<String>) -> Result<Json<Value>, Error> {
+async fn cancel(State(app): State<App>, Path(id): Path<String>) -> Result<Json<Value>, Refused> {
     let runs = app.runs.lock().unwrap();
     let run = runs
         .get(&id)
@@ -659,7 +669,8 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(
-            run.output
+            run.state
+                .output
                 .iter()
                 .map(|value| (**value).clone())
                 .collect::<Vec<_>>(),
@@ -668,7 +679,7 @@ mod tests {
         let record: Value =
             serde_json::from_slice(&std::fs::read(root.join(format!("runs/{id}.json"))).unwrap())
                 .unwrap();
-        assert_eq!(record["capture"][0]["value"], *run.output[0]);
+        assert_eq!(record["capture"][0]["value"], *run.state.output[0]);
     }
     #[test]
     fn read_paths_preserve_documents_and_reject_traversal() {

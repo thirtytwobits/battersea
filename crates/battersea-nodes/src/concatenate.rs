@@ -10,9 +10,8 @@ use serde_json::{Map, Value};
 use std::collections::HashMap;
 use tokio_util::sync::CancellationToken;
 
-use crate::{NodeError as EngineError, NodeResult as EngineResult};
 use battersea_runtime::Token as FlowToken;
-use battersea_runtime::{ExecutionError, ExecutionHost, NodeHandler as FlowRuntimeHandler};
+use battersea_runtime::{Error, ExecutionHost, NodeHandler as FlowRuntimeHandler};
 
 pub struct ConcatenateHandler;
 
@@ -165,7 +164,7 @@ fn render_concatenate_output(
     definition: &FlowNodeDefinition,
     parts: &[ConcatenatePart],
     config: &ConcatenateConfig,
-) -> EngineResult<String> {
+) -> Result<String, Error> {
     let variant_key =
         battersea_flow::output_encoding::encoding_variant_key("concatenate", config.encoding);
     let bindings = concatenate_formatter_bindings(node, parts, config);
@@ -174,7 +173,7 @@ fn render_concatenate_output(
         .iter()
         .find(|port| port.name == "output")
         .ok_or_else(|| {
-            EngineError::internal(
+            Error::internal(
                 battersea_runtime::Failure::from(
                     "The definition declares no output port \"output\".",
                 )
@@ -185,7 +184,7 @@ fn render_concatenate_output(
 
     battersea_flow::template_engine::render_port_formatter(port, Some(&variant_key), &bindings)
         .map_err(|error| {
-            EngineError::internal(
+            Error::internal(
                 battersea_runtime::Failure::from("Rendering the output port failed.")
                     .with_context("node", node.id.as_str())
                     .caused_by_text(error.to_string()),
@@ -403,7 +402,7 @@ impl<H: ExecutionHost> FlowRuntimeHandler<H> for ConcatenateHandler {
         definition: &FlowNodeDefinition,
         _activation_values: Option<&HashMap<String, Value>>,
         token: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let inputs = core
             .connected_input_ports(runtime, &node.id)
             .into_iter()
@@ -411,14 +410,9 @@ impl<H: ExecutionHost> FlowRuntimeHandler<H> for ConcatenateHandler {
                 core.take_flow_input_token(runtime, &node.id, &port)
                     .map(|value| (port, value))
             })
-            .collect::<Result<HashMap<_, _>, H::Error>>()?;
-        let output =
-            prepare_concatenate(&runtime.flow, node, definition, &inputs).map_err(|error| {
-                H::Error::internal(match error {
-                    EngineError::InvalidRequest { failure, .. }
-                    | EngineError::Internal(failure) => failure,
-                })
-            })?;
+            .collect::<Result<HashMap<_, _>, Error>>()?;
+        let output = prepare_concatenate(&runtime.flow, node, definition, &inputs)
+            .map_err(|error| Error::internal(error.failure().clone()))?;
         runtime.executed_nodes.insert(node.id.clone());
         core.emit_flow_token(runtime, &node.id, "output", output, token)
             .await
@@ -430,7 +424,7 @@ pub fn prepare_concatenate(
     node: &FlowNode,
     definition: &FlowNodeDefinition,
     inputs: &HashMap<String, impl std::borrow::Borrow<FlowToken>>,
-) -> EngineResult<FlowToken> {
+) -> Result<FlowToken, Error> {
     let config = ConcatenateConfig::from_node(node, definition, flow);
     let mut ordered_ports = inputs.keys().cloned().collect::<Vec<_>>();
     sort_concatenate_ports(&mut ordered_ports, config.ordering);

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-/// A host confirms that a node failure is recoverable and all effects have settled.
+/// A node failure its handler raised as recoverable, with all effects settled.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoverableNodeFailure {
@@ -51,7 +51,7 @@ pub(crate) async fn observe<H: ExecutionHost>(
     runtime: &mut H::State,
     node_id: &str,
     failure: &Failure,
-) -> Result<String, H::Error> {
+) -> Result<String, crate::Error> {
     let id = identity(&runtime.run_id, node_id, runtime.delivery_sequence);
     if let Err(error) = host.observe_failure(runtime, &id, node_id, failure).await {
         runtime.unhandled_node = Some(node_id.into());
@@ -75,8 +75,8 @@ pub(crate) async fn handle_error<H: ExecutionHost>(
     node: &FlowNode,
     definition: &FlowNodeDefinition,
     operation: &str,
-    error: H::Error,
-) -> Result<(), H::Error> {
+    error: crate::Error,
+) -> Result<(), crate::Error> {
     if runtime.unhandled_node.is_some() {
         return Err(error);
     }
@@ -120,14 +120,14 @@ pub(crate) async fn handle_failure<H: ExecutionHost>(
     definition: &FlowNodeDefinition,
     operation: &str,
     failure: RecoverableNodeFailure,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     let token = runtime.activation_token.clone();
     host.check_cancelled(runtime, &token)?;
     if !failure.validate()
         || runtime.handling_failures.contains(&node.id)
         || runtime.unhandled_node.is_some()
     {
-        return Err(H::Error::invalid_request(
+        return Err(crate::Error::invalid_request(
             error_codes::INVALID_NODE_FAILURE,
             "Invalid or recursively handled node failure.",
         ));
@@ -147,7 +147,7 @@ pub(crate) async fn handle_failure<H: ExecutionHost>(
             ),
         )
         .await;
-        return Err(H::Error::internal(failure.failure));
+        return Err(crate::Error::internal(failure.failure));
     }
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
@@ -183,7 +183,7 @@ pub(crate) async fn handle_failure<H: ExecutionHost>(
         .retention
         .retain(&node.id, record.clone())
         .map_err(|message| {
-            H::Error::invalid_request(
+            crate::Error::invalid_request(
                 error_codes::CAPACITY_EXHAUSTED,
                 wrapping("Node retention capacity is exhausted.", message),
             )
@@ -198,7 +198,7 @@ pub(crate) async fn handle_failure<H: ExecutionHost>(
                 .iter()
                 .find(|p| p.phase == phase)
                 .ok_or_else(|| {
-                    H::Error::invalid_request(
+                    crate::Error::invalid_request(
                         error_codes::INVALID_EXECUTION_CONTRACT,
                         "Missing failure port.",
                     )
@@ -293,9 +293,9 @@ async fn settle_outputs<H: ExecutionHost>(
     runtime: &mut H::State,
     node: &FlowNode,
     failed: bool,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     for port in battersea_flow::ports::expanded_output_ports_for_node(&runtime.definitions, node)
-        .map_err(unexpandable_ports::<H::Error>)?
+        .map_err(unexpandable_ports)?
     {
         let key = (node.id.clone(), port.name.clone());
         if failed && port.mode == FlowPortMode::Stream && !runtime.closed_outputs.contains(&key) {
@@ -312,7 +312,7 @@ pub(crate) async fn skip_dependency<H: ExecutionHost>(
     host: &H,
     runtime: &mut H::State,
     node: &FlowNode,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     skip_input(host, runtime, node, DependencySkip::FailedInput).await
 }
 
@@ -320,7 +320,7 @@ pub(crate) async fn skip_absent_snapshot<H: ExecutionHost>(
     host: &H,
     runtime: &mut H::State,
     node: &FlowNode,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     skip_input(host, runtime, node, DependencySkip::AbsentSnapshot).await
 }
 
@@ -329,7 +329,7 @@ async fn skip_input<H: ExecutionHost>(
     runtime: &mut H::State,
     node: &FlowNode,
     reason: DependencySkip,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }
@@ -363,6 +363,6 @@ pub(crate) fn wrapping(message: &'static str, text: impl Into<String>) -> Failur
 }
 
 /// The fault of a node whose ports cannot be expanded from its definition.
-pub(crate) fn unexpandable_ports<E: ExecutionError>(text: String) -> E {
-    E::internal(wrapping("Node ports cannot be expanded.", text))
+pub(crate) fn unexpandable_ports(text: String) -> crate::Error {
+    crate::Error::internal(wrapping("Node ports cannot be expanded.", text))
 }

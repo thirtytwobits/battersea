@@ -7,6 +7,7 @@ use crate::{
 };
 use async_trait::async_trait;
 use battersea_model::{Clock, EngineAdapter, EngineTokenUsage};
+use battersea_runtime::Error;
 use battersea_runtime::ExecutionHost;
 use battersea_work::Coordinator;
 use serde::{de::DeserializeOwned, Serialize};
@@ -31,66 +32,58 @@ pub trait Port: ExecutionHost {
         &self,
         state: &Self::State,
         transcript: &TranscriptId,
-    ) -> Result<Vec<Turn<Self::Extension>>, Self::Error>;
+    ) -> Result<Vec<Turn<Self::Extension>>, Error>;
     /// Stages `turn` on the run's transcript for the application to commit, assigning its
     /// `id` and `created_at`.
     async fn stage(
         &self,
         state: &mut Self::State,
         turn: Turn<Self::Extension>,
-    ) -> Result<TurnId, Self::Error>;
+    ) -> Result<TurnId, Error>;
     /// Replaces a committed turn's content and counts the revision.
     async fn revise(
         &self,
         state: &mut Self::State,
         revision: Revision<Self::Extension>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
 
     /// The transcript's latest summary and the turns after it.
     async fn memory(
         &self,
         state: &Self::State,
         transcript: &TranscriptId,
-    ) -> Result<Memory<Self::Extension>, Self::Error>;
+    ) -> Result<Memory<Self::Extension>, Error>;
     /// Writes `summary` as the run's transcript's memory.
     async fn write_summary(
         &self,
         state: &mut Self::State,
         summary: Summary<Self::Extension>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
 
     /// The model `node` calls.
-    fn engine(
-        &self,
-        state: &Self::State,
-        node: &str,
-    ) -> Result<Arc<dyn EngineAdapter>, Self::Error>;
+    fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
     /// The tools `node` offers the model.
-    fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Self::Error>;
+    fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
     /// Sets spend aside for a call; a refusal is `conversation.spend_refused`.
     async fn reserve(
         &self,
         state: &mut Self::State,
         node: &str,
         estimate: SpendEstimate,
-    ) -> Result<Reservation, Self::Error>;
+    ) -> Result<Reservation, Error>;
     /// Settles a reservation with what the call used.
     async fn settle(
         &self,
         state: &mut Self::State,
         reservation: Reservation,
         usage: EngineTokenUsage,
-    ) -> Result<(), Self::Error>;
-    async fn record_call(
-        &self,
-        state: &mut Self::State,
-        record: CallRecord,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
+    async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error>;
 
     /// The coordinator that holds the kit's passes, `compaction::PASS` and
     /// `compaction::REFINEMENT_PASS`.
     fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 
     /// Delivers `text` to the application as the run's output.
-    async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Self::Error>;
+    async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Error>;
 }

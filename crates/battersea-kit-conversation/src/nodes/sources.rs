@@ -10,6 +10,7 @@ use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 use battersea_kit::text::{activation_text, prepare_static_prompt};
 use battersea_model::{EngineAdapter, Failure, Role};
+use battersea_runtime::Error;
 use battersea_runtime::NodeHandler;
 use serde_json::{json, Map, Value};
 use std::{collections::HashMap, ops::Range};
@@ -39,9 +40,8 @@ impl<H: Port> NodeHandler<H> for PromptHandler {
         _definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        let text =
-            activation_text(values, "prompt").map_err(|error| error.into_host::<H::Error>())?;
+    ) -> Result<(), Error> {
+        let text = activation_text(values, "prompt")?;
         host.emit_flow_token(runtime, &node.id, "text", fragment(text.clone()), cancel)
             .await?;
         let turn = Turn::text(Role::User, text, H::Extension::default());
@@ -68,7 +68,7 @@ impl<H: Port> NodeHandler<H> for StaticPromptHandler {
         node: &FlowNode,
         definition: &FlowNodeDefinition,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         host.emit_flow_token(
             runtime,
             &node.id,
@@ -97,7 +97,7 @@ impl<H: Port> NodeHandler<H> for TranscriptHandler {
         node: &FlowNode,
         definition: &FlowNodeDefinition,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let transcript = H::run_state(runtime).transcript.clone();
         let turns = host.turns(runtime, &transcript).await?;
         host.emit_flow_token(
@@ -110,7 +110,7 @@ impl<H: Port> NodeHandler<H> for TranscriptHandler {
         .await?;
         let mut bindings = Map::new();
         bindings.insert("turns".into(), turns_binding(&turns));
-        let text = render::<H::Error>(definition, "text", None, bindings)?;
+        let text = render(definition, "text", None, bindings)?;
         host.emit_flow_token(runtime, &node.id, "text", fragment(text), cancel)
             .await
     }
@@ -169,14 +169,14 @@ impl<H: Port> NodeHandler<H> for MemoryHandler {
         node: &FlowNode,
         definition: &FlowNodeDefinition,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let budget = unsigned(node, definition, "budget").unwrap_or(4000);
         let transcript = H::run_state(runtime).transcript.clone();
         let memory = host.memory(runtime, &transcript).await?;
         let engine = host.engine(runtime, &node.id)?;
         let (turns, _) = fit(engine.as_ref(), &memory.turns, budget)
             .await
-            .map_err(|error| provider_failed::<H::Error>(&error))?;
+            .map_err(|error| provider_failed(&error))?;
         host.emit_flow_token(
             runtime,
             &node.id,
@@ -194,7 +194,7 @@ impl<H: Port> NodeHandler<H> for MemoryHandler {
                 .map_or(Value::Null, |summary| json!(summary.text)),
         );
         bindings.insert("turns".into(), turns_binding(&turns));
-        let context = render::<H::Error>(definition, "context", None, bindings)?;
+        let context = render(definition, "context", None, bindings)?;
         host.emit_flow_token(runtime, &node.id, "context", fragment(context), cancel)
             .await
     }
@@ -213,8 +213,8 @@ impl<H: Port> NodeHandler<H> for RefinementSourceHandler {
         definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        let id = activation_text(values, "turn").map_err(|error| error.into_host::<H::Error>())?;
+    ) -> Result<(), Error> {
+        let id = activation_text(values, "turn")?;
         let transcript = H::run_state(runtime).transcript.clone();
         let turn = host
             .turns(runtime, &transcript)
@@ -222,7 +222,7 @@ impl<H: Port> NodeHandler<H> for RefinementSourceHandler {
             .into_iter()
             .find(|turn| turn.id.as_ref().is_some_and(|held| held.as_str() == id))
             .ok_or_else(|| {
-                refuse::<H::Error>(
+                refuse(
                     codes::UNKNOWN_TURN,
                     battersea_model::Failure::from("Transcript does not hold the turn.")
                         .with_context("transcript", transcript.to_string())
@@ -241,7 +241,7 @@ impl<H: Port> NodeHandler<H> for RefinementSourceHandler {
             Value::Object(bindings) => bindings,
             _ => Map::new(),
         };
-        let text = render::<H::Error>(definition, "text", None, bindings)?;
+        let text = render(definition, "text", None, bindings)?;
         host.emit_flow_token(runtime, &node.id, "text", fragment(text), cancel)
             .await
     }

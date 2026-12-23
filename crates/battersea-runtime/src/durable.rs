@@ -1,7 +1,7 @@
 //! Checkpoint publication at resumable activation-driver boundaries.
 use crate::{
-    checkpoint::SchedulerCheckpoint, error_codes, recovery::*, ExecutionError, ExecutionHost,
-    RunIdentity, SchedulerState,
+    checkpoint::SchedulerCheckpoint, error_codes, recovery::*, ExecutionHost, RunIdentity,
+    SchedulerState,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -92,18 +92,18 @@ impl ExecutionCheckpoint {
                 .map_err(|error| RecoveryError::Invalid(error.to_string()))?,
         })
     }
-    pub fn restore<H: ExecutionHost>(&self, host: &H) -> Result<SchedulerState, H::Error> {
-        let mut scheduler = self.scheduler.restore().map_err(recovery_error::<H>)?;
+    pub fn restore<H: ExecutionHost>(&self, host: &H) -> Result<SchedulerState, crate::Error> {
+        let mut scheduler = self.scheduler.restore().map_err(recovery_error)?;
         if !scheduler.nodes_by_id.contains_key(&self.entry_node)
             || scheduler.activated_node_id.as_deref() != Some(&self.entry_node)
         {
-            return Err(H::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::INCOMPATIBLE_CHECKPOINT,
                 "Checkpoint activation entry changed.",
             ));
         }
         if self.handler_versions != handler_versions(host, &scheduler)? {
-            return Err(H::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::INCOMPATIBLE_CHECKPOINT,
                 "Checkpoint handler-state versions are incompatible.",
             ));
@@ -131,21 +131,21 @@ impl DurableExecution {
     }
 }
 
-pub(crate) fn recovery_error<H: ExecutionHost>(error: RecoveryError) -> H::Error {
-    H::Error::recovery_required(error.code(), error.failure())
+pub(crate) fn recovery_error(error: RecoveryError) -> crate::Error {
+    crate::Error::interrupted(error.code(), error.failure())
 }
 
 pub(crate) fn handler_versions<H: ExecutionHost>(
     host: &H,
     runtime: &SchedulerState,
-) -> Result<BTreeMap<String, u32>, H::Error> {
+) -> Result<BTreeMap<String, u32>, crate::Error> {
     let mut versions = BTreeMap::new();
     for node in runtime.nodes_by_id.values() {
         let definition = runtime
             .definitions
             .get(&node.definition_name)
             .ok_or_else(|| {
-                H::Error::invalid_request(
+                crate::Error::invalid_request(
                     error_codes::UNKNOWN_DEFINITION,
                     "Missing checkpoint definition.",
                 )
@@ -153,7 +153,7 @@ pub(crate) fn handler_versions<H: ExecutionHost>(
         let handler = host.handlers().resolve(&definition.handler_id)?;
         let version = handler.checkpoint_version();
         if version == 0 {
-            return Err(H::Error::invalid_request(
+            return Err(crate::Error::invalid_request(
                 error_codes::INVALID_CHECKPOINT_VERSION,
                 "Handler checkpoint versions must be positive.",
             ));
@@ -166,32 +166,32 @@ pub(crate) fn handler_versions<H: ExecutionHost>(
 pub(crate) fn capture<H: ExecutionHost>(
     host: &H,
     runtime: &H::State,
-) -> Result<VersionedState, H::Error> {
+) -> Result<VersionedState, crate::Error> {
     ExecutionCheckpoint {
         version: EXECUTION_CHECKPOINT_VERSION,
-        scheduler: SchedulerCheckpoint::capture(runtime).map_err(recovery_error::<H>)?,
+        scheduler: SchedulerCheckpoint::capture(runtime).map_err(recovery_error)?,
         continuation: runtime.continuation,
         entry_node: runtime
             .activated_node_id
             .clone()
-            .ok_or_else(|| H::Error::internal("Checkpoint has no entry node."))?,
+            .ok_or_else(|| crate::Error::internal("Checkpoint has no entry node."))?,
         handler_versions: handler_versions(host, runtime)?,
         host: host.checkpoint_host_state(runtime)?,
     }
     .into_state()
-    .map_err(recovery_error::<H>)
+    .map_err(recovery_error)
 }
 
 pub(crate) fn begin<H: ExecutionHost>(
     runtime: &mut H::State,
     node: &str,
     operation: &str,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     let Some(recovery) = runtime.recovery.as_mut() else {
         return Ok(());
     };
     if recovery.failed {
-        return Err(H::Error::interrupted(
+        return Err(crate::Error::interrupted(
             error_codes::EXECUTION_INTERRUPTED,
             "Execution requires recovery after a failed checkpoint operation.",
         ));
@@ -205,7 +205,7 @@ pub(crate) fn begin<H: ExecutionHost>(
             Ok(id) => recovery.pending.push(id),
             Err(error) => {
                 recovery.failed = true;
-                return Err(recovery_error::<H>(error));
+                return Err(recovery_error(error));
             }
         }
     }
@@ -213,21 +213,27 @@ pub(crate) fn begin<H: ExecutionHost>(
     Ok(())
 }
 
-pub(crate) fn finish<H: ExecutionHost>(host: &H, runtime: &mut H::State) -> Result<(), H::Error> {
+pub(crate) fn finish<H: ExecutionHost>(
+    host: &H,
+    runtime: &mut H::State,
+) -> Result<(), crate::Error> {
     let Some(recovery) = runtime.recovery.as_mut() else {
         return Ok(());
     };
     recovery.depth = recovery
         .depth
         .checked_sub(1)
-        .ok_or_else(|| H::Error::internal("Checkpoint step depth underflow."))?;
+        .ok_or_else(|| crate::Error::internal("Checkpoint step depth underflow."))?;
     if recovery.depth != 0 || !runtime.producers.is_empty() {
         return Ok(());
     }
     publish(host, runtime)
 }
 
-pub(crate) fn publish<H: ExecutionHost>(host: &H, runtime: &mut H::State) -> Result<(), H::Error> {
+pub(crate) fn publish<H: ExecutionHost>(
+    host: &H,
+    runtime: &mut H::State,
+) -> Result<(), crate::Error> {
     if runtime.recovery.is_none() || !runtime.producers.is_empty() {
         return Ok(());
     }
@@ -246,7 +252,7 @@ pub(crate) fn publish<H: ExecutionHost>(host: &H, runtime: &mut H::State) -> Res
         .collect();
     if let Err(error) = recovery.journal.checkpoint(checkpoint, results) {
         recovery.failed = true;
-        return Err(recovery_error::<H>(error));
+        return Err(recovery_error(error));
     }
     recovery.pending.clear();
     Ok(())

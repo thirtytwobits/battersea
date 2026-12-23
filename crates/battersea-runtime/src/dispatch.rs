@@ -10,7 +10,7 @@ pub async fn execute_registered_flow_node<H: ExecutionHost>(
     definition: &FlowNodeDefinition,
     activation_values: Option<&HashMap<String, Value>>,
     token: &CancellationToken,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }
@@ -35,7 +35,7 @@ pub async fn materialize_registered_flow_node<H: ExecutionHost>(
     node: &FlowNode,
     definition: &FlowNodeDefinition,
     token: &CancellationToken,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }
@@ -61,7 +61,7 @@ pub async fn execute_registered_sink<H: ExecutionHost>(
     definition: &FlowNodeDefinition,
     input_port: &str,
     token_value: Retained<Token>,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }
@@ -87,7 +87,7 @@ pub async fn receive_registered_input_token<H: ExecutionHost>(
     input_port: &str,
     token_value: &Token,
     token: &CancellationToken,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }
@@ -120,7 +120,7 @@ pub async fn execute_registered_action<H: ExecutionHost>(
     node: &FlowNode,
     definition: &FlowNodeDefinition,
     action_port: &str,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }
@@ -148,7 +148,7 @@ pub async fn execute_registered_controller_action<H: ExecutionHost>(
     node: &FlowNode,
     definition: &FlowNodeDefinition,
     controller_action: &str,
-) -> Result<(), H::Error> {
+) -> Result<(), crate::Error> {
     if runtime.stopped_nodes.contains(&node.id) {
         return Ok(());
     }

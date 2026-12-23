@@ -10,7 +10,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use tokio_util::sync::CancellationToken;
 
-use battersea_runtime::{ExecutionError, ExecutionHost, NodeHandler as FlowRuntimeHandler};
+use battersea_runtime::{Error, ExecutionHost, NodeHandler as FlowRuntimeHandler};
 
 pub struct MultiplexerHandler;
 
@@ -28,11 +28,11 @@ impl<H: ExecutionHost> FlowRuntimeHandler<H> for MultiplexerHandler {
         _definition: &FlowNodeDefinition,
         _activation_values: Option<&HashMap<String, Value>>,
         token: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let input_token = core.take_flow_input_token(runtime, &node.id, "input")?;
         let output_ports =
             expanded_output_ports_for_node(&runtime.definitions, node).map_err(|text| {
-                H::Error::internal(
+                Error::internal(
                     battersea_runtime::Failure::from("Node ports cannot be expanded.")
                         .caused_by_text(text),
                 )

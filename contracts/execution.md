@@ -123,8 +123,10 @@ both queues and wakes producers waiting for capacity.
 ## Node failure policies
 
 Each node authors `failure_policy`: `fail`, `emit` or `skip`. Omission means `fail`.
-Only explicitly classified, recoverable node failures are eligible. Classification carries
-a stable host code and the [failure](failures.md) and confirms that external effects have settled.
+Only explicitly classified, recoverable node failures are eligible. The handler that refuses
+classifies the refusal by raising it with `Error::recoverable`: classification carries the
+handler's stable code and the [failure](failures.md) and confirms that external effects have
+settled.
 Unclassified errors and runtime-owned refusal codes retain their original outcome.
 Cancellation, capacity admission, contract violations, panics, journal failures and unresolved
 effect intents bypass node policies. Classification does not authorise retry or effect replay.

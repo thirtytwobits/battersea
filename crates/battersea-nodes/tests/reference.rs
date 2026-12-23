@@ -1,7 +1,8 @@
 //! Distinguishing cases from contracts/kits.md for the generic kit, on the reference host.
 use battersea_kit::conformance::{Divergence, Fixture};
-use battersea_kit::{ManualClock, ReferenceHost, ReferenceState};
+use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_nodes::conformance::{self, register_probe_handlers, ReferenceFixture};
+use battersea_runtime::Run;
 use battersea_runtime::{ExecutionEvent, RegistryBuilder, SchedulerState};
 use std::sync::Arc;
 
@@ -42,7 +43,7 @@ impl Fixture for NoLogic {
         register_probe_handlers(&mut builder).unwrap();
         ReferenceHost::new(builder.build(), clock)
     }
-    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> ReferenceState<()> {
+    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<()> {
         host.state(scheduler, ())
     }
     fn events(&self, host: &Self::Host, run_id: &str) -> Vec<ExecutionEvent> {

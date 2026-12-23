@@ -4,6 +4,23 @@
 
 ### Breaking
 
+- `battersea_runtime::Error` is the error the runtime, handlers and hosts raise. The
+  `ExecutionError` trait, `ExecutionHost::Error`, `battersea_kit::NodeError`, `NodeResult`
+  and `battersea_kit::reference::ReferenceError` are removed, and every signature that named
+  `H::Error` returns `Error`. `Error::recovery_required` is `Error::interrupted`.
+- A handler classifies a recoverable node failure by raising it with `Error::recoverable`.
+  `ExecutionError::recoverable_node_failure` is removed: no host classifies a refusal by its
+  reason. Both kits raise their own codes this way.
+- `battersea_runtime::Run<X>` is a host's run state. `battersea_kit::reference::ReferenceState`
+  is removed, and the kit's state is at `state` where it was at `kit`.
+- `ExecutionHost::registry` is required: the datatype registry automation writes convert
+  through. `resolve_parameter_write`, `commit_parameter_write`,
+  `controller_activation_effects`, `prepare_logic_outputs` and `logic_gate_label` have
+  defaults, as do `ActivationHost::validate_activation`, `accept_activation`,
+  `preflight_activation`, `complete_execution` and `retain_execution_phase`.
+- A refused automation write has the runtime code `invalid_parameter_write`, and a host that
+  does not evaluate logic nodes refuses them with `unsupported_host_operation`. The reference
+  host's codes `invalid_parameter_write` and `no_logic_evaluator` are removed.
 - The conversation kit runs compaction and refinement on the work coordinator.
   `compaction::Runner`, `compaction::evaluate`, `PolicyEvaluation`, `JobId`, `JobState`,
   `CompactionJob` and the port's `policy`, `request_compaction` and `transition` are removed.

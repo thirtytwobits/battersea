@@ -11,10 +11,11 @@ use battersea_flow::{registry::Registry, FlowExecutionLimits};
 pub use battersea_kit::conformance::{CaseFailure, Divergence, Fixture, Outcome, Played, Side};
 use battersea_kit::{
     conformance::{Case, PortAccess, Suite},
-    ManualClock, ReferenceHost, ReferenceState,
+    ManualClock, ReferenceHost,
 };
 use battersea_model::{EmbeddingAdapter, EmbeddingModel, Failure};
-use battersea_runtime::{ExecutionError, ExecutionEvent, RegistryBuilder, SchedulerState};
+use battersea_runtime::Run;
+use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};
 use battersea_work::{PassName, ScopeId, Store, SubjectId};
 pub use reference::LetterEmbedder;
 use serde::Serialize;
@@ -34,17 +35,16 @@ pub trait Probe: Port {
         state: &mut Self::State,
         scope: ScopeId,
         items: Vec<(SubjectId, Item<Self::Extension>)>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
     /// Holds `vectors` as committed vectors of `scope`.
     async fn seed_vectors(
         &self,
         state: &mut Self::State,
         scope: ScopeId,
         vectors: Vec<Stored<Self::Extension>>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
     /// The observable state.
-    async fn snapshot(&self, state: &Self::State)
-        -> Result<Snapshot<Self::Extension>, Self::Error>;
+    async fn snapshot(&self, state: &Self::State) -> Result<Snapshot<Self::Extension>, Error>;
 }
 
 /// A host's observable state beside its coordinator: its committed vectors, each scope's in
@@ -174,7 +174,7 @@ pub enum Op {
 pub struct Access;
 impl<H: Probe> PortAccess<H, Op> for Access {
     async fn prepare(&self, host: &H, state: &mut H::State, operation: &Op) -> Result<(), String> {
-        let message = |error: H::Error| error.message().to_string();
+        let message = |error: Error| error.message().to_string();
         let scope = ScopeId::from(SCOPE);
         match operation {
             Op::Items { items } => {
@@ -454,11 +454,7 @@ impl Fixture for ReferenceFixture {
     fn host(&self, clock: Arc<ManualClock>) -> Self::Host {
         reference_host(clock)
     }
-    fn state(
-        &self,
-        host: &Self::Host,
-        scheduler: SchedulerState,
-    ) -> ReferenceState<reference::State> {
+    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<reference::State> {
         host.state(
             scheduler,
             reference::State::new(SCOPE, host.clock().clone()),

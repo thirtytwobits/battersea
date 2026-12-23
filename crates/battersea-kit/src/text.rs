@@ -125,13 +125,13 @@ pub fn prepare_static_prompt(
 pub fn activation_text(
     values: Option<&std::collections::HashMap<String, serde_json::Value>>,
     name: &str,
-) -> crate::NodeResult<String> {
+) -> Result<String, battersea_runtime::Error> {
     values
         .and_then(|values| values.get(name))
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned)
         .ok_or_else(|| {
-            crate::NodeError::invalid_request(
+            battersea_runtime::Error::invalid_request(
                 battersea_runtime::error_codes::INVALID_ACTIVATION_VALUE,
                 battersea_runtime::Failure::from(
                     "Flow activation requires a string activation value.",

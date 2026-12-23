@@ -80,26 +80,26 @@ pub trait Port: ExecutionHost {
     fn clock(&self) -> Arc<dyn Clock>;
 
     // Transcript
-    async fn turns(&self, state: &Self::State, transcript: &TranscriptId) -> Result<Vec<Turn<Self::Extension>>, Self::Error>;
-    async fn stage(&self, state: &mut Self::State, turn: Turn<Self::Extension>) -> Result<TurnId, Self::Error>;
-    async fn revise(&self, state: &mut Self::State, revision: Revision<Self::Extension>) -> Result<(), Self::Error>;
+    async fn turns(&self, state: &Self::State, transcript: &TranscriptId) -> Result<Vec<Turn<Self::Extension>>, Error>;
+    async fn stage(&self, state: &mut Self::State, turn: Turn<Self::Extension>) -> Result<TurnId, Error>;
+    async fn revise(&self, state: &mut Self::State, revision: Revision<Self::Extension>) -> Result<(), Error>;
 
     // Memory
-    async fn memory(&self, state: &Self::State, transcript: &TranscriptId) -> Result<Memory<Self::Extension>, Self::Error>;
-    async fn write_summary(&self, state: &mut Self::State, summary: Summary<Self::Extension>) -> Result<(), Self::Error>;
+    async fn memory(&self, state: &Self::State, transcript: &TranscriptId) -> Result<Memory<Self::Extension>, Error>;
+    async fn write_summary(&self, state: &mut Self::State, summary: Summary<Self::Extension>) -> Result<(), Error>;
 
     // Calls
-    fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Self::Error>;
-    fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Self::Error>;
-    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Self::Error>;
-    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: EngineTokenUsage) -> Result<(), Self::Error>;
-    async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Self::Error>;
+    fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
+    fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
+    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Error>;
+    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: EngineTokenUsage) -> Result<(), Error>;
+    async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error>;
 
     // Work
     fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 
     // Output
-    async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Self::Error>;
+    async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Error>;
 }
 ```
 
@@ -170,8 +170,8 @@ writes the summary, and `ConversationRefinementOutput` revises the turn, refusin
 transcript does not hold as `conversation.unknown_turn`. A record that names no assignment is
 written without staging.
 
-The codes above are recoverable node failures: classified, with external effects settled, so
-`emit` and `skip` apply to them. Cancellation, capacity and contract violations retain their
+The codes above are recoverable node failures: the kit and its port raise them with
+`Error::recoverable`, with external effects settled, so `emit` and `skip` apply to them. Cancellation, capacity and contract violations retain their
 control outcomes.
 
 ## Compaction
@@ -235,14 +235,14 @@ pub trait Probe: Port {
     /// The extension the suite's seeded records carry.
     fn extension(&self) -> Self::Extension;
     /// Creates `transcript` holding `turns` committed and `summary` as its memory.
-    async fn seed(&self, state: &mut Self::State, transcript: TranscriptId, turns: Vec<Turn<Self::Extension>>, summary: Option<Summary<Self::Extension>>) -> Result<(), Self::Error>;
+    async fn seed(&self, state: &mut Self::State, transcript: TranscriptId, turns: Vec<Turn<Self::Extension>>, summary: Option<Summary<Self::Extension>>) -> Result<(), Error>;
     /// Installs the responses the engine returns, in order.
-    async fn script(&self, state: &mut Self::State, responses: Vec<ScriptedResponse>) -> Result<(), Self::Error>;
+    async fn script(&self, state: &mut Self::State, responses: Vec<ScriptedResponse>) -> Result<(), Error>;
     /// Offers `plan` to every chat node of the run.
-    async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan) -> Result<(), Self::Error>;
+    async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan) -> Result<(), Error>;
     /// The observable state: the transcripts' turns and summaries, the run's staged turns,
     /// call records, open reservations and deliveries.
-    async fn snapshot(&self, state: &Self::State) -> Result<Snapshot<Self::Extension>, Self::Error>;
+    async fn snapshot(&self, state: &Self::State) -> Result<Snapshot<Self::Extension>, Error>;
 }
 ```
 

@@ -1,4 +1,4 @@
-use crate::{ExecutionError, ExecutionHost, NodeHandler};
+use crate::{ExecutionHost, NodeHandler};
 use battersea_flow::FlowNodeDefinition;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -60,9 +60,9 @@ impl<H: ExecutionHost> HandlerRegistry<H> {
     }
     /// The handler registered for `id`, refused as
     /// [`UNKNOWN_HANDLER`](crate::error_codes::UNKNOWN_HANDLER) when there is none.
-    pub(crate) fn resolve(&self, id: &str) -> Result<&dyn NodeHandler<H>, H::Error> {
+    pub(crate) fn resolve(&self, id: &str) -> Result<&dyn NodeHandler<H>, crate::Error> {
         self.get(id).map_err(|message| {
-            H::Error::invalid_request(
+            crate::Error::invalid_request(
                 crate::error_codes::UNKNOWN_HANDLER,
                 crate::failure::wrapping("Flow handler is not registered.", message),
             )
