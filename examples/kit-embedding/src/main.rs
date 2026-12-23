@@ -14,7 +14,9 @@ use battersea_kit_embedding::{
     pass, reference, register_handlers, Item, Neighbour, Port, Reservation, RunState,
     SpendEstimate, Stored, MANIFEST, NAME,
 };
-use battersea_model::{EmbeddingAdapter, EmbeddingModel};
+use battersea_model::{
+    EmbeddingAdapter, EmbeddingBackendConfig, EmbeddingModel, Failure, ProviderRegistry,
+};
 use battersea_providers::embedding::MockEmbeddingAdapter;
 use battersea_runtime::*;
 use battersea_work::{Coordinator, Digest, MemoryStore, Outcome, ScopeId, SubjectId};
@@ -431,11 +433,26 @@ fn neighbours(host: &FileHost, id: &str) -> Value {
         .map_or(Value::Null, |event| event["detail"]["value"].clone())
 }
 
+/// The embedder the application's configuration names: the providers' mock, built by the
+/// registry, which bounds each call by the backend's deadline on `clock`.
+fn embedder(clock: Arc<ManualClock>) -> Result<Arc<dyn EmbeddingAdapter>, Failure> {
+    let mut registry = ProviderRegistry::default();
+    registry.register_embedding("mock", MockEmbeddingAdapter::provider())?;
+    registry.create_embedding(
+        EmbeddingBackendConfig {
+            id: "library".into(),
+            provider: "mock".into(),
+            timeout_ms: Some(30_000),
+            options: [("dimension".into(), json!(8))].into(),
+        },
+        clock,
+    )
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Error> {
     let clock = Arc::new(ManualClock::new(1_700_000_000_000));
-    let embedder = MockEmbeddingAdapter::new(8, clock.clone()).map_err(Error::internal)?;
-    let host = FileHost::new(clock, Arc::new(embedder));
+    let host = FileHost::new(clock.clone(), embedder(clock).map_err(Error::internal)?);
     let scope = ScopeId::from("library");
     for (subject, text) in [
         ("cat", "The cat sat on the mat."),
@@ -507,8 +524,7 @@ mod tests {
     #[tokio::test]
     async fn the_mock_provider_embeds_what_is_due_and_the_vectors_reach_the_file_once_committed() {
         let clock = Arc::new(ManualClock::new(1_700_000_000_000));
-        let embedder = MockEmbeddingAdapter::new(8, clock.clone()).unwrap();
-        let host = FileHost::new(clock, Arc::new(embedder));
+        let host = FileHost::new(clock.clone(), embedder(clock).unwrap());
         let scope = ScopeId::from("library");
         host.hold(&scope, "cat", "The cat sat on the mat.")
             .await

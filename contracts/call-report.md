@@ -13,6 +13,7 @@ call's origin, its exchange with the provider, its usage and its timing.
 | Chat | `EngineTextStreamEvent::Report`, one for each provider request |
 | Media | `MediaRenderResult::report` |
 | Embedding | `Embedded::report` |
+| Origin | `ProviderRegistry`, on the reports and failures of each adapter it builds |
 | Count | `count_tokens` on `EngineAdapter` and on `EmbeddingAdapter` |
 | Timing | `battersea_model::TimingRecorder` |
 | Cost | `battersea_telemetry::accounting::PriceCatalogue::cost` and `total` |
@@ -49,6 +50,11 @@ pub struct Timing {
 has the dispatch state `accepted` and at least one attempt, with the HTTP status and the
 identifiers the provider issued where the adapter knows them. A failure of a call carries the
 origin a report of that call carries and the identifiers of the same exchange.
+
+An adapter supplies a report's exchange, usage and timing. The `ProviderRegistry` that builds
+the adapter names the origin on each report and each failure, whichever kind of call made it:
+the operation, the provider and the backend the host configured, and the model. A report of an
+adapter that no registry built states no origin.
 
 `usage` states what the provider reported. A figure the provider does not report is absent.
 `input_tokens` includes cache reads and writes, and `output_tokens` includes billed reasoning
@@ -120,11 +126,12 @@ is unknown where any request's cost is.
 
 | Clause | Distinguishing proof |
 |---|---|
-| One report | The mock chat adapter, the mock embedding adapter and the mock media generator each return a report with their origin, an accepted exchange and timing on the adapter's clock |
+| One report | The mock chat adapter, the mock embedding adapter and the mock media generator each return a report with an accepted exchange and timing on the adapter's clock |
 | Chat requests | A scripted call with one tool round carries two reports, one before the tool call and one before the stop; the conversation kit records both and sums their usage |
 | Announcements | A registry-built adapter's stream carries no `ResponseOpened`, `TokenUsage` or `RequestFinished` event |
 | Request timing | A tool loop that makes two requests and runs a tool before its consumer reads an event reports each request's own start, finish and duration, whether the second request completes or fails |
-| Success and failure | A request that fails after it began reports before its failure with the failure's origin and exchange; a successful request of the same adapter reports the same origin |
+| Success and failure | A chat request that fails after it began reports before its failure with the failure's origin and exchange, and a successful request of the same adapter reports the same origin; an embedding call's report, its timeout and its adapter's own failure name one origin; a media retrieval that succeeds reports the origin of the retrieval that failed |
+| Registry | An embedding adapter the registry builds fails as `timeout` when the host's clock passes the backend's deadline, in `embed` and in `count_tokens` |
 | Timing | Poll and retry waits recorded as phases outside model processing leave `model_processing_ms` absent; a call without phases counts its whole time |
 | Usage sum | A sum holds the figures any call reports and no cost across two currencies |
 | Count | The mock chat, mock embedding and local embedding adapters return their counts as `Usage` |

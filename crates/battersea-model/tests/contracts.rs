@@ -1326,11 +1326,7 @@ async fn synchronous_media_completion_preserves_result_without_fabricating_a_job
         assets: vec![],
         provider_request: None,
         provider_response: None,
-        report: TimingRecorder::start(clock()).report(
-            Origin::default(),
-            report::accepted(1),
-            Usage::default(),
-        ),
+        report: TimingRecorder::start(clock()).report(report::accepted(1), Usage::default()),
     };
     assert_eq!(
         MediaSubmission::Complete(Box::new(result.clone()))
@@ -1339,6 +1335,134 @@ async fn synchronous_media_completion_preserves_result_without_fabricating_a_job
             .unwrap(),
         result
     );
+}
+
+/// An embedding adapter that answers each text with one vector, refuses the text `refuse`
+/// and never answers the text `stall`.
+struct ScriptedEmbedder {
+    model: EmbeddingModel,
+    clock: Arc<dyn Clock>,
+}
+impl ScriptedEmbedder {
+    async fn read(&self, texts: &[String]) -> Result<Usage, Failure> {
+        if texts.iter().any(|text| text == "stall") {
+            std::future::pending::<()>().await;
+        }
+        if texts.iter().any(|text| text == "refuse") {
+            return Err(Failure::new("inner", "refused", ErrorKind::InvalidRequest));
+        }
+        Ok(Usage::input(texts.len() as u64))
+    }
+}
+#[async_trait]
+impl EmbeddingAdapter for ScriptedEmbedder {
+    fn model(&self) -> &EmbeddingModel {
+        &self.model
+    }
+    async fn count_tokens(&self, texts: &[String]) -> Result<Usage, Failure> {
+        self.read(texts).await
+    }
+    async fn embed(&self, texts: &[String]) -> Result<Embedded, Failure> {
+        let timer = TimingRecorder::start(self.clock.clone());
+        let usage = self.read(texts).await?;
+        Ok(Embedded {
+            vectors: vec![vec![0.0; self.model.dimension]; texts.len()],
+            report: timer.report(report::accepted(1), usage),
+        })
+    }
+}
+
+/// contracts/call-report.md, Registry and Success and failure: the registry bounds an
+/// embedding adapter's calls on the host's clock, and names one origin on its reports and
+/// its failures.
+#[tokio::test]
+async fn a_registry_built_embedding_adapter_meets_its_deadline_and_names_its_backend() {
+    let provider = EmbeddingProvider {
+        factory: Arc::new(|backend, clock| {
+            assert_eq!(backend.options["revision"], json!(7));
+            Ok(Arc::new(ScriptedEmbedder {
+                model: EmbeddingModel {
+                    provider: "inner".into(),
+                    id: "configured".into(),
+                    dimension: 2,
+                },
+                clock,
+            }))
+        }),
+    };
+    let mut registry = ProviderRegistry::default();
+    registry
+        .register_embedding("external", provider.clone())
+        .unwrap();
+    for id in ["external", " "] {
+        let refused = registry.register_embedding(id, provider.clone());
+        assert_eq!(refused.unwrap_err().kind, ErrorKind::InvalidRequest);
+    }
+    let backend = EmbeddingBackendConfig {
+        id: "library".into(),
+        provider: "external".into(),
+        timeout_ms: Some(20),
+        options: [("revision".to_owned(), json!(7))].into(),
+    };
+    let clock = ManualClock::new(0);
+    for refused in [
+        EmbeddingBackendConfig {
+            provider: "absent".into(),
+            ..backend.clone()
+        },
+        EmbeddingBackendConfig {
+            id: " ".into(),
+            ..backend.clone()
+        },
+        EmbeddingBackendConfig {
+            timeout_ms: Some(0),
+            ..backend.clone()
+        },
+    ] {
+        let refused = registry.create_embedding(refused, Arc::new(clock.clone()));
+        assert_eq!(refused.err().unwrap().kind, ErrorKind::InvalidRequest);
+    }
+    let adapter = registry
+        .create_embedding(backend, Arc::new(clock.clone()))
+        .unwrap();
+    assert_eq!(adapter.model().id, "configured");
+    let origin = |operation: &str| Origin {
+        operation: Some(operation.into()),
+        provider: Some("external".into()),
+        backend: Some("library".into()),
+        model: Some("configured".into()),
+    };
+    let texts = |text: &str| vec![text.to_owned()];
+
+    let embedded = adapter.embed(&texts("a")).await.unwrap();
+    assert_eq!(embedded.vectors, [[0.0, 0.0]]);
+    assert_eq!(embedded.report.origin, origin("embed"));
+    assert_eq!(embedded.report.usage.input_tokens, Some(1));
+
+    // The configured 20ms deadline is the only timer, and it elapses only when advanced.
+    let window = Duration::from_millis(20);
+    let stalled = texts("stall");
+    let (late, remaining) = tokio::join!(
+        adapter.embed(&stalled),
+        clock.advance_to_timer_within(window)
+    );
+    assert_eq!(remaining, window);
+    let late = late.unwrap_err();
+    assert_eq!(late.kind, ErrorKind::Timeout);
+    assert_eq!(late.origin, embedded.report.origin);
+    let (late, remaining) = tokio::join!(
+        adapter.count_tokens(&stalled),
+        clock.advance_to_timer_within(window)
+    );
+    assert_eq!(remaining, window);
+    let late = late.unwrap_err();
+    assert_eq!(late.kind, ErrorKind::Timeout);
+    assert_eq!(late.origin, origin("count_tokens"));
+
+    // The adapter's own failure keeps its kind and takes the backend's origin.
+    let refused = adapter.embed(&texts("refuse")).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::InvalidRequest);
+    assert_eq!(refused.origin, origin("embed"));
 }
 
 #[test]

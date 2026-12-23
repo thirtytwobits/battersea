@@ -2,10 +2,11 @@
 //!
 //! The embeddings interface: a batch of texts in, one vector for each text out.
 //! `contracts/embeddings.md` states its contract.
-use crate::{CallReport, ErrorKind, Failure, Origin, Usage};
+use crate::{CallReport, ErrorKind, Failure, Usage};
 use async_trait::async_trait;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// The model an embedding adapter runs. A host stores it beside the vectors the adapter
 /// returns: vectors stored under another `EmbeddingModel` came from another model.
@@ -18,6 +19,23 @@ pub struct EmbeddingModel {
     pub id: String,
     /// The number of components in each vector.
     pub dimension: usize,
+}
+
+/// An embedding backend a host configures: which provider runs it and what bounds its calls.
+/// `ProviderRegistry::create_embedding` makes its adapter.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmbeddingBackendConfig {
+    /// The backend's name in the host's configuration. Reports and failures state it.
+    pub id: String,
+    /// The registered provider that makes the backend's adapter.
+    pub provider: String,
+    /// The deadline of one call, in milliseconds on the host's clock; `None` is unbounded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u64>,
+    /// What the provider needs to open its model. Each provider states the options it reads.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, serde_json::Value>,
 }
 
 /// Defines the behaviour every embedding backend must implement.
@@ -46,20 +64,9 @@ pub trait EmbeddingAdapter: Send + Sync {
 pub struct Embedded {
     /// One vector for each text, in the order the texts were given.
     pub vectors: Vec<Vec<f32>>,
-    /// The call's origin, exchange, usage and timing.
+    /// The call's exchange, usage and timing. The registry that admitted the adapter names
+    /// the report's origin.
     pub report: CallReport,
-}
-
-impl EmbeddingModel {
-    /// The origin of an `embed` call on the model.
-    pub fn origin(&self) -> Origin {
-        Origin {
-            operation: Some("embed".into()),
-            provider: Some(self.provider.clone()),
-            backend: None,
-            model: Some(self.id.clone()),
-        }
-    }
 }
 
 /// Checks what an adapter of `model` returned for `texts` texts: one vector for each text,

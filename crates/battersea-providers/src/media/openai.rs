@@ -259,11 +259,7 @@ impl OpenAiMediaGenerator {
             assets,
             provider_request: Some(provider_request),
             provider_response,
-            report: timing.report(
-                self.backend.origin(),
-                battersea_model::report::accepted(1),
-                usage,
-            ),
+            report: timing.report(battersea_model::report::accepted(1), usage),
         })
     }
 }

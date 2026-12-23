@@ -458,10 +458,8 @@ async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
     );
     let embedded = embedder.embed(&texts(&["ab", ""])).await.unwrap();
     assert_eq!(embedded.vectors, [[0.0, 1.0, 1.0, 0.0], [0.0; 4]]);
-    // The call reports its origin, its exchange, the tokens it counts and its time.
+    // The call reports its exchange, the tokens it counts and its time.
     let report = &embedded.report;
-    assert_eq!(report.origin, embedder.model().origin());
-    assert_eq!(report.origin.operation.as_deref(), Some("embed"));
     assert_eq!(report.exchange.dispatch, DispatchState::Accepted);
     assert_eq!(
         report.usage,

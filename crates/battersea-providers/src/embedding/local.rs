@@ -1,8 +1,8 @@
 //! The local embedding provider: a static embedding model run in the host's process.
 use async_trait::async_trait;
 use battersea_model::{
-    check_embeddings, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure,
-    TimingRecorder, Usage,
+    check_embeddings, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, EmbeddingProvider,
+    ErrorKind, Failure, TimingRecorder, Usage,
 };
 use model2vec_rs::model::StaticModel;
 use sha2::{Digest, Sha256};
@@ -19,7 +19,24 @@ pub struct LocalEmbeddingAdapter {
     runtime: StaticModel,
     clock: Arc<dyn Clock>,
 }
+/// The options of a local backend.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Options {
+    /// The directory that holds the model's files.
+    directory: std::path::PathBuf,
+}
 impl LocalEmbeddingAdapter {
+    /// The local provider's registration with a `ProviderRegistry`. A backend of the local
+    /// provider states the option `directory`, which [`open`](Self::open) reads.
+    pub fn provider() -> EmbeddingProvider {
+        EmbeddingProvider {
+            factory: Arc::new(|backend, clock| {
+                let Options { directory } = super::options(backend)?;
+                Ok(Arc::new(Self::open(directory, clock)?))
+            }),
+        }
+    }
     /// Opens the model in `directory`, which holds `config.json`, `tokenizer.json` and
     /// `model.safetensors`. `clock` times the adapter's reports.
     pub fn open(directory: impl AsRef<Path>, clock: Arc<dyn Clock>) -> Result<Self, Failure> {
@@ -101,7 +118,6 @@ impl EmbeddingAdapter for LocalEmbeddingAdapter {
         Ok(Embedded {
             vectors,
             report: timer.report(
-                self.model.origin(),
                 battersea_model::report::accepted(1),
                 super::read(self.pooled(texts)),
             ),

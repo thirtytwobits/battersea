@@ -482,7 +482,6 @@ mod tests {
         let clock = std::sync::Arc::new(battersea_model::ManualClock::new(0));
         EngineTextStreamEvent::Report {
             report: Box::new(battersea_model::TimingRecorder::start(clock).report(
-                battersea_model::Origin::default(),
                 battersea_model::report::accepted(1),
                 Usage {
                     output_tokens: Some(output),

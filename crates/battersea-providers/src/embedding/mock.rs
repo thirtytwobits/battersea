@@ -1,8 +1,8 @@
 //! The mock embedding provider: a vector derived from the text alone.
 use async_trait::async_trait;
 use battersea_model::{
-    check_embeddings, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure,
-    TimingRecorder, Usage,
+    check_embeddings, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, EmbeddingProvider,
+    ErrorKind, Failure, TimingRecorder, Usage,
 };
 use std::sync::Arc;
 
@@ -15,7 +15,24 @@ pub struct MockEmbeddingAdapter {
     model: EmbeddingModel,
     clock: Arc<dyn Clock>,
 }
+/// The options of a mock backend.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Options {
+    /// The number of components in each vector.
+    dimension: usize,
+}
 impl MockEmbeddingAdapter {
+    /// The mock's registration with a `ProviderRegistry`. A backend of the mock states the
+    /// option `dimension`.
+    pub fn provider() -> EmbeddingProvider {
+        EmbeddingProvider {
+            factory: Arc::new(|backend, clock| {
+                let Options { dimension } = super::options(backend)?;
+                Ok(Arc::new(Self::new(dimension, clock)?))
+            }),
+        }
+    }
     /// A mock whose vectors have `dimension` components and whose reports are timed by
     /// `clock`. A dimension of zero is refused.
     pub fn new(dimension: usize, clock: Arc<dyn Clock>) -> Result<Self, Failure> {
@@ -95,7 +112,6 @@ impl EmbeddingAdapter for MockEmbeddingAdapter {
         Ok(Embedded {
             vectors,
             report: timer.report(
-                self.model.origin(),
                 battersea_model::report::accepted(1),
                 super::read(Self::estimate(texts)),
             ),

@@ -12,15 +12,14 @@ fn money(micros: u64) -> Money {
 }
 /// The report of one provider request by `provider`'s `model`.
 fn reported(provider: &str, model: &str, usage: Usage) -> CallReport {
-    TimingRecorder::start(Arc::new(ManualClock::new(0))).report(
-        Origin {
+    CallReport {
+        origin: Origin {
             provider: Some(provider.into()),
             model: Some(model.into()),
             ..Origin::default()
         },
-        report::accepted(1),
-        usage,
-    )
+        ..TimingRecorder::start(Arc::new(ManualClock::new(0))).report(report::accepted(1), usage)
+    }
 }
 fn view() -> View {
     View::new(

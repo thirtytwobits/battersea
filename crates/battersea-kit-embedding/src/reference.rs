@@ -376,7 +376,7 @@ impl EmbeddingAdapter for LetterEmbedder {
         };
         Ok(Embedded {
             vectors: texts.iter().map(|text| self.vector(text)).collect(),
-            report: timer.report(self.model.origin(), report::accepted(1), usage),
+            report: timer.report(report::accepted(1), usage),
         })
     }
 }

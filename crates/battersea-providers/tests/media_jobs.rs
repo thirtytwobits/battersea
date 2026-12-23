@@ -633,13 +633,8 @@ async fn retrieval_failure_is_repeatable_without_regenerating_or_publishing_part
     )
     .await;
     let retrieval_started = battersea_model::clock::utc_now(job.clock().as_ref());
-    assert_eq!(
-        job.retrieve(CancellationToken::new())
-            .await
-            .unwrap_err()
-            .kind,
-        ErrorKind::Retrieval
-    );
+    let failure = job.retrieve(CancellationToken::new()).await.unwrap_err();
+    assert_eq!(failure.kind, ErrorKind::Retrieval);
     assert!(!job.snapshot().outputs_retrieved);
     enqueue(
         &state,
@@ -650,6 +645,13 @@ async fn retrieval_failure_is_repeatable_without_regenerating_or_publishing_part
     );
     let result = job.retrieve(CancellationToken::new()).await.unwrap();
     assert_eq!(result.assets.len(), 2);
+    // The retrieval that succeeds reports the origin the one that failed carries: the
+    // operation, the provider, the backend and the model.
+    let origin = &result.report.origin;
+    assert_eq!(origin, &failure.origin);
+    assert_eq!(origin.operation.as_deref(), Some("media_retrieve"));
+    assert_eq!(origin.provider.as_deref(), Some("replicate"));
+    assert!(origin.backend.is_some() && origin.model.is_some());
     // The provider timing survives retrieval retries.
     let timing = &result.report.timing;
     assert!(

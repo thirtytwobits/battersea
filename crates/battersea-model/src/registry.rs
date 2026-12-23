@@ -14,6 +14,12 @@ type ChatFactory = dyn Fn(
 type MediaFactory = dyn Fn(MediaBackendConfig, Arc<dyn Clock>) -> Result<Arc<dyn MediaGenerationAdapter>, Failure>
     + Send
     + Sync;
+type EmbeddingFactory = dyn Fn(
+        &crate::EmbeddingBackendConfig,
+        Arc<dyn Clock>,
+    ) -> Result<Arc<dyn crate::EmbeddingAdapter>, Failure>
+    + Send
+    + Sync;
 type MediaPrepare = dyn Fn(&MediaBackendConfig, MediaRenderRequest) -> Result<PreparedMediaRequest, Failure>
     + Send
     + Sync;
@@ -34,6 +40,11 @@ pub struct MediaProvider {
     pub accepts_aspect_ratio: fn(&str, &str) -> bool,
     pub accepts_size: fn(&str, &str) -> bool,
 }
+/// An embedding provider: what makes its adapter from a backend's configuration.
+#[derive(Clone)]
+pub struct EmbeddingProvider {
+    pub factory: Arc<EmbeddingFactory>,
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaProviderCapabilities {
     pub kinds: Vec<MediaKind>,
@@ -49,6 +60,7 @@ pub struct MediaProviderCapabilities {
 pub struct ProviderRegistry {
     chat: BTreeMap<String, ChatProvider>,
     media: BTreeMap<String, MediaProvider>,
+    embedding: BTreeMap<String, EmbeddingProvider>,
 }
 fn invalid(provider: &str, message: &'static str) -> Failure {
     Failure::new(provider, message, ErrorKind::InvalidRequest)
@@ -79,6 +91,21 @@ impl ProviderRegistry {
             ));
         }
         self.media.insert(id, provider);
+        Ok(())
+    }
+    pub fn register_embedding(
+        &mut self,
+        id: impl Into<String>,
+        provider: EmbeddingProvider,
+    ) -> Result<(), Failure> {
+        let id = id.into();
+        if id.trim().is_empty() || self.embedding.contains_key(&id) {
+            return Err(invalid(
+                &id,
+                "Duplicate or blank embedding provider identifier.",
+            ));
+        }
+        self.embedding.insert(id, provider);
         Ok(())
     }
     /// The identifier of every registered chat provider, in order.
@@ -200,6 +227,11 @@ impl ProviderRegistry {
         )?;
         Ok(Arc::new(AdmittedAdapter {
             stamp: Arc::new(Stamp {
+                named: Named {
+                    provider: backend.provider.clone(),
+                    backend: backend.id.clone(),
+                    model: backend.model.clone(),
+                },
                 context: inner.describe_debug_context(),
                 backend,
                 logger,
@@ -263,12 +295,41 @@ impl ProviderRegistry {
         self.validate_media_backend(&backend)?;
         let inner = (self.media_provider(&backend.provider)?.factory)(backend.clone(), clock)?;
         Ok(Arc::new(AdmittedMedia {
-            origin: Arc::new(MediaOrigin {
+            origin: Arc::new(Named {
                 provider: backend.provider,
                 backend: backend.id,
                 model: backend.model,
             }),
             inner,
+        }))
+    }
+    /// The embedding adapter of `backend`. Each call the adapter makes is bounded by the
+    /// backend's deadline on `clock`, and each report and failure names the backend.
+    pub fn create_embedding(
+        &self,
+        backend: crate::EmbeddingBackendConfig,
+        clock: Arc<dyn Clock>,
+    ) -> Result<Arc<dyn crate::EmbeddingAdapter>, Failure> {
+        let provider = self
+            .embedding
+            .get(&backend.provider)
+            .ok_or_else(|| invalid(&backend.provider, "Embedding provider is not registered."))?;
+        if backend.id.trim().is_empty() || backend.timeout_ms == Some(0) {
+            return Err(invalid(
+                &backend.provider,
+                "Backend lacks an identifier or states a deadline of zero.",
+            ));
+        }
+        let inner = (provider.factory)(&backend, clock.clone())?;
+        Ok(Arc::new(AdmittedEmbedding {
+            named: Named {
+                provider: backend.provider,
+                backend: backend.id,
+                model: inner.model().id.clone(),
+            },
+            timeout_ms: backend.timeout_ms,
+            inner,
+            clock,
         }))
     }
     pub fn prepare_media(
@@ -327,29 +388,74 @@ impl ProviderRegistry {
     }
 }
 
+/// The provider, backend and model an admitted adapter runs on. It names every report and
+/// failure of the adapter, whichever kind of call made them.
+struct Named {
+    provider: String,
+    backend: String,
+    model: String,
+}
+impl Named {
+    /// The origin of `operation` on the adapter's backend.
+    fn origin(&self, operation: &str) -> crate::Origin {
+        crate::Origin {
+            operation: Some(operation.into()),
+            provider: Some(self.provider.clone()),
+            backend: Some(self.backend.clone()),
+            model: Some(self.model.clone()),
+        }
+    }
+    /// Names the adapter's backend on `origin`, and `operation` where the origin states none.
+    fn name(&self, operation: &str, origin: &mut crate::Origin) {
+        let operation = origin.operation.take().unwrap_or_else(|| operation.into());
+        *origin = self.origin(&operation);
+    }
+    fn stamp(&self, operation: &str, mut failure: Failure) -> Failure {
+        self.name(operation, &mut failure.origin);
+        failure
+    }
+    /// Names `operation` and the backend on a media result's report, as on a failure.
+    fn report(
+        &self,
+        operation: &str,
+        mut result: crate::media::MediaRenderResult,
+    ) -> crate::media::MediaRenderResult {
+        self.name(operation, &mut result.report.origin);
+        result
+    }
+}
+
+/// Awaits `call` until the host's clock passes the deadline `timeout_ms` states. A call that
+/// outlasts its deadline fails as a timeout of `provider` with `message`.
+async fn within<T>(
+    clock: &dyn Clock,
+    timeout_ms: Option<u64>,
+    provider: &str,
+    message: &'static str,
+    call: impl std::future::Future<Output = Result<T, Failure>>,
+) -> Result<T, Failure> {
+    match timeout_ms {
+        Some(ms) => crate::clock::timeout(clock, std::time::Duration::from_millis(ms), call)
+            .await
+            .unwrap_or_else(|_elapsed| Err(Failure::new(provider, message, ErrorKind::Timeout))),
+        None => call.await,
+    }
+}
+
 /// Names the operation a failure or a report belongs to and passes the failure to the
 /// observer. Every failure of an admitted adapter leaves through [`Stamp::failure`].
 struct Stamp {
+    named: Named,
     backend: EngineBackendConfig,
     context: EngineAdapterDebugContext,
     logger: Option<Arc<dyn EngineAdapterLogger>>,
 }
 impl Stamp {
-    /// The origin of `operation` on the adapter's backend.
     fn origin(&self, operation: &str) -> crate::Origin {
-        crate::Origin {
-            operation: Some(operation.into()),
-            provider: Some(self.backend.provider.clone()),
-            backend: Some(self.backend.id.clone()),
-            model: Some(self.backend.model.clone()),
-        }
+        self.named.origin(operation)
     }
     fn stamp(&self, operation: &str, failure: &mut Failure) {
-        let origin = &mut failure.origin;
-        origin.operation.get_or_insert_with(|| operation.into());
-        origin.provider = Some(self.backend.provider.clone());
-        origin.backend = Some(self.backend.id.clone());
-        origin.model = Some(self.backend.model.clone());
+        self.named.name(operation, &mut failure.origin);
     }
     async fn failure(&self, operation: &str, mut failure: Failure) -> Failure {
         self.stamp(operation, &mut failure);
@@ -637,6 +743,21 @@ impl Request {
 }
 
 impl AdmittedAdapter {
+    /// Awaits `call` within the backend's request deadline.
+    async fn within<T>(
+        &self,
+        message: &'static str,
+        call: impl std::future::Future<Output = Result<T, Failure>>,
+    ) -> Result<T, Failure> {
+        within(
+            self.clock.as_ref(),
+            self.backend.options.timeout_ms,
+            &self.backend.provider,
+            message,
+            call,
+        )
+        .await
+    }
     async fn step(
         &self,
         request: crate::ConversationRequest,
@@ -651,22 +772,9 @@ impl AdmittedAdapter {
         let call = self
             .inner
             .conversation_step(request.clone(), previous, results, command);
-        let mut step = match self.backend.options.timeout_ms {
-            Some(ms) => crate::clock::timeout(
-                self.clock.as_ref(),
-                std::time::Duration::from_millis(ms),
-                call,
-            )
-            .await
-            .map_err(|_elapsed| {
-                Failure::new(
-                    &self.backend.provider,
-                    "Provider operation deadline exceeded.",
-                    ErrorKind::Timeout,
-                )
-            })??,
-            None => call.await?,
-        };
+        let mut step = self
+            .within("Provider operation deadline exceeded.", call)
+            .await?;
         if let crate::ConversationStep::Completed { turn } = &mut step {
             self.validate_conversation_output(CONVERSATION_STEP, timer, &request, turn)
                 .await?;
@@ -685,22 +793,9 @@ impl AdmittedAdapter {
         let request_for_output = request.clone();
         let timer = crate::TimingRecorder::start(self.clock.clone());
         let call = self.inner.conversation_turn(request, state, results);
-        let mut turn = match self.backend.options.timeout_ms {
-            Some(ms) => crate::clock::timeout(
-                self.clock.as_ref(),
-                std::time::Duration::from_millis(ms),
-                call,
-            )
-            .await
-            .map_err(|_elapsed| {
-                Failure::new(
-                    &self.backend.provider,
-                    "Provider turn deadline exceeded.",
-                    ErrorKind::Timeout,
-                )
-            })??,
-            None => call.await?,
-        };
+        let mut turn = self
+            .within("Provider turn deadline exceeded.", call)
+            .await?;
         self.validate_conversation_output(CONVERSATION_TURN, timer, &request_for_output, &mut turn)
             .await?;
         Ok(turn)
@@ -709,22 +804,7 @@ impl AdmittedAdapter {
     async fn count(&self, request: EngineTextStreamRequest) -> Result<crate::Usage, Failure> {
         validate_chat_request(&self.backend, &request)?;
         let call = self.inner.count_tokens(request);
-        match self.backend.options.timeout_ms {
-            Some(ms) => crate::clock::timeout(
-                self.clock.as_ref(),
-                std::time::Duration::from_millis(ms),
-                call,
-            )
-            .await
-            .map_err(|_elapsed| {
-                Failure::new(
-                    &self.backend.provider,
-                    "Token counting deadline exceeded.",
-                    ErrorKind::Timeout,
-                )
-            })?,
-            None => call.await,
-        }
+        self.within("Token counting deadline exceeded.", call).await
     }
     async fn stream(&self, request: EngineTextStreamRequest) -> Result<EngineTextStream, Failure> {
         validate_chat_request(&self.backend, &request)?;
@@ -939,38 +1019,8 @@ impl AdmittedAdapter {
     }
 }
 
-/// Names the media operation a failure belongs to.
-struct MediaOrigin {
-    provider: String,
-    backend: String,
-    model: String,
-}
-impl MediaOrigin {
-    /// Names `operation` and the backend on a result's report, as on a failure.
-    fn report(
-        &self,
-        operation: &str,
-        mut result: crate::media::MediaRenderResult,
-    ) -> crate::media::MediaRenderResult {
-        let origin = &mut result.report.origin;
-        origin.operation.get_or_insert_with(|| operation.into());
-        origin.provider = Some(self.provider.clone());
-        origin.backend = Some(self.backend.clone());
-        origin.model = Some(self.model.clone());
-        result
-    }
-    fn stamp(&self, operation: &str, mut failure: Failure) -> Failure {
-        let origin = &mut failure.origin;
-        origin.operation.get_or_insert_with(|| operation.into());
-        origin.provider = Some(self.provider.clone());
-        origin.backend = Some(self.backend.clone());
-        origin.model = Some(self.model.clone());
-        failure
-    }
-}
-
 struct AdmittedMedia {
-    origin: Arc<MediaOrigin>,
+    origin: Arc<Named>,
     inner: Arc<dyn MediaGenerationAdapter>,
 }
 #[async_trait]
@@ -1021,7 +1071,7 @@ impl MediaGenerationAdapter for AdmittedMedia {
 }
 
 struct AdmittedJob {
-    origin: Arc<MediaOrigin>,
+    origin: Arc<Named>,
     inner: Box<dyn crate::media::MediaJob>,
 }
 #[async_trait]
@@ -1086,5 +1136,61 @@ impl crate::media::MediaJob for AdmittedJob {
             .webhook(webhook, secret, now)
             .await
             .map_err(|failure| self.origin.stamp("media_webhook", failure))
+    }
+}
+
+const EMBED: &str = "embed";
+
+struct AdmittedEmbedding {
+    named: Named,
+    timeout_ms: Option<u64>,
+    inner: Arc<dyn crate::EmbeddingAdapter>,
+    clock: Arc<dyn Clock>,
+}
+impl AdmittedEmbedding {
+    /// Awaits `call` within the backend's deadline and names the backend on its failure.
+    async fn bounded<T>(
+        &self,
+        operation: &str,
+        message: &'static str,
+        call: impl std::future::Future<Output = Result<T, Failure>>,
+    ) -> Result<T, Failure> {
+        within(
+            self.clock.as_ref(),
+            self.timeout_ms,
+            &self.named.provider,
+            message,
+            call,
+        )
+        .await
+        .map_err(|failure| self.named.stamp(operation, failure))
+    }
+}
+#[async_trait]
+impl crate::EmbeddingAdapter for AdmittedEmbedding {
+    fn model(&self) -> &crate::EmbeddingModel {
+        self.inner.model()
+    }
+    fn batch_limit(&self) -> Option<usize> {
+        self.inner.batch_limit()
+    }
+    async fn count_tokens(&self, texts: &[String]) -> Result<crate::Usage, Failure> {
+        self.bounded(
+            "count_tokens",
+            "Token counting deadline exceeded.",
+            self.inner.count_tokens(texts),
+        )
+        .await
+    }
+    async fn embed(&self, texts: &[String]) -> Result<crate::Embedded, Failure> {
+        let mut embedded = self
+            .bounded(
+                EMBED,
+                "Embedding deadline exceeded.",
+                self.inner.embed(texts),
+            )
+            .await?;
+        self.named.name(EMBED, &mut embedded.report.origin);
+        Ok(embedded)
     }
 }

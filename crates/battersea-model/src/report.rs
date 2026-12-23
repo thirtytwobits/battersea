@@ -263,10 +263,11 @@ impl TimingRecorder {
         }
     }
 
-    /// The report of a call that finishes now.
-    pub fn report(self, origin: Origin, exchange: Exchange, usage: Usage) -> CallReport {
+    /// The report of a call that finishes now. The registry that admitted the adapter names
+    /// the report's origin.
+    pub fn report(self, exchange: Exchange, usage: Usage) -> CallReport {
         CallReport {
-            origin,
+            origin: Origin::default(),
             exchange,
             usage,
             timing: self.finish(),
