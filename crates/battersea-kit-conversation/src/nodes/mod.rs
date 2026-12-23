@@ -6,16 +6,16 @@ use crate::{codes, Port, ToolPlan, Turn};
 use battersea_flow::{
     ports::effective_parameter_value,
     prompt_markdown::{prompt_fragment_text, prompt_fragment_value, PromptFragmentEncoding},
-    template_engine::render_port_formatter,
     FlowNode, FlowNodeDefinition,
 };
+pub(crate) use battersea_kit::node::{record, render, token};
 use battersea_model::{
     engine::EngineChatParameters, EngineAdapter, EngineAdapterRequest, EngineOperation,
     EngineTextStreamRequest, Failure, Message,
 };
 use battersea_runtime::{error_codes, Error, RegistryBuilder, Token};
-use serde::{de::DeserializeOwned, Serialize};
-use serde_json::{json, Map, Value};
+use serde::de::DeserializeOwned;
+use serde_json::{json, Value};
 
 pub mod chat;
 pub mod inline;
@@ -77,31 +77,6 @@ pub(crate) fn text_of(token: &Token) -> Result<String, Error> {
             error_codes::INCOMPATIBLE_TOKEN_TYPE,
             battersea_model::Failure::from("The token carries no text.")
                 .with_context("tokenType", token.token_type.as_str()),
-        )
-    })
-}
-
-/// `record` as a token of `token_type`.
-pub(crate) fn token(token_type: &str, record: &impl Serialize) -> Result<Token, Error> {
-    Ok(Token {
-        token_type: token_type.into(),
-        value: serde_json::to_value(record).map_err(|error| {
-            Error::internal(
-                battersea_model::Failure::from("The record cannot be serialised.")
-                    .caused_by(&error),
-            )
-        })?,
-    })
-}
-
-/// The record a token of the kit's type carries.
-pub(crate) fn record<T: DeserializeOwned>(token: &Token) -> Result<T, Error> {
-    serde_json::from_value(token.value.clone()).map_err(|error| {
-        Error::invalid_request(
-            error_codes::INCOMPATIBLE_TOKEN_TYPE,
-            battersea_model::Failure::from("The token is malformed.")
-                .with_context("tokenType", token.token_type.as_str())
-                .caused_by(&error),
         )
     })
 }
@@ -183,44 +158,11 @@ pub(crate) fn turn_binding<X>(turn: &Turn<X>) -> Value {
     json!({"role": turn.role, "text": turn.text_content()})
 }
 
-/// Renders the node's output `port` with its formatter, `variant` or the default.
-pub(crate) fn render(
-    definition: &FlowNodeDefinition,
-    port: &str,
-    variant: Option<&str>,
-    bindings: Map<String, Value>,
-) -> Result<String, Error> {
-    let port = definition
-        .output_ports
-        .iter()
-        .find(|candidate| candidate.name == port)
-        .ok_or_else(|| {
-            Error::internal(
-                battersea_model::Failure::from("The definition declares no such output port.")
-                    .with_context("definition", definition.class_name.as_str())
-                    .with_context("port", port),
-            )
-        })?;
-    render_port_formatter(port, variant, &bindings).map_err(|error| {
-        Error::internal(
-            battersea_model::Failure::from("Rendering the output port failed.")
-                .with_context("definition", definition.class_name.as_str())
-                .with_context("port", port.name.as_str())
-                .caused_by_text(error.to_string()),
-        )
-    })
-}
-
 /// The clock reading of `host`, in milliseconds since the Unix epoch.
 pub(crate) fn now<H: Port>(host: &H) -> Result<u64, Error> {
     host.clock()
         .unix_ms()
         .ok_or_else(|| Error::internal("The clock reads before the Unix epoch."))
-}
-
-/// A refusal with one of the kit's codes.
-pub(crate) fn refuse(code: &'static str, failure: impl Into<battersea_model::Failure>) -> Error {
-    Error::recoverable(code, failure)
 }
 
 #[cfg(test)]

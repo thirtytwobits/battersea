@@ -2,7 +2,36 @@
 //!
 //! The schema of a kit's record with the application's extension embedded at its reserved
 //! `extension` key.
+use battersea_flow::registry::Registry;
+use schemars::JsonSchema;
 use serde_json::Value;
+
+/// What the application supplies when registering a kit's token types.
+#[derive(Debug, Clone)]
+pub struct Options {
+    /// The schema of the `extension` every record carries. The reference host uses `true`.
+    pub extension_schema: Value,
+}
+
+/// The schema of the record `T` with `extension` embedded at each `extension` key.
+pub fn of<T: JsonSchema>(extension: &Value) -> Value {
+    let mut schema = serde_json::to_value(schemars::schema_for!(T)).expect("a schema");
+    embed_extension(&mut schema, extension);
+    schema
+}
+
+/// Registers each of `schemas` as the token type it names.
+pub fn register(
+    registry: &mut Registry,
+    schemas: Vec<(&'static str, Value)>,
+) -> Result<(), String> {
+    for (name, schema) in schemas {
+        registry
+            .register_token_type(name, schema)
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
 
 /// Replaces every `extension` property's schema with `extension`. A local reference in the
 /// extension schema is rebased onto the place it is embedded, so a self-contained schema

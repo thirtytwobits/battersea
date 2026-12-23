@@ -2,9 +2,7 @@
 //!
 //! The sources: the prompt, the static prompt, the transcript, the memory and the turn to
 //! refine. All but the static prompt read the port.
-use super::{
-    count, fragment, messages, provider_failed, refuse, render, token, turn_binding, unsigned,
-};
+use super::{count, fragment, messages, provider_failed, render, token, turn_binding, unsigned};
 use crate::{codes, Port, Turn};
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
@@ -222,7 +220,7 @@ impl<H: Port> NodeHandler<H> for RefinementSourceHandler {
             .into_iter()
             .find(|turn| turn.id.as_ref().is_some_and(|held| held.as_str() == id))
             .ok_or_else(|| {
-                refuse(
+                Error::recoverable(
                     codes::UNKNOWN_TURN,
                     battersea_model::Failure::from("Transcript does not hold the turn.")
                         .with_context("transcript", transcript.to_string())

@@ -11,13 +11,10 @@ use battersea_kit::{
 };
 use battersea_kit_embedding::{
     codes,
-    conformance::{
-        assignment, letters, register_for_suite, suite, Access, ReferenceFixture, MAP, SCOPE,
-        SEARCH,
-    },
+    conformance::{assignment, letters, suite, Access, MAP, REFERENCE, SCOPE, SEARCH},
     distance, pass,
     reference::{self, LetterEmbedder, State},
-    register_handlers, Item, Options, Port, RunState, Stored, KIT, MANIFEST, NAME,
+    register_handlers, Item, Options, Port, RunState, Stored, Versioned, KIT, MANIFEST, NAME,
 };
 use battersea_model::{
     Clock, DispatchState, EmbeddingAdapter, EmbeddingModel, ErrorKind, Reservation, Usage,
@@ -35,7 +32,7 @@ use tokio_util::sync::CancellationToken;
 
 fn registry() -> Registry {
     let mut registry = Registry::default();
-    register_for_suite(&mut registry).unwrap();
+    suite().register(&mut registry).unwrap();
     registry
 }
 
@@ -1088,7 +1085,7 @@ async fn a_query_of_several_vectors_is_refused() {
 
 #[tokio::test]
 async fn the_suite_passes_on_the_reference_host() {
-    battersea_kit_embedding::conformance::run(&ReferenceFixture)
+    battersea_kit_embedding::conformance::run(&REFERENCE)
         .await
         .unwrap();
 }
@@ -1100,9 +1097,7 @@ async fn played(name: &str) -> Played {
         .iter()
         .find(|case| case.name == name)
         .unwrap_or_else(|| panic!("no case {name}"));
-    play(&suite, &ReferenceFixture, case, &Access)
-        .await
-        .unwrap()
+    play(&suite, &REFERENCE, case, &Access).await.unwrap()
 }
 
 fn failed_with(played: &Played, reason: &str) -> bool {

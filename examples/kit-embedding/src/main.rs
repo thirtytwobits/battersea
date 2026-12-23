@@ -10,7 +10,7 @@ use battersea_kit::ManualClock;
 use battersea_kit_embedding::conformance::{LetterEmbedder, SCOPE};
 use battersea_kit_embedding::{
     codes,
-    conformance::{register_for_suite, Probe, Snapshot, MAP, SEARCH},
+    conformance::{suite, Probe, Snapshot, MAP, SEARCH},
     pass, reference, register_handlers, Item, Neighbour, Port, RunState, Stored, MANIFEST, NAME,
 };
 use battersea_model::{
@@ -157,7 +157,7 @@ impl FileHost {
 /// The datatypes and token types the host's catalogue registers.
 fn datatypes() -> Registry {
     let mut registry = Registry::default();
-    register_for_suite(&mut registry).unwrap();
+    suite().register(&mut registry).unwrap();
     registry
 }
 impl Drop for FileHost {
@@ -237,16 +237,14 @@ impl Port for FileHost {
         node: &str,
         estimate: Usage,
     ) -> Result<Reservation, Error> {
-        let reservation = Reservation {
-            id: format!(
-                "spend-{}",
-                self.reservations.fetch_add(1, Ordering::SeqCst) + 1
-            ),
-            node: node.into(),
+        let number = self.reservations.fetch_add(1, Ordering::SeqCst) + 1;
+        let open = &mut run.state.reservations;
+        Ok(battersea_kit::spend::open(
+            open,
+            format!("spend-{number}"),
+            node,
             estimate,
-        };
-        run.state.reservations.push(reservation.clone());
-        Ok(reservation)
+        ))
     }
     async fn settle(
         &self,
@@ -254,9 +252,7 @@ impl Port for FileHost {
         reservation: Reservation,
         usage: Usage,
     ) -> Result<(), Error> {
-        run.state
-            .reservations
-            .retain(|held| held.id != reservation.id);
+        battersea_kit::spend::close(&mut run.state.reservations, &reservation)?;
         self.ledger.lock().unwrap().push((reservation, usage));
         Ok(())
     }
@@ -517,7 +513,7 @@ mod tests {
         assert_eq!(failure.case, "nearest");
         assert!(matches!(
             *failure.divergence,
-            battersea_kit_embedding::conformance::Divergence::Event { .. }
+            battersea_kit::conformance::Divergence::Event { .. }
         ));
     }
 

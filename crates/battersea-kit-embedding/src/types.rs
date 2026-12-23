@@ -1,11 +1,12 @@
 //! Copyright (c) Scott A Dixon
 //!
 //! The kit's records. Each carries the application's extension `X` at its `extension` key.
+use battersea_kit::Versioned;
 use battersea_model::{EmbeddingModel, Reservation};
 use battersea_work::{AssignmentId, ScopeId, SubjectId};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::Value;
 
 /// One text to embed. A text the application holds names its subject; a query names none.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -73,9 +74,10 @@ pub struct RunState<X> {
     /// Reservations not yet settled.
     pub reservations: Vec<Reservation>,
 }
+impl<X> Versioned for RunState<X> {
+    const STATE_VERSION: u32 = 2;
+}
 impl<X> RunState<X> {
-    /// The version of a run's serialised form: this state and the kit's tokens the run holds.
-    pub const STATE_VERSION: u32 = 2;
     /// A run on `scope` that has done nothing.
     pub fn new(scope: ScopeId) -> Self {
         Self {
@@ -83,28 +85,6 @@ impl<X> RunState<X> {
             staged: vec![],
             reservations: vec![],
         }
-    }
-}
-impl<X: Serialize> RunState<X> {
-    /// The state with its version, for the application's host state.
-    pub fn to_versioned(&self) -> Result<Value, String> {
-        Ok(json!({
-            "version": Self::STATE_VERSION,
-            "state": serde_json::to_value(self).map_err(|error| error.to_string())?,
-        }))
-    }
-}
-impl<X: serde::de::DeserializeOwned> RunState<X> {
-    /// The state `to_versioned` wrote. Another version is refused.
-    pub fn from_versioned(value: &Value) -> Result<Self, String> {
-        let version = value["version"].as_u64();
-        if version != Some(u64::from(Self::STATE_VERSION)) {
-            return Err(format!(
-                "embedding run state version {version:?} is not {}",
-                Self::STATE_VERSION
-            ));
-        }
-        serde_json::from_value(value["state"].clone()).map_err(|error| error.to_string())
     }
 }
 
@@ -129,11 +109,7 @@ pub fn distance(a: &[f32], b: &[f32]) -> f32 {
 /// The kit's token types and their schemas, with `extension` embedded at each record's
 /// `extension` key.
 pub fn token_schemas(extension: &Value) -> Vec<(&'static str, Value)> {
-    fn schema<T: JsonSchema>(extension: &Value) -> Value {
-        let mut schema = serde_json::to_value(schemars::schema_for!(T)).expect("a schema");
-        battersea_kit::schema::embed_extension(&mut schema, extension);
-        schema
-    }
+    use battersea_kit::schema::of as schema;
     vec![
         ("embedding.items", schema::<Items<Value>>(extension)),
         ("embedding.vectors", schema::<Vectors<Value>>(extension)),

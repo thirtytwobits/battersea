@@ -5,7 +5,7 @@
 //! model, spend and vector store through [`Port`]. `contracts/kit-embedding.md` defines its
 //! parts.
 use battersea_flow::registry::Registry;
-use serde_json::Value;
+pub use battersea_kit::{Options, Versioned};
 
 pub mod nodes;
 pub mod pass;
@@ -50,20 +50,8 @@ pub mod codes {
     pub const INVALID_QUERY: &str = "embedding.invalid_query";
 }
 
-/// What the application supplies when registering the kit's token types.
-#[derive(Debug, Clone)]
-pub struct Options {
-    /// The schema of the `extension` every record carries. The reference host uses `true`.
-    pub extension_schema: Value,
-}
-
 /// Registers the kit's token types, each embedding `options.extension_schema` at its
 /// record's `extension` key.
 pub fn register_token_types(registry: &mut Registry, options: &Options) -> Result<(), String> {
-    for (name, schema) in types::token_schemas(&options.extension_schema) {
-        registry
-            .register_token_type(name, schema)
-            .map_err(|error| error.to_string())?;
-    }
-    Ok(())
+    battersea_kit::schema::register(registry, types::token_schemas(&options.extension_schema))
 }

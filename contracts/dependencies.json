@@ -34,7 +34,8 @@
   "battersea-kit": [
     "battersea-flow",
     "battersea-runtime",
-    "battersea-model"
+    "battersea-model",
+    "battersea-work"
   ],
   "battersea-kit-conversation": [
     "battersea-flow",

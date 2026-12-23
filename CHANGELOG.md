@@ -41,6 +41,18 @@
   kit's `Port::settle` takes `Usage`. `RunState::STATE_VERSION` is 3 in the conversation kit
   and 2 in the embedding kit; resume refuses a run stored under an earlier version.
 - `Price::ceiling` takes a reservation's estimate as `Usage`.
+- `battersea-kit` supplies what both kits wrote, and depends on `battersea-work`: `Options`,
+  `Versioned`, `schema::of` and `schema::register`, `node::token`, `node::record`,
+  `node::render` and `node::refused`, `spend::open` and `spend::close` and, for a suite,
+  `Suite::new`, `Suite::register`, `Case::new`, `Reference`, `Aliases`, and
+  `conformance::flow`, `with_tokens`, `lease`, `observed` and `message`.
+  [The kit standard](contracts/kits.md) lists what a kit defines itself.
+- Each kit's `Options` is `battersea_kit::Options`. `RunState::STATE_VERSION`, `to_versioned`
+  and `from_versioned` are `battersea_kit::Versioned`'s, so a caller imports the trait.
+- `Suite::register_token_types` takes `&Options`, and `Suite::register` replaces each kit's
+  `conformance::register_for_suite`. Each kit's `conformance::ReferenceFixture` and
+  `reference_host` are the constant `conformance::REFERENCE`. The kits' re-exports of the
+  harness's `CaseFailure`, `Divergence`, `Fixture`, `Outcome`, `Played` and `Side` are removed.
 - `battersea_runtime::Error` is the error the runtime, handlers and hosts raise. The
   `ExecutionError` trait, `ExecutionHost::Error`, `battersea_kit::NodeError`, `NodeResult`
   and `battersea_kit::reference::ReferenceError` are removed, and every signature that named

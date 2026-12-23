@@ -175,6 +175,43 @@ pub fn battersea_kit::conformance::Side::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> typenum::type_operators::Same for battersea_kit::conformance::Side
 pub type battersea_kit::conformance::Side::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::conformance::Side where T: ?core::marker::Sized
+pub struct battersea_kit::conformance::Aliases(_)
+impl battersea_kit::conformance::Aliases
+pub fn battersea_kit::conformance::Aliases::alias(&self, &str) -> alloc::string::String
+pub fn battersea_kit::conformance::Aliases::next(&mut self, &str, &str) -> alloc::string::String
+pub fn battersea_kit::conformance::Aliases::number(&mut self, &str, &str)
+pub fn battersea_kit::conformance::Aliases::reservation(&mut self, &battersea_model::report::Reservation) -> serde_json::value::Value
+pub fn battersea_kit::conformance::Aliases::reservations(&mut self, &[battersea_model::report::Reservation]) -> alloc::vec::Vec<serde_json::value::Value>
+impl core::default::Default for battersea_kit::conformance::Aliases
+pub fn battersea_kit::conformance::Aliases::default() -> Self
+impl core::marker::Freeze for battersea_kit::conformance::Aliases
+impl core::marker::Send for battersea_kit::conformance::Aliases
+impl core::marker::Sync for battersea_kit::conformance::Aliases
+impl core::marker::Unpin for battersea_kit::conformance::Aliases
+impl core::marker::UnsafeUnpin for battersea_kit::conformance::Aliases
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit::conformance::Aliases
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit::conformance::Aliases
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit::conformance::Aliases where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit::conformance::Aliases where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit::conformance::Aliases where U: core::convert::From<T>
+pub fn battersea_kit::conformance::Aliases::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit::conformance::Aliases where U: core::convert::Into<T>
+pub type battersea_kit::conformance::Aliases::Error = never
+pub fn battersea_kit::conformance::Aliases::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit::conformance::Aliases where U: core::convert::TryFrom<T>
+pub type battersea_kit::conformance::Aliases::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit::conformance::Aliases::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit::conformance::Aliases where T: 'static + ?core::marker::Sized
+pub fn battersea_kit::conformance::Aliases::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit::conformance::Aliases where T: ?core::marker::Sized
+pub fn battersea_kit::conformance::Aliases::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit::conformance::Aliases where T: ?core::marker::Sized
+pub fn battersea_kit::conformance::Aliases::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit::conformance::Aliases
+pub fn battersea_kit::conformance::Aliases::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit::conformance::Aliases
+pub type battersea_kit::conformance::Aliases::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::conformance::Aliases where T: ?core::marker::Sized
 pub struct battersea_kit::conformance::Case<Op>
 pub battersea_kit::conformance::Case::before: alloc::vec::Vec<Op>
 pub battersea_kit::conformance::Case::cancel: bool
@@ -183,6 +220,8 @@ pub battersea_kit::conformance::Case::name: alloc::string::String
 pub battersea_kit::conformance::Case::node: alloc::string::String
 pub battersea_kit::conformance::Case::steps: alloc::vec::Vec<core::time::Duration>
 pub battersea_kit::conformance::Case::values: std::collections::hash::map::HashMap<alloc::string::String, serde_json::value::Value>
+impl<Op> battersea_kit::conformance::Case<Op>
+pub fn battersea_kit::conformance::Case<Op>::new(&str, alloc::string::String, &str, serde_json::value::Value) -> Self
 impl<Op: core::clone::Clone> core::clone::Clone for battersea_kit::conformance::Case<Op>
 pub fn battersea_kit::conformance::Case<Op>::clone(&self) -> Self
 impl<Op: core::fmt::Debug> core::fmt::Debug for battersea_kit::conformance::Case<Op>
@@ -348,12 +387,52 @@ pub fn battersea_kit::conformance::Played::__clone_box(&self, dyn_clone::sealed:
 impl<T> typenum::type_operators::Same for battersea_kit::conformance::Played
 pub type battersea_kit::conformance::Played::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::conformance::Played where T: ?core::marker::Sized
+pub struct battersea_kit::conformance::Reference<X: core::marker::Send + core::marker::Sync + 'static>
+pub battersea_kit::conformance::Reference::handlers: fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>
+pub battersea_kit::conformance::Reference::host: fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>
+pub battersea_kit::conformance::Reference::state: fn(&battersea_kit::reference::ReferenceHost<X>) -> X
+impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::conformance::Fixture for battersea_kit::conformance::Reference<X>
+pub type battersea_kit::conformance::Reference<X>::Host = battersea_kit::reference::ReferenceHost<X>
+pub fn battersea_kit::conformance::Reference<X>::events(&self, &Self::Host, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit::conformance::Reference<X>::host(&self, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self::Host
+pub fn battersea_kit::conformance::Reference<X>::state(&self, &Self::Host, battersea_runtime::state::SchedulerState) -> battersea_runtime::state::Run<X>
+impl<X> core::marker::Freeze for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::marker::Freeze, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::marker::Freeze, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::marker::Freeze
+impl<X> core::marker::Send for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::marker::Send, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::marker::Send, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::marker::Send
+impl<X> core::marker::Sync for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::marker::Sync, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::marker::Sync, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::marker::Sync
+impl<X> core::marker::Unpin for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::marker::Unpin, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::marker::Unpin, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::marker::Unpin
+impl<X> core::marker::UnsafeUnpin for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::marker::UnsafeUnpin, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::marker::UnsafeUnpin, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::marker::UnsafeUnpin
+impl<X> core::panic::unwind_safe::RefUnwindSafe for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::panic::unwind_safe::RefUnwindSafe, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::panic::unwind_safe::RefUnwindSafe, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::panic::unwind_safe::RefUnwindSafe
+impl<X> core::panic::unwind_safe::UnwindSafe for battersea_kit::conformance::Reference<X> where fn(&mut battersea_runtime::registry::RegistryBuilder<battersea_kit::reference::ReferenceHost<X>>) -> core::result::Result<(), alloc::string::String>: core::panic::unwind_safe::UnwindSafe, fn(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<X>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<X>: core::panic::unwind_safe::UnwindSafe, fn(&battersea_kit::reference::ReferenceHost<X>) -> X: core::panic::unwind_safe::UnwindSafe
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit::conformance::Reference<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit::conformance::Reference<X> where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit::conformance::Reference<X> where U: core::convert::From<T>
+pub fn battersea_kit::conformance::Reference<X>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit::conformance::Reference<X> where U: core::convert::Into<T>
+pub type battersea_kit::conformance::Reference<X>::Error = never
+pub fn battersea_kit::conformance::Reference<X>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit::conformance::Reference<X> where U: core::convert::TryFrom<T>
+pub type battersea_kit::conformance::Reference<X>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit::conformance::Reference<X>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for battersea_kit::conformance::Reference<X> where T: 'static + ?core::marker::Sized
+pub fn battersea_kit::conformance::Reference<X>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit::conformance::Reference<X> where T: ?core::marker::Sized
+pub fn battersea_kit::conformance::Reference<X>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit::conformance::Reference<X> where T: ?core::marker::Sized
+pub fn battersea_kit::conformance::Reference<X>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for battersea_kit::conformance::Reference<X>
+pub fn battersea_kit::conformance::Reference<X>::from(T) -> T
+impl<T> typenum::type_operators::Same for battersea_kit::conformance::Reference<X>
+pub type battersea_kit::conformance::Reference<X>::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::conformance::Reference<X> where T: ?core::marker::Sized
 pub struct battersea_kit::conformance::Suite<Op>
 pub battersea_kit::conformance::Suite::cases: alloc::vec::Vec<battersea_kit::conformance::Case<Op>>
 pub battersea_kit::conformance::Suite::comparable_events: fn(&[serde_json::value::Value]) -> alloc::vec::Vec<serde_json::value::Value>
 pub battersea_kit::conformance::Suite::kit: &'static battersea_kit::kit::Kit
 pub battersea_kit::conformance::Suite::manifests: alloc::vec::Vec<(&'static str, &'static str)>
-pub battersea_kit::conformance::Suite::register_token_types: fn(&mut battersea_flow::registry::Registry) -> core::result::Result<(), alloc::string::String>
+pub battersea_kit::conformance::Suite::register_token_types: fn(&mut battersea_flow::registry::Registry, &battersea_kit::schema::Options) -> core::result::Result<(), alloc::string::String>
+impl<Op> battersea_kit::conformance::Suite<Op>
+pub fn battersea_kit::conformance::Suite<Op>::new(&'static battersea_kit::kit::Kit, fn(&mut battersea_flow::registry::Registry, &battersea_kit::schema::Options) -> core::result::Result<(), alloc::string::String>, fn(&[serde_json::value::Value]) -> alloc::vec::Vec<serde_json::value::Value>, alloc::vec::Vec<battersea_kit::conformance::Case<Op>>) -> Self
+pub fn battersea_kit::conformance::Suite<Op>::register(&self, &mut battersea_flow::registry::Registry) -> core::result::Result<(), alloc::string::String>
 impl<Op> core::marker::Freeze for battersea_kit::conformance::Suite<Op> where alloc::vec::Vec<battersea_kit::conformance::Case<Op>>: core::marker::Freeze
 impl<Op> core::marker::Send for battersea_kit::conformance::Suite<Op> where alloc::vec::Vec<battersea_kit::conformance::Case<Op>>: core::marker::Send
 impl<Op> core::marker::Sync for battersea_kit::conformance::Suite<Op> where alloc::vec::Vec<battersea_kit::conformance::Case<Op>>: core::marker::Sync
@@ -388,6 +467,11 @@ pub type battersea_kit::conformance::Fixture::Host: battersea_runtime::lifecycle
 pub fn battersea_kit::conformance::Fixture::events(&self, &Self::Host, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
 pub fn battersea_kit::conformance::Fixture::host(&self, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self::Host
 pub fn battersea_kit::conformance::Fixture::state(&self, &Self::Host, battersea_runtime::state::SchedulerState) -> <Self::Host as battersea_runtime::host::ExecutionHost>::State
+impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::conformance::Fixture for battersea_kit::conformance::Reference<X>
+pub type battersea_kit::conformance::Reference<X>::Host = battersea_kit::reference::ReferenceHost<X>
+pub fn battersea_kit::conformance::Reference<X>::events(&self, &Self::Host, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit::conformance::Reference<X>::host(&self, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self::Host
+pub fn battersea_kit::conformance::Reference<X>::state(&self, &Self::Host, battersea_runtime::state::SchedulerState) -> battersea_runtime::state::Run<X>
 pub trait battersea_kit::conformance::PortAccess<H: battersea_runtime::host::ExecutionHost, Op>
 pub fn battersea_kit::conformance::PortAccess::observe(&self, &H, &<H as battersea_runtime::host::ExecutionHost>::State) -> impl core::future::future::Future<Output = core::result::Result<serde_json::value::Value, alloc::string::String>> + core::marker::Send
 pub fn battersea_kit::conformance::PortAccess::prepare(&self, &H, &mut <H as battersea_runtime::host::ExecutionHost>::State, &Op) -> impl core::future::future::Future<Output = core::result::Result<(), alloc::string::String>> + core::marker::Send
@@ -395,9 +479,14 @@ impl<H: battersea_runtime::host::ExecutionHost> battersea_kit::conformance::Port
 pub async fn battersea_kit::conformance::NoPort::observe(&self, &H, &<H as battersea_runtime::host::ExecutionHost>::State) -> core::result::Result<serde_json::value::Value, alloc::string::String>
 pub async fn battersea_kit::conformance::NoPort::prepare(&self, &H, &mut <H as battersea_runtime::host::ExecutionHost>::State, &()) -> core::result::Result<(), alloc::string::String>
 pub fn battersea_kit::conformance::comparable(&serde_json::value::Value) -> serde_json::value::Value
+pub fn battersea_kit::conformance::flow(&str, &[&str], &str) -> alloc::string::String
+pub async fn battersea_kit::conformance::lease<S: battersea_work::store::Store>(&battersea_work::coordinator::Coordinator<S>, &[battersea_work::record::EntryKey]) -> core::result::Result<(), alloc::string::String>
+pub fn battersea_kit::conformance::message(battersea_runtime::error::Error) -> alloc::string::String
+pub async fn battersea_kit::conformance::observed<S: battersea_work::store::Store>(core::result::Result<serde_json::value::Value, battersea_runtime::error::Error>, &battersea_work::coordinator::Coordinator<S>, &[&str]) -> core::result::Result<serde_json::value::Value, alloc::string::String>
 pub async fn battersea_kit::conformance::play<Op, F: battersea_kit::conformance::Fixture, A: battersea_kit::conformance::PortAccess<<F as battersea_kit::conformance::Fixture>::Host, Op>>(&battersea_kit::conformance::Suite<Op>, &F, &battersea_kit::conformance::Case<Op>, &A) -> core::result::Result<battersea_kit::conformance::Played, alloc::string::String>
 pub async fn battersea_kit::conformance::run<Op, R, C, A>(&battersea_kit::conformance::Suite<Op>, &R, &C, &A) -> core::result::Result<(), battersea_kit::conformance::CaseFailure> where R: battersea_kit::conformance::Fixture, C: battersea_kit::conformance::Fixture, A: battersea_kit::conformance::PortAccess<<R as battersea_kit::conformance::Fixture>::Host, Op> + battersea_kit::conformance::PortAccess<<C as battersea_kit::conformance::Fixture>::Host, Op>
 pub fn battersea_kit::conformance::same_events(&[serde_json::value::Value]) -> alloc::vec::Vec<serde_json::value::Value>
+pub fn battersea_kit::conformance::with_tokens(&[serde_json::value::Value], impl core::ops::function::FnMut(&str, &mut serde_json::value::Value)) -> alloc::vec::Vec<serde_json::value::Value>
 pub mod battersea_kit::kit
 pub enum battersea_kit::kit::KitError
 pub battersea_kit::kit::KitError::ClassName
@@ -532,6 +621,11 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub const battersea_kit::kit::GENERIC_KIT: &str
 pub const battersea_kit::kit::SHARED_TOKEN_TYPES: &[&str]
 pub fn battersea_kit::kit::pascal_case(&str) -> alloc::string::String
+pub mod battersea_kit::node
+pub fn battersea_kit::node::record<T: serde_core::de::DeserializeOwned>(&battersea_runtime::Token) -> core::result::Result<T, battersea_runtime::error::Error>
+pub fn battersea_kit::node::refused(&'static str, battersea_work::coordinator::Error) -> battersea_runtime::error::Error
+pub fn battersea_kit::node::render(&battersea_flow::types::FlowNodeDefinition, &str, core::option::Option<&str>, serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> core::result::Result<alloc::string::String, battersea_runtime::error::Error>
+pub fn battersea_kit::node::token(&str, &impl serde_core::ser::Serialize) -> core::result::Result<battersea_runtime::Token, battersea_runtime::error::Error>
 pub mod battersea_kit::reference
 pub mod battersea_kit::reference::codes
 pub const battersea_kit::reference::codes::ALREADY_ACCEPTED: &str
@@ -587,7 +681,54 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub type battersea_kit::reference::Completion<X> = (dyn core::ops::function::Fn(&mut battersea_runtime::state::Run<X>) -> core::result::Result<(), alloc::string::String> + core::marker::Send + core::marker::Sync)
 pub type battersea_kit::reference::LogicOutputs = (dyn core::ops::function::Fn(&battersea_flow::types::FlowNode, &battersea_flow::types::FlowNodeDefinition, &[battersea_flow::types::FlowActionPortDefinition], &[battersea_flow::types::FlowSignalPortDefinition], &std::collections::hash::set::HashSet<alloc::string::String>, bool) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String> + core::marker::Send + core::marker::Sync)
 pub mod battersea_kit::schema
+pub struct battersea_kit::schema::Options
+pub battersea_kit::schema::Options::extension_schema: serde_json::value::Value
+impl core::clone::Clone for battersea_kit::schema::Options
+pub fn battersea_kit::schema::Options::clone(&self) -> Self
+impl core::fmt::Debug for battersea_kit::schema::Options
+pub fn battersea_kit::schema::Options::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for battersea_kit::schema::Options
+impl core::marker::Send for battersea_kit::schema::Options
+impl core::marker::Sync for battersea_kit::schema::Options
+impl core::marker::Unpin for battersea_kit::schema::Options
+impl core::marker::UnsafeUnpin for battersea_kit::schema::Options
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit::schema::Options
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit::schema::Options
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit::schema::Options where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit::schema::Options where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit::schema::Options where U: core::convert::From<T>
+pub fn battersea_kit::schema::Options::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit::schema::Options where U: core::convert::Into<T>
+pub type battersea_kit::schema::Options::Error = never
+pub fn battersea_kit::schema::Options::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit::schema::Options where U: core::convert::TryFrom<T>
+pub type battersea_kit::schema::Options::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit::schema::Options::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit::schema::Options where T: core::clone::Clone
+pub type battersea_kit::schema::Options::Owned = T
+pub fn battersea_kit::schema::Options::clone_into(&self, &mut T)
+pub fn battersea_kit::schema::Options::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit::schema::Options where T: 'static + ?core::marker::Sized
+pub fn battersea_kit::schema::Options::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit::schema::Options where T: ?core::marker::Sized
+pub fn battersea_kit::schema::Options::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit::schema::Options where T: ?core::marker::Sized
+pub fn battersea_kit::schema::Options::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit::schema::Options where T: core::clone::Clone
+pub unsafe fn battersea_kit::schema::Options::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit::schema::Options
+pub fn battersea_kit::schema::Options::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit::schema::Options where T: core::clone::Clone
+pub fn battersea_kit::schema::Options::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_kit::schema::Options
+pub type battersea_kit::schema::Options::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::schema::Options where T: ?core::marker::Sized
 pub fn battersea_kit::schema::embed_extension(&mut serde_json::value::Value, &serde_json::value::Value)
+pub fn battersea_kit::schema::of<T: schemars::JsonSchema>(&serde_json::value::Value) -> serde_json::value::Value
+pub fn battersea_kit::schema::register(&mut battersea_flow::registry::Registry, alloc::vec::Vec<(&'static str, serde_json::value::Value)>) -> core::result::Result<(), alloc::string::String>
+pub mod battersea_kit::spend
+pub fn battersea_kit::spend::close(&mut alloc::vec::Vec<battersea_model::report::Reservation>, &battersea_model::report::Reservation) -> core::result::Result<(), battersea_runtime::error::Error>
+pub fn battersea_kit::spend::open(&mut alloc::vec::Vec<battersea_model::report::Reservation>, impl core::convert::Into<alloc::string::String>, &str, battersea_model::report::Usage) -> battersea_model::report::Reservation
 pub mod battersea_kit::text
 pub struct battersea_kit::text::RingBuffer
 impl battersea_kit::text::RingBuffer
@@ -774,6 +915,48 @@ pub fn battersea_kit::kit::Kit::as_out(&mut self) -> outref::Out<'_, T>
 impl<T> typenum::type_operators::Same for battersea_kit::kit::Kit
 pub type battersea_kit::kit::Kit::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::kit::Kit where T: ?core::marker::Sized
+pub struct battersea_kit::Options
+pub battersea_kit::Options::extension_schema: serde_json::value::Value
+impl core::clone::Clone for battersea_kit::schema::Options
+pub fn battersea_kit::schema::Options::clone(&self) -> Self
+impl core::fmt::Debug for battersea_kit::schema::Options
+pub fn battersea_kit::schema::Options::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for battersea_kit::schema::Options
+impl core::marker::Send for battersea_kit::schema::Options
+impl core::marker::Sync for battersea_kit::schema::Options
+impl core::marker::Unpin for battersea_kit::schema::Options
+impl core::marker::UnsafeUnpin for battersea_kit::schema::Options
+impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit::schema::Options
+impl core::panic::unwind_safe::UnwindSafe for battersea_kit::schema::Options
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit::schema::Options where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit::schema::Options where ST: ?core::marker::Sized, DT: ?core::marker::Sized
+impl<T, U> core::convert::Into<U> for battersea_kit::schema::Options where U: core::convert::From<T>
+pub fn battersea_kit::schema::Options::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for battersea_kit::schema::Options where U: core::convert::Into<T>
+pub type battersea_kit::schema::Options::Error = never
+pub fn battersea_kit::schema::Options::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for battersea_kit::schema::Options where U: core::convert::TryFrom<T>
+pub type battersea_kit::schema::Options::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn battersea_kit::schema::Options::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for battersea_kit::schema::Options where T: core::clone::Clone
+pub type battersea_kit::schema::Options::Owned = T
+pub fn battersea_kit::schema::Options::clone_into(&self, &mut T)
+pub fn battersea_kit::schema::Options::to_owned(&self) -> T
+impl<T> core::any::Any for battersea_kit::schema::Options where T: 'static + ?core::marker::Sized
+pub fn battersea_kit::schema::Options::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for battersea_kit::schema::Options where T: ?core::marker::Sized
+pub fn battersea_kit::schema::Options::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for battersea_kit::schema::Options where T: ?core::marker::Sized
+pub fn battersea_kit::schema::Options::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for battersea_kit::schema::Options where T: core::clone::Clone
+pub unsafe fn battersea_kit::schema::Options::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for battersea_kit::schema::Options
+pub fn battersea_kit::schema::Options::from(T) -> T
+impl<T> dyn_clone::DynClone for battersea_kit::schema::Options where T: core::clone::Clone
+pub fn battersea_kit::schema::Options::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
+impl<T> typenum::type_operators::Same for battersea_kit::schema::Options
+pub type battersea_kit::schema::Options::Output = T
+impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::schema::Options where T: ?core::marker::Sized
 pub struct battersea_kit::ReferenceHost<X: core::marker::Send + core::marker::Sync + 'static>
 impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::reference::ReferenceHost<X>
 pub fn battersea_kit::reference::ReferenceHost<X>::clock(&self) -> &alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>
@@ -825,4 +1008,8 @@ pub type battersea_kit::reference::ReferenceHost<X>::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::reference::ReferenceHost<X> where T: ?core::marker::Sized
 pub const battersea_kit::GENERIC_KIT: &str
 pub const battersea_kit::SHARED_TOKEN_TYPES: &[&str]
+pub trait battersea_kit::Versioned: core::marker::Sized
+pub const battersea_kit::Versioned::STATE_VERSION: u32
+pub fn battersea_kit::Versioned::from_versioned(&serde_json::value::Value) -> core::result::Result<Self, alloc::string::String> where Self: serde_core::de::DeserializeOwned
+pub fn battersea_kit::Versioned::to_versioned(&self) -> core::result::Result<serde_json::value::Value, alloc::string::String> where Self: serde_core::ser::Serialize
 pub fn battersea_kit::pascal_case(&str) -> alloc::string::String

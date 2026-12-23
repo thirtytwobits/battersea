@@ -7,7 +7,8 @@ use battersea_flow::{
     FlowParameterEditor, FlowParameterEditorKind,
 };
 use battersea_kit::conformance::{self, Case, Divergence, Fixture, PortAccess, Suite, EPOCH_MS};
-use battersea_kit::{Clock, Kit, KitError, ManualClock, ReferenceHost};
+use battersea_kit::{Clock, Kit, KitError, ManualClock, ReferenceHost, Versioned};
+use battersea_model::{Failure, Usage};
 use battersea_runtime::Run;
 use battersea_runtime::{
     Error, EventKind, ExecutionEvent, ExecutionHost, NodeHandler, RegistryBuilder, Retained,
@@ -478,7 +479,7 @@ fn suite_of(cases: Vec<Case>) -> Suite {
     Suite {
         kit: &KIT,
         manifests: vec![("example", MANIFEST)],
-        register_token_types,
+        register_token_types: |registry, _| register_token_types(registry),
         comparable_events: battersea_kit::conformance::same_events,
         cases,
     }
@@ -774,4 +775,75 @@ async fn a_wait_the_case_does_not_step_fails_on_the_clock() {
         ),
         "{failure}"
     );
+}
+
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct Held {
+    count: u32,
+}
+impl Versioned for Held {
+    const STATE_VERSION: u32 = 7;
+}
+
+#[test]
+fn a_run_state_round_trips_its_versioned_form_and_another_version_is_refused() {
+    let versioned = Held { count: 3 }.to_versioned().unwrap();
+    assert_eq!(versioned, json!({"version": 7, "state": {"count": 3}}));
+    assert_eq!(Held::from_versioned(&versioned).unwrap(), Held { count: 3 });
+    let other = json!({"version": 8, "state": {"count": 3}});
+    assert!(Held::from_versioned(&other)
+        .unwrap_err()
+        .contains("is not 7"));
+    assert!(Held::from_versioned(&json!({"state": {"count": 3}})).is_err());
+}
+
+#[test]
+fn a_reservation_closes_once_and_one_that_is_not_open_is_an_internal_error() {
+    let mut open = vec![];
+    let first = battersea_kit::spend::open(&mut open, "r1", "chat", Usage::input(5));
+    let second = battersea_kit::spend::open(&mut open, "r2", "embed", Usage::input(2));
+    assert_eq!(
+        (first.node.as_str(), first.estimate.input_tokens),
+        ("chat", Some(5))
+    );
+    assert_eq!(open, [first.clone(), second.clone()]);
+    battersea_kit::spend::close(&mut open, &first).unwrap();
+    assert_eq!(open, [second]);
+    let error = battersea_kit::spend::close(&mut open, &first).unwrap_err();
+    assert_eq!(error.code(), "internal");
+    assert_eq!(open.len(), 1);
+}
+
+#[test]
+fn a_coordinators_refusal_of_an_assignment_is_the_kits_recoverable_code() {
+    let refusal = |code| battersea_work::Error {
+        code,
+        failure: Failure::from("refused"),
+    };
+    for code in [
+        battersea_work::codes::UNKNOWN_ASSIGNMENT,
+        battersea_work::codes::NOT_ASSIGNED,
+    ] {
+        let error = battersea_kit::node::refused("example.unknown_assignment", refusal(code));
+        let failure = error.recoverable_node_failure().unwrap();
+        assert_eq!(failure.code, "example.unknown_assignment");
+    }
+    let error = battersea_kit::node::refused(
+        "example.unknown_assignment",
+        refusal(battersea_work::codes::STORE),
+    );
+    assert_eq!(error.code(), "internal");
+    assert!(error.recoverable_node_failure().is_none());
+}
+
+#[test]
+fn a_suite_registers_the_shared_vocabulary_for_a_kit_other_than_the_generic_kit() {
+    let mut registry = Registry::default();
+    suite().register(&mut registry).unwrap();
+    for name in battersea_kit::SHARED_TOKEN_TYPES {
+        assert!(
+            registry.register_token_type(name, json!(true)).is_err(),
+            "{name} is registered"
+        );
+    }
 }

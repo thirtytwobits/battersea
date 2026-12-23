@@ -2,6 +2,7 @@
 //!
 //! The kit's records and token types. Each record carries the application's extension at
 //! `extension`; timestamps are milliseconds since the Unix epoch on the port's clock.
+use battersea_kit::Versioned;
 use battersea_model::{
     CallReport, ContentBlock, EngineLocalToolDefinition, EngineLocalToolExecutor, Reservation,
     Role, ToolCallEvidence, Usage,
@@ -9,7 +10,7 @@ use battersea_model::{
 use battersea_work::AssignmentId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
 macro_rules! id {
@@ -242,9 +243,10 @@ pub struct RunState<X> {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub buffers: BTreeMap<String, String>,
 }
+impl<X> Versioned for RunState<X> {
+    const STATE_VERSION: u32 = 3;
+}
 impl<X> RunState<X> {
-    /// The version of a run's serialised form: this state and the kit's tokens the run holds.
-    pub const STATE_VERSION: u32 = 3;
     /// A run on `transcript` that has done nothing.
     pub fn new(transcript: TranscriptId) -> Self {
         Self {
@@ -257,37 +259,11 @@ impl<X> RunState<X> {
         }
     }
 }
-impl<X: Serialize> RunState<X> {
-    /// The state with its version, for the application's host state.
-    pub fn to_versioned(&self) -> Result<Value, String> {
-        Ok(json!({
-            "version": Self::STATE_VERSION,
-            "state": serde_json::to_value(self).map_err(|error| error.to_string())?,
-        }))
-    }
-}
-impl<X: serde::de::DeserializeOwned> RunState<X> {
-    /// The state `to_versioned` wrote. Another version is refused.
-    pub fn from_versioned(value: &Value) -> Result<Self, String> {
-        let version = value["version"].as_u64();
-        if version != Some(u64::from(Self::STATE_VERSION)) {
-            return Err(format!(
-                "conversation run state version {version:?} is not {}",
-                Self::STATE_VERSION
-            ));
-        }
-        serde_json::from_value(value["state"].clone()).map_err(|error| error.to_string())
-    }
-}
 
 /// The kit's token types and their schemas, with `extension` embedded at each record's
 /// `extension` key.
 pub fn token_schemas(extension: &Value) -> Vec<(&'static str, Value)> {
-    fn schema<T: JsonSchema>(extension: &Value) -> Value {
-        let mut schema = serde_json::to_value(schemars::schema_for!(T)).expect("a schema");
-        battersea_kit::schema::embed_extension(&mut schema, extension);
-        schema
-    }
+    use battersea_kit::schema::of as schema;
     vec![
         ("conversation.turn", schema::<Turn<Value>>(extension)),
         ("conversation.turns", schema::<Vec<Turn<Value>>>(extension)),

@@ -146,10 +146,6 @@ pub fn host(
     ReferenceHost::new(handlers, clock).with_completion(commit)
 }
 
-fn refuse(reason: &'static str, failure: Failure) -> Error {
-    Error::recoverable(reason, failure)
-}
-
 #[async_trait]
 impl Port for ReferenceHost<State> {
     type Extension = Extension;
@@ -172,7 +168,7 @@ impl Port for ReferenceHost<State> {
             .get(transcript)
             .map(|held| held.turns.clone())
             .ok_or_else(|| {
-                refuse(
+                Error::recoverable(
                     codes::UNKNOWN_TRANSCRIPT,
                     Failure::from("Transcript is not held.")
                         .with_context("transcript", transcript.to_string()),
@@ -208,7 +204,7 @@ impl Port for ReferenceHost<State> {
                 turn.revision += 1;
                 Ok(())
             }
-            None => Err(refuse(
+            None => Err(Error::recoverable(
                 codes::UNKNOWN_TURN,
                 Failure::from("Transcript does not hold the turn.")
                     .with_context("transcript", transcript.to_string())
@@ -223,7 +219,7 @@ impl Port for ReferenceHost<State> {
     ) -> Result<Memory<Extension>, Error> {
         let store = state.state.store();
         let held = store.transcripts.get(transcript).ok_or_else(|| {
-            refuse(
+            Error::recoverable(
                 codes::UNKNOWN_TRANSCRIPT,
                 Failure::from("Transcript is not held.")
                     .with_context("transcript", transcript.to_string()),
@@ -252,7 +248,7 @@ impl Port for ReferenceHost<State> {
         let transcript = state.state.run.transcript.clone();
         let mut store = state.state.store();
         let held = store.transcripts.get_mut(&transcript).ok_or_else(|| {
-            refuse(
+            Error::recoverable(
                 codes::UNKNOWN_TRANSCRIPT,
                 Failure::from("Transcript is not held.")
                     .with_context("transcript", transcript.to_string()),
@@ -278,7 +274,7 @@ impl Port for ReferenceHost<State> {
             let mut store = state.state.store();
             if let Some(budget) = store.budget {
                 if total > budget {
-                    return Err(refuse(
+                    return Err(Error::recoverable(
                         codes::SPEND_REFUSED,
                         Failure::from("Tokens exceed the budget the host allows.")
                             .with_context("tokens", total)
@@ -289,13 +285,8 @@ impl Port for ReferenceHost<State> {
             }
             format!("reservation-{}", store.next())
         };
-        let reservation = Reservation {
-            id,
-            node: node.into(),
-            estimate,
-        };
-        state.state.run.reservations.push(reservation.clone());
-        Ok(reservation)
+        let open = &mut state.state.run.reservations;
+        Ok(battersea_kit::spend::open(open, id, node, estimate))
     }
     async fn settle(
         &self,
@@ -303,14 +294,7 @@ impl Port for ReferenceHost<State> {
         reservation: Reservation,
         usage: Usage,
     ) -> Result<(), Error> {
-        let open = &mut state.state.run.reservations;
-        let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
-            return Err(Error::internal(
-                Failure::from("Reservation is not open.")
-                    .with_context("reservation", reservation.id.to_string()),
-            ));
-        };
-        open.remove(position);
+        battersea_kit::spend::close(&mut state.state.run.reservations, &reservation)?;
         state.state.store().ledger.push((reservation, usage));
         Ok(())
     }
