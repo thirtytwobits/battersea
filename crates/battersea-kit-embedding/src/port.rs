@@ -1,9 +1,9 @@
 //! Copyright (c) Scott A Dixon
 //!
 //! The port: what an application supplies for the kit's handlers, in the kit's terms.
-use crate::{Item, Neighbour, Reservation, RunState, SpendEstimate, Stored};
+use crate::{Item, Neighbour, RunState, Stored};
 use async_trait::async_trait;
-use battersea_model::{EmbeddingAdapter, EmbeddingModel};
+use battersea_model::{EmbeddingAdapter, EmbeddingModel, Reservation, Usage};
 use battersea_runtime::Error;
 use battersea_runtime::ExecutionHost;
 use battersea_work::{Coordinator, ScopeId, SubjectId};
@@ -34,21 +34,21 @@ pub trait Port: ExecutionHost {
     /// The embedding adapter `node` calls.
     fn embedder(&self, state: &Self::State, node: &str)
         -> Result<Arc<dyn EmbeddingAdapter>, Error>;
-    /// Sets spend aside for one call, estimated as its texts and the tokens the adapter
-    /// counts for them; a refusal is `embedding.spend_refused`.
+    /// Sets spend aside for one call, estimated as the input tokens the adapter counts for
+    /// its texts; a refusal is `embedding.spend_refused`.
     async fn reserve(
         &self,
         state: &mut Self::State,
         node: &str,
-        estimate: SpendEstimate,
+        estimate: Usage,
     ) -> Result<Reservation, Error>;
-    /// Settles a reservation with the tokens the call read: those its report states, the
-    /// estimate's where the report states none, or none where the call failed.
+    /// Settles a reservation with the usage the call's report states. A figure the report
+    /// leaves out is the estimate's, and a call that failed states no usage.
     async fn settle(
         &self,
         state: &mut Self::State,
         reservation: Reservation,
-        tokens: u64,
+        usage: Usage,
     ) -> Result<(), Error>;
 
     /// Stages `vector` in the run's scope for the application to commit. A committed vector

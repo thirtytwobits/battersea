@@ -59,6 +59,17 @@ pub struct Usage {
     #[schemars(with = "Money")]
     pub cost: Option<Money>,
 }
+/// Spend a host set aside for one model call before the call is made. `estimate` states the
+/// figures the call may reach in the record its usage is reported in, and the call's usage
+/// settles the reservation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Reservation {
+    pub id: String,
+    /// The node that makes the call.
+    pub node: String,
+    pub estimate: Usage,
+}
+
 impl Usage {
     /// The usage of a call known to read `tokens` tokens.
     pub fn input(tokens: u64) -> Self {

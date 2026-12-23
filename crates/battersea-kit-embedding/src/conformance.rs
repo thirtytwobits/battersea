@@ -3,8 +3,8 @@
 //! The kit's conformance suite: plays its cases on the reference host and on an
 //! application's host, reached through [`Port`] and [`Probe`] alone.
 use crate::{
-    pass, reference, register_handlers, register_token_types, Item, Options, Port, Reservation,
-    Stored, KIT, MANIFEST,
+    pass, reference, register_handlers, register_token_types, Item, Options, Port, Stored, KIT,
+    MANIFEST,
 };
 use async_trait::async_trait;
 use battersea_flow::{registry::Registry, FlowExecutionLimits};
@@ -13,7 +13,7 @@ use battersea_kit::{
     conformance::{Case, PortAccess, Suite},
     ManualClock, ReferenceHost,
 };
-use battersea_model::{EmbeddingModel, Failure};
+use battersea_model::{EmbeddingModel, Failure, Reservation, Usage};
 use battersea_runtime::Run;
 use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};
 use battersea_work::{PassName, ScopeId, Store, SubjectId};
@@ -49,13 +49,13 @@ pub trait Probe: Port {
 
 /// A host's observable state beside its coordinator: its committed vectors, each scope's in
 /// subject order, the run's staged vectors and open reservations, and the settled
-/// reservations with the tokens each call read.
+/// reservations with the usage that settled each.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Snapshot<X> {
     pub vectors: BTreeMap<ScopeId, Vec<Stored<X>>>,
     pub staged: Vec<Stored<X>>,
     pub reservations: Vec<Reservation>,
-    pub settled: Vec<(Reservation, u64)>,
+    pub settled: Vec<(Reservation, Usage)>,
 }
 
 /// Reservation ids, each replaced by its order of appearance.
@@ -136,7 +136,7 @@ impl<X> Snapshot<X> {
         let settled: Vec<Value> = self
             .settled
             .iter()
-            .map(|(settled, tokens)| json!({"reservation": reservation(settled), "tokens": tokens}))
+            .map(|(settled, usage)| json!({"reservation": reservation(settled), "usage": usage}))
             .collect();
         let open: Vec<Value> = self.reservations.iter().map(&mut reservation).collect();
         json!({

@@ -36,6 +36,11 @@
 - The conversation kit's `Port::settle` takes `battersea_model::Usage`, `CallStatus::usage`
   is that record and `CallRecord` gains `reports`. The kit reads usage from the stream's
   `Report` events.
+- `battersea_model::Reservation` is the reservation both kits' ports return, and its estimate
+  is a `Usage`. Each kit's `SpendEstimate` and `Reservation` are removed, and the embedding
+  kit's `Port::settle` takes `Usage`. `RunState::STATE_VERSION` is 3 in the conversation kit
+  and 2 in the embedding kit; resume refuses a run stored under an earlier version.
+- `Price::ceiling` takes a reservation's estimate as `Usage`.
 - `battersea_runtime::Error` is the error the runtime, handlers and hosts raise. The
   `ExecutionError` trait, `ExecutionHost::Error`, `battersea_kit::NodeError`, `NodeResult`
   and `battersea_kit::reference::ReferenceError` are removed, and every signature that named
@@ -61,7 +66,6 @@
   with `compaction::after_run` and ends each assignment with `assignment_ended`.
 - `Summary.job` is `Summary.assignment`, `Revision` gains `assignment`, the activation value
   `job` is `assignment` and `conversation.unknown_job` is `conversation.unknown_assignment`.
-  `RunState::STATE_VERSION` is 2; resume refuses a run stored under version 1.
 - `conformance::Probe::seed_job` and `Snapshot.jobs` are removed. The suite leases entries
   and reads them through the port's coordinator.
 

@@ -9,9 +9,7 @@ use super::{
     messages as messages_of, now, provider_failed, refuse, request, text_of, token, turns_of,
     unsigned,
 };
-use crate::{
-    codes, CallOutcome, CallRecord, CallStatus, Port, SpendEstimate, ToolCall, ToolRound, Turn,
-};
+use crate::{codes, CallOutcome, CallRecord, CallStatus, Port, ToolCall, ToolRound, Turn};
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 use battersea_model::{
@@ -344,9 +342,10 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         host.reserve(
             runtime,
             &node.id,
-            SpendEstimate {
-                input_tokens,
-                max_output_tokens: Some(max_output_tokens),
+            Usage {
+                input_tokens: Some(input_tokens),
+                output_tokens: Some(max_output_tokens),
+                ..Usage::default()
             },
         )
         .await?;

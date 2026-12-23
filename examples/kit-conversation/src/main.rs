@@ -10,10 +10,10 @@ use battersea_kit_conversation::{
     compaction::{self, Policy},
     conformance::{Probe, ScriptedResponse, Snapshot, TranscriptSnapshot, TRANSCRIPT},
     reference::ScriptedEngine,
-    register_handlers, CallRecord, Memory, Port, Reservation, Revision, RunState, SpendEstimate,
-    Summary, ToolPlan, TranscriptId, Turn, TurnId,
+    register_handlers, CallRecord, Memory, Port, Revision, RunState, Summary, ToolPlan,
+    TranscriptId, Turn, TurnId,
 };
-use battersea_model::{EngineAdapter, Usage};
+use battersea_model::{EngineAdapter, Reservation, Usage};
 use battersea_runtime::*;
 use battersea_work::{Coordinator, Digest, MemoryStore};
 use serde_json::{json, Value};
@@ -277,7 +277,7 @@ impl Port for FileHost {
         &self,
         run: &mut Run,
         node: &str,
-        estimate: SpendEstimate,
+        estimate: Usage,
     ) -> Result<Reservation, Error> {
         let reservation = Reservation {
             id: self.next("reservation"),

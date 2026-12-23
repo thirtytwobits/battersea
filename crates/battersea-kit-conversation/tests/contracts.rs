@@ -10,8 +10,8 @@ use battersea_kit_conversation::{
     compaction::{self, Policy},
     conformance::{suite, Access, Op, Probe, ReferenceFixture, ScriptedResponse},
     reference::{self, ScriptedEngine, State},
-    CallOutcome, CallRecord, CallStatus, Options, Port, Revision, RunState, SpendEstimate, Summary,
-    TranscriptId, Turn, KIT, MANIFEST,
+    CallOutcome, CallRecord, CallStatus, Options, Port, Revision, RunState, Summary, TranscriptId,
+    Turn, KIT, MANIFEST,
 };
 use battersea_model::{
     EngineAdapter, EngineAdapterRequest, EngineLocalToolCall, EngineLocalToolExecutor,
@@ -513,11 +513,15 @@ async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
         State::new("transcript", clock.clone() as Arc<dyn Clock>),
     );
     state.state.store().budget = Some(100);
-    let estimate = SpendEstimate {
-        input_tokens: 60,
-        max_output_tokens: Some(10),
+    let estimate = Usage {
+        input_tokens: Some(60),
+        output_tokens: Some(10),
+        ..Usage::default()
     };
-    let reservation = host.reserve(&mut state, "chat", estimate).await.unwrap();
+    let reservation = host
+        .reserve(&mut state, "chat", estimate.clone())
+        .await
+        .unwrap();
     assert_eq!(
         state.state.run.reservations,
         std::slice::from_ref(&reservation)
@@ -1083,7 +1087,7 @@ async fn the_chat_cases_stream_reserve_and_record_as_their_rows_say() {
     assert_eq!(reports[0]["usage"], call["status"]["usage"]);
     assert_eq!(reports[0]["origin"]["provider"], "reference");
     assert_eq!(reports[0]["exchange"]["dispatch"], "accepted");
-    assert_eq!(call["reservation"]["estimate"]["max_output_tokens"], 50);
+    assert_eq!(call["reservation"]["estimate"]["output_tokens"], 50);
     assert_eq!(stream.state["reservations"], json!([]));
     let committed = &stream.state["transcripts"]["conformance"]["turns"];
     assert_eq!(committed[2]["role"], "assistant");

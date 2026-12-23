@@ -289,7 +289,7 @@ pub battersea_telemetry::accounting::Price::output_micros_per_million: u64
 pub battersea_telemetry::accounting::Price::request_micros: u64
 impl battersea_telemetry::accounting::Price
 pub fn battersea_telemetry::accounting::Price::calculate(&self, &battersea_model::report::Usage) -> battersea_telemetry::Result<core::option::Option<battersea_model::report::Money>>
-pub fn battersea_telemetry::accounting::Price::ceiling(&self, u64, u64, u32) -> battersea_telemetry::Result<battersea_model::report::Money>
+pub fn battersea_telemetry::accounting::Price::ceiling(&self, &battersea_model::report::Usage, u32) -> battersea_telemetry::Result<battersea_model::report::Money>
 impl core::clone::Clone for battersea_telemetry::accounting::Price
 pub fn battersea_telemetry::accounting::Price::clone(&self) -> Self
 impl core::cmp::Eq for battersea_telemetry::accounting::Price

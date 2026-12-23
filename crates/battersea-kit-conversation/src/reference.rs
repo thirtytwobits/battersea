@@ -6,15 +6,14 @@
 use crate::{
     codes,
     compaction::{self, Policy},
-    CallRecord, Memory, Port, Reservation, Revision, RunState, SpendEstimate, Summary, ToolPlan,
-    TranscriptId, Turn, TurnId,
+    CallRecord, Memory, Port, Revision, RunState, Summary, ToolPlan, TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
 use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{
     report, sleep, utc_now, Clock, EngineAdapter, EngineAdapterDebugContext, EngineLocalToolCall,
     EngineTextStream, EngineTextStreamEvent, EngineTextStreamRequest, ErrorKind, Failure, Origin,
-    StopClass, TimingRecorder, ToolCallEvidence, ToolCallOutcome, ToolCode, Usage,
+    Reservation, StopClass, TimingRecorder, ToolCallEvidence, ToolCallOutcome, ToolCode, Usage,
 };
 use battersea_runtime::Run;
 use battersea_runtime::{Error, HandlerRegistry};
@@ -272,9 +271,9 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         node: &str,
-        estimate: SpendEstimate,
+        estimate: Usage,
     ) -> Result<Reservation, Error> {
-        let total = estimate.input_tokens + estimate.max_output_tokens.unwrap_or(0);
+        let total = estimate.input_tokens.unwrap_or(0) + estimate.output_tokens.unwrap_or(0);
         let id = {
             let mut store = state.state.store();
             if let Some(budget) = store.budget {

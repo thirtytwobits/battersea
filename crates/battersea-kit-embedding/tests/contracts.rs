@@ -17,10 +17,11 @@ use battersea_kit_embedding::{
     },
     distance, pass,
     reference::{self, LetterEmbedder, State},
-    register_handlers, Item, Options, Port, Reservation, RunState, SpendEstimate, Stored, KIT,
-    MANIFEST, NAME,
+    register_handlers, Item, Options, Port, RunState, Stored, KIT, MANIFEST, NAME,
 };
-use battersea_model::{Clock, DispatchState, EmbeddingAdapter, EmbeddingModel, ErrorKind, Usage};
+use battersea_model::{
+    Clock, DispatchState, EmbeddingAdapter, EmbeddingModel, ErrorKind, Reservation, Usage,
+};
 use battersea_runtime::Run;
 use battersea_runtime::{
     ActivationHost, Error, ExecutionHost, NodeHandler, RegistryBuilder, SchedulerState, Token,
@@ -398,21 +399,18 @@ fn run_state_is_versioned_and_another_version_is_refused() {
     state.reservations.push(Reservation {
         id: "reservation-1".into(),
         node: "embed".into(),
-        estimate: SpendEstimate {
-            texts: 1,
-            tokens: 1,
-        },
+        estimate: Usage::input(1),
     });
     let mut versioned = state.to_versioned().unwrap();
-    assert_eq!(versioned["version"], 1);
+    assert_eq!(versioned["version"], RunState::<Value>::STATE_VERSION);
     assert_eq!(
         RunState::<Value>::from_versioned(&versioned).unwrap(),
         state
     );
-    versioned["version"] = json!(2);
+    versioned["version"] = json!(RunState::<Value>::STATE_VERSION + 1);
     assert!(RunState::<Value>::from_versioned(&versioned)
         .unwrap_err()
-        .contains("is not 1"));
+        .contains("is not 2"));
 }
 
 #[test]
@@ -529,21 +527,13 @@ async fn a_map_pass_embeds_its_assignment_and_its_vectors_are_done_only_when_the
     let stored = kit.store().vectors[&ScopeId::from(SCOPE)][&SubjectId::from("b")].clone();
     assert_eq!(stored.model, letters());
     assert_eq!(stored.vector, [0.0, 1.0, 1.0, 0.0]);
-    // One call, reserved for its three texts and four tokens and settled with the tokens.
+    // One call, reserved for the four tokens counted and settled with the tokens it read.
     assert_eq!(kit.store().embedder.calls(), [3]);
     assert!(kit.run.reservations.is_empty());
     let ledger = kit.store().ledger.clone();
     assert_eq!(ledger.len(), 1);
-    assert_eq!(
-        (ledger[0].0.estimate, ledger[0].1),
-        (
-            SpendEstimate {
-                texts: 3,
-                tokens: 4
-            },
-            4
-        )
-    );
+    assert_eq!(ledger[0].0.estimate, Usage::input(4));
+    assert_eq!(ledger[0].1.input_tokens, Some(4));
 
     // The entries stay leased, their outputs staged, until the application reports the
     // run committed.
@@ -620,9 +610,9 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
     assert!(held(kit).is_empty());
     assert!(kit.run.staged.is_empty());
     assert!(work.store().staged(&first.id).await.unwrap().is_empty());
-    // The failed call's reservation is settled with no tokens.
+    // The failed call's reservation is settled with no usage.
     assert!(kit.run.reservations.is_empty());
-    assert_eq!(kit.store().ledger[0].1, 0);
+    assert_eq!(kit.store().ledger[0].1, Usage::default());
 
     let released = work
         .assignment_ended(&first.id, Ended::Abandoned)
@@ -768,8 +758,14 @@ async fn a_call_is_settled_with_the_tokens_its_report_states() {
         let ledger = ran.state.state.store().ledger.clone();
         // The call was reserved for the four tokens the embedder counted.
         assert_eq!(ledger.len(), 1);
-        assert_eq!(ledger[0].0.estimate.tokens, 4);
-        assert_eq!(ledger[0].1, settled, "overhead {overhead}, silent {silent}");
+        assert_eq!(ledger[0].0.estimate, Usage::input(4));
+        assert_eq!(
+            ledger[0].1.input_tokens,
+            Some(settled),
+            "overhead {overhead}, silent {silent}"
+        );
+        // A report that states no usage leaves the estimate as the settlement.
+        assert_eq!(ledger[0].1 == ledger[0].0.estimate, silent);
     }
 }
 
@@ -804,19 +800,16 @@ async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch
     ran.outcome.as_ref().unwrap();
     let kit = &ran.state.state;
     assert_eq!(kit.store().embedder.calls(), [2, 2, 1]);
-    let settled: Vec<(u64, u64, u64)> = kit
+    let settled: Vec<(Option<u64>, Option<u64>)> = kit
         .store()
         .ledger
         .iter()
-        .map(|(reservation, tokens)| {
-            (
-                reservation.estimate.texts,
-                reservation.estimate.tokens,
-                *tokens,
-            )
-        })
+        .map(|(reservation, usage)| (reservation.estimate.input_tokens, usage.input_tokens))
         .collect();
-    assert_eq!(settled, [(2, 3, 3), (2, 4, 4), (1, 1, 1)]);
+    assert_eq!(
+        settled,
+        [(Some(3), Some(3)), (Some(4), Some(4)), (Some(1), Some(1))]
+    );
     // The vectors keep the order of the items across batches.
     let embeddings = ran.emitted("embed", "vectors")["embeddings"].clone();
     let subjects: Vec<&str> = embeddings
@@ -1135,7 +1128,7 @@ async fn the_suites_cases_change_the_port_as_their_rows_say() {
     );
     assert_eq!(
         map.state["settled"][0],
-        json!({"reservation": {"id": "reservation#0", "node": "embed", "estimate": {"texts": 2, "tokens": 3}}, "tokens": 3})
+        json!({"reservation": {"id": "reservation#0", "node": "embed", "estimate": {"input_tokens": 3}}, "usage": {"input_tokens": 3, "output_tokens": 0}})
     );
     assert_eq!(map.state["entries"][0]["state"], "assigned");
 

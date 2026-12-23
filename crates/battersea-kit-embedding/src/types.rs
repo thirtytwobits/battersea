@@ -1,7 +1,7 @@
 //! Copyright (c) Scott A Dixon
 //!
 //! The kit's records. Each carries the application's extension `X` at its `extension` key.
-use battersea_model::EmbeddingModel;
+use battersea_model::{EmbeddingModel, Reservation};
 use battersea_work::{AssignmentId, ScopeId, SubjectId};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -63,23 +63,6 @@ pub struct Neighbour<X> {
     pub extension: X,
 }
 
-/// What one call to the embedding adapter sends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct SpendEstimate {
-    /// The texts of the batch.
-    pub texts: u64,
-    /// The tokens the adapter counts for those texts.
-    pub tokens: u64,
-}
-
-/// Spend the port set aside for one call, settled with the tokens the call read.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Reservation {
-    pub id: String,
-    pub node: String,
-    pub estimate: SpendEstimate,
-}
-
 /// The kit's state in one run. The application includes it in its versioned host state.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunState<X> {
@@ -92,7 +75,7 @@ pub struct RunState<X> {
 }
 impl<X> RunState<X> {
     /// The version of a run's serialised form: this state and the kit's tokens the run holds.
-    pub const STATE_VERSION: u32 = 1;
+    pub const STATE_VERSION: u32 = 2;
     /// A run on `scope` that has done nothing.
     pub fn new(scope: ScopeId) -> Self {
         Self {
