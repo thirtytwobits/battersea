@@ -198,6 +198,7 @@ fn provider_events(
                         EngineTextStreamEvent::TokenUsage { .. }
                         | EngineTextStreamEvent::ContentBlock { .. }
                         | EngineTextStreamEvent::ResponseOpened { .. }
+                        | EngineTextStreamEvent::RequestFinished { .. }
                         | EngineTextStreamEvent::StructuredOutput { .. }
                         | EngineTextStreamEvent::TextDelta { .. }
                         | EngineTextStreamEvent::ReasoningDelta { .. } => {}

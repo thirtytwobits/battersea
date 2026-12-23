@@ -608,6 +608,7 @@ impl OpenAiEngineAdapter {
         let clock = self.clock.clone();
 
         tokio::spawn(async move {
+            let timer = battersea_model::TimingRecorder::start(clock.clone());
             let response = tokio::select! {
                 _ = tx.closed() => return,
                 response = create_and_poll_background(
@@ -623,6 +624,12 @@ impl OpenAiEngineAdapter {
             )
                 => response,
             };
+            // This task runs ahead of the stream's consumer, so it times the request itself.
+            let _ = tx
+                .send(Ok(EngineTextStreamEvent::RequestFinished {
+                    timing: timer.finish(),
+                }))
+                .await;
             match response {
                 Ok(response) => {
                     emit_background_terminal_response(
@@ -670,6 +677,8 @@ impl OpenAiEngineAdapter {
         let clock = self.clock.clone();
 
         tokio::spawn(async move {
+            // This task runs ahead of the stream's consumer, so it times the request itself.
+            let mut timer = Some(battersea_model::TimingRecorder::start(clock.clone()));
             let response = tokio::select! {
                 _ = tx.closed() => return,
                 response = drive_background_stream(
@@ -685,9 +694,18 @@ impl OpenAiEngineAdapter {
                 operation,
                 &clock,
                 &tx,
+                &mut timer,
             )
                 => response,
             };
+            // A request that completed announced its timing before its stop.
+            if let Some(timer) = timer.take() {
+                let _ = tx
+                    .send(Ok(EngineTextStreamEvent::RequestFinished {
+                        timing: timer.finish(),
+                    }))
+                    .await;
+            }
             match response {
                 Ok(response) => {
                     // Text was already streamed live; log completion and
@@ -865,6 +883,8 @@ impl ToolConversation for OpenAiToolConversation {
                     request.shared.operation,
                     &self.clock,
                     events,
+                    // The tool loop times the turn this stream belongs to.
+                    &mut None,
                 )
                 .await?
             }
@@ -1452,6 +1472,7 @@ async fn drive_background_stream(
     operation: super::EngineOperation,
     clock: &Arc<dyn Clock>,
     tx: &mpsc::Sender<Result<EngineTextStreamEvent, Failure>>,
+    timer: &mut Option<battersea_model::TimingRecorder>,
 ) -> Result<Value, Failure> {
     let headers = build_openai_headers(backend)?;
     let origin = crate::connection::origin(backend)?;
@@ -1591,6 +1612,13 @@ async fn drive_background_stream(
                         ResponseStreamEvent::ResponseCompleted(_) => {
                             guard.id = None;
                             let response = value["response"].clone();
+                            if let Some(timer) = timer.take() {
+                                let _ = tx
+                                    .send(Ok(EngineTextStreamEvent::RequestFinished {
+                                        timing: timer.finish(),
+                                    }))
+                                    .await;
+                            }
                             if let Some(usage) = extract_token_usage(&response) {
                                 let _ = tx
                                     .send(Ok(EngineTextStreamEvent::TokenUsage { usage }))
@@ -3015,6 +3043,7 @@ mod tests {
             EngineOperation::FlowTextStream,
             &crate::test_clock(),
             &tx,
+            &mut None,
         )
         .await
         .expect_err("bounded reconnect");
@@ -3051,6 +3080,7 @@ mod tests {
             EngineOperation::FlowTextStream,
             &crate::test_clock(),
             &tx,
+            &mut None,
         )
         .await;
 

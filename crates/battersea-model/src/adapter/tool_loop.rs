@@ -70,6 +70,20 @@ pub async fn send_event(
     })
 }
 
+/// The provider request a tool loop is making, or has made and not yet announced.
+enum Request {
+    Running(crate::TimingRecorder),
+    Finished(crate::Timing),
+}
+impl Request {
+    fn timing(self) -> crate::Timing {
+        match self {
+            Self::Running(timer) => timer.finish(),
+            Self::Finished(timing) => timing,
+        }
+    }
+}
+
 pub async fn run_tool_loop(
     mut conversation: impl ToolConversation,
     request: EngineTextStreamRequest,
@@ -80,13 +94,14 @@ pub async fn run_tool_loop(
     events: ToolEventSender,
 ) {
     let mut active_tool = None;
+    let mut active_request = None;
     // Dropping the consumer cancels both provider waits and local execution,
     // including periods during which neither emits progress events.
     tokio::select! {
         biased;
         _ = events.closed() => {},
         result = async {
-            let run = drive_tool_loop(&mut conversation, &request, executor.as_ref(), &logger, &context, clock.as_ref(), &events, &mut active_tool);
+            let run = drive_tool_loop(&mut conversation, &request, executor.as_ref(), &logger, &context, &clock, &events, &mut active_tool, &mut active_request);
             match context.timeout_ms {
                 Some(ms) => crate::clock::timeout(clock.as_ref(), std::time::Duration::from_millis(ms), run).await
                     .map_err(|_elapsed| {
@@ -100,6 +115,14 @@ pub async fn run_tool_loop(
             if let Err(mut error) = result {
                 if error.tool_call.is_none() {
                     error.tool_call = active_tool.clone().map(Box::new);
+                }
+                // The provider request that failed ended here, whenever the consumer reads
+                // its failure.
+                if let Some(request) = active_request.take() {
+                    let timing = request.timing();
+                    let _ = events
+                        .send(Ok(EngineTextStreamEvent::RequestFinished { timing }))
+                        .await;
                 }
                 let _ = events.send(Err(error)).await;
             }
@@ -135,9 +158,10 @@ async fn drive_tool_loop(
     executor: &dyn EngineLocalToolExecutor,
     logger: &Option<Arc<dyn EngineAdapterLogger>>,
     context: &EngineAdapterDebugContext,
-    clock: &dyn crate::Clock,
+    clock: &Arc<dyn crate::Clock>,
     events: &ToolEventSender,
     active_tool: &mut Option<crate::ToolCallEvidence>,
+    active_request: &mut Option<Request>,
 ) -> Result<(), Failure> {
     let operation = request.shared.operation;
     emit_stream_event(
@@ -161,19 +185,38 @@ async fn drive_tool_loop(
             EngineTextStreamEvent::MessageStart { turn_index: turn },
         )
         .await?;
+        // This task runs ahead of the stream's consumer, so it times each provider request
+        // itself.
+        *active_request = Some(Request::Running(crate::TimingRecorder::start(
+            clock.clone(),
+        )));
         let (turn_tx, mut turn_rx) = mpsc::channel(1);
         let provider_turn = conversation.next_turn(request, results, &turn_tx);
         tokio::pin!(provider_turn);
-        let calls = loop {
+        let result = loop {
             tokio::select! {
                 result = &mut provider_turn => {
+                    // The request ends here, before the consumer has read what it produced.
+                    *active_request = active_request
+                        .take()
+                        .map(|request| Request::Finished(request.timing()));
                     turn_rx.close();
                     while let Some(event) = turn_rx.recv().await { forward_turn_event(events,event).await?; }
-                    break result?;
+                    break result;
                 }
                 Some(event) = turn_rx.recv() => { forward_turn_event(events,event).await?; }
             }
         };
+        let calls = result?;
+        if let Some(request) = active_request.take() {
+            send_event(
+                events,
+                EngineTextStreamEvent::RequestFinished {
+                    timing: request.timing(),
+                },
+            )
+            .await?;
+        }
         // The provider turn has consumed the preceding results successfully.
         *active_tool = None;
         super::payload::check_payload(&calls, &context.provider).map_err(|error| {
@@ -217,7 +260,7 @@ async fn drive_tool_loop(
                     id: call.id.clone(),
                     name: call.name.clone(),
                     arguments: call.arguments.clone(),
-                    started_at: crate::clock::rfc3339(crate::clock::utc_now(clock)),
+                    started_at: crate::clock::rfc3339(crate::clock::utc_now(clock.as_ref())),
                 },
             )
             .await?;
@@ -307,7 +350,7 @@ async fn drive_tool_loop(
                     failure,
                     tool_result: host_result,
                     tool_call: Some(evidence.clone()),
-                    finished_at: crate::clock::rfc3339(crate::clock::utc_now(clock)),
+                    finished_at: crate::clock::rfc3339(crate::clock::utc_now(clock.as_ref())),
                 },
             )
             .await
@@ -535,10 +578,11 @@ mod tests {
         let mut events = Vec::new();
         while let Some(event) = rx.recv().await {
             // These tests specify tool effects and lifecycle ordering. Usage
-            // scopes have independent accounting coverage below.
+            // scopes and request timing have their own coverage.
             if !matches!(
                 event,
                 Ok(EngineTextStreamEvent::TokenUsage { .. }
+                    | EngineTextStreamEvent::RequestFinished { .. }
                     | EngineTextStreamEvent::MessageStart { .. }
                     | EngineTextStreamEvent::MessageStop { .. })
             ) {

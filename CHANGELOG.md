@@ -14,7 +14,8 @@
   `Money::is_exact`.
 - A registry-built chat adapter emits no `TokenUsage` or `ResponseOpened` event: it folds them
   into the request's report. `ResponseOpened` gains `attempts` and `status`, and the tool loop
-  emits no empty usage event at a turn's start.
+  emits no empty usage event at a turn's start. The tool loop and the OpenAI background
+  streams announce each request's timing with `RequestFinished`, which the registry reports.
 - `EngineAdapter::count_text_stream_input_tokens` is `count_tokens` and returns `Usage`.
 - `MediaRenderResult::provider_job_id` and `timing` are removed: the job is the report's
   exchange request identifier and the timing is the report's. `MediaProvenanceTiming`, its

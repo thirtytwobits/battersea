@@ -1030,6 +1030,166 @@ async fn a_request_reports_what_its_adapter_announced_whether_it_completes_or_fa
     assert_eq!(report.exchange.attempts, error.exchange.attempts);
 }
 
+/// A provider request that takes this long and gives this answer.
+type TimedTurn = (Duration, Result<Vec<EngineLocalToolCall>, Failure>);
+/// A tool conversation whose provider requests each take the time its script states.
+struct TimedTurns {
+    clock: ManualClock,
+    turns: Vec<TimedTurn>,
+}
+#[async_trait]
+impl tool_loop::ToolConversation for TimedTurns {
+    async fn next_turn(
+        &mut self,
+        _: &EngineTextStreamRequest,
+        _: Vec<tool_loop::ExecutedToolCall>,
+        _: &tool_loop::ToolEventSender,
+    ) -> Result<Vec<EngineLocalToolCall>, Failure> {
+        let (taken, calls) = self.turns.remove(0);
+        self.clock.advance(taken);
+        calls
+    }
+}
+/// A tool that takes the time stated.
+struct TimedTool(ManualClock, Duration);
+#[async_trait]
+impl EngineLocalToolExecutor for TimedTool {
+    async fn call(&self, _: EngineLocalToolCall) -> Result<EngineLocalToolResult, Failure> {
+        self.0.advance(self.1);
+        Ok(EngineLocalToolResult::Json { content: json!({}) })
+    }
+}
+/// An adapter that runs the tool loop in a task of its own behind a buffered channel, as the
+/// provider adapters do, and signals when that task has finished.
+struct RunsAhead {
+    clock: ManualClock,
+    turns: std::sync::Mutex<Vec<TimedTurn>>,
+    finished: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+}
+#[async_trait]
+impl EngineAdapter for RunsAhead {
+    fn describe_debug_context(&self) -> EngineAdapterDebugContext {
+        Transport(Default::default()).describe_debug_context()
+    }
+    async fn count_tokens(&self, _: EngineTextStreamRequest) -> Result<Usage, Failure> {
+        Ok(Usage::default())
+    }
+    async fn stream_text(
+        &self,
+        request: EngineTextStreamRequest,
+    ) -> Result<EngineTextStream, Failure> {
+        let (tx, rx) = tokio::sync::mpsc::channel(64);
+        let conversation = TimedTurns {
+            clock: self.clock.clone(),
+            turns: std::mem::take(&mut *self.turns.lock().unwrap()),
+        };
+        let executor = Arc::new(TimedTool(self.clock.clone(), Duration::from_secs(50)));
+        let context = self.describe_debug_context();
+        let clock: Arc<dyn Clock> = Arc::new(self.clock.clone());
+        let finished = self.finished.lock().unwrap().take().unwrap();
+        tokio::spawn(async move {
+            tool_loop::run_tool_loop(conversation, request, executor, None, context, clock, tx)
+                .await;
+            let _ = finished.send(());
+        });
+        Ok(Box::pin(tokio_stream::wrappers::ReceiverStream::new(rx)))
+    }
+}
+
+/// contracts/call-report.md, Chat: an adapter that produces its events ahead of their
+/// consumer times each request where it is made, so a report's timing is the request's
+/// whenever the consumer reads it.
+#[tokio::test]
+async fn a_request_is_timed_where_it_is_made_however_late_its_events_are_read() {
+    let call = || EngineLocalToolCall {
+        id: "call-1".into(),
+        name: "lookup".into(),
+        arguments: json!({}),
+    };
+    for second in [
+        Ok(vec![]),
+        Err(Failure::new(
+            "external",
+            "The provider failed.",
+            ErrorKind::Server,
+        )),
+    ] {
+        let fails = second.is_err();
+        let clock = ManualClock::new(0);
+        let (finished, produced) = tokio::sync::oneshot::channel();
+        let adapter = Arc::new(RunsAhead {
+            clock: clock.clone(),
+            // The first request takes 3s and asks for a tool, which takes 50s; the second
+            // takes 2s.
+            turns: std::sync::Mutex::new(vec![
+                (Duration::from_secs(3), Ok(vec![call()])),
+                (Duration::from_secs(2), second),
+            ]),
+            finished: std::sync::Mutex::new(Some(finished)),
+        });
+        let mut registry = ProviderRegistry::default();
+        registry
+            .register_chat(
+                "external",
+                ChatProvider {
+                    content: ContentCapabilities::text(),
+                    background_modes: vec![],
+                    parameters: backend().capabilities.supported_chat_parameters,
+                    factory: Arc::new(move |_, _, _| Ok(adapter.clone())),
+                },
+            )
+            .unwrap();
+        let mut backend = backend();
+        backend.options.timeout_ms = None;
+        let mut request = request(&backend);
+        request.local_tools = vec![EngineLocalToolDefinition {
+            name: "lookup".into(),
+            description: String::new(),
+            input_schema: json!({"type":"object"}),
+        }];
+        let stream = registry
+            .create_chat(backend, None, Arc::new(clock.clone()))
+            .unwrap()
+            .stream_text(request)
+            .await
+            .unwrap();
+        // The adapter makes both requests and runs the tool before the consumer reads an
+        // event, and the consumer then waits 100s more.
+        produced.await.unwrap();
+        clock.advance(Duration::from_secs(100));
+        let events = stream.collect::<Vec<_>>().await;
+        let timings: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                Ok(EngineTextStreamEvent::Report { report }) => Some(&report.timing),
+                _ => None,
+            })
+            .collect();
+        let [first, second] = &timings[..] else {
+            panic!("each request reports: {events:?}");
+        };
+        assert_eq!(first.started_at, "1970-01-01T00:00:00+00:00");
+        assert_eq!(first.finished_at, "1970-01-01T00:00:03+00:00");
+        assert_eq!(first.elapsed_ms, 3_000);
+        assert_eq!(first.model_processing_ms, Some(3_000));
+        assert_eq!(second.started_at, "1970-01-01T00:00:53+00:00");
+        assert_eq!(second.finished_at, "1970-01-01T00:00:55+00:00");
+        assert_eq!(second.elapsed_ms, 2_000);
+        // The announcement that carried each timing stays inside the adapter.
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Ok(EngineTextStreamEvent::RequestFinished { .. }))));
+        // A failed request reports before its failure, as a completed one does before its
+        // stop.
+        let last = events.len() - 1;
+        assert_eq!(events[last].is_err(), fails);
+        assert!(matches!(
+            events[last - 1],
+            Ok(EngineTextStreamEvent::Report { .. })
+        ));
+    }
+}
+
 struct PendingJob(Arc<AtomicUsize>, ManualClock);
 #[async_trait]
 impl MediaJob for PendingJob {

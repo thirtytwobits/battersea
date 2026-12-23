@@ -513,6 +513,8 @@ pub battersea_model::adapter::EngineTextStreamEvent::ReasoningDelta
 pub battersea_model::adapter::EngineTextStreamEvent::ReasoningDelta::text: alloc::string::String
 pub battersea_model::adapter::EngineTextStreamEvent::Report
 pub battersea_model::adapter::EngineTextStreamEvent::Report::report: alloc::boxed::Box<battersea_model::CallReport>
+pub battersea_model::adapter::EngineTextStreamEvent::RequestFinished
+pub battersea_model::adapter::EngineTextStreamEvent::RequestFinished::timing: battersea_model::Timing
 pub battersea_model::adapter::EngineTextStreamEvent::ResponseOpened
 pub battersea_model::adapter::EngineTextStreamEvent::ResponseOpened::attempts: core::option::Option<u32>
 pub battersea_model::adapter::EngineTextStreamEvent::ResponseOpened::request_id: core::option::Option<alloc::string::String>
@@ -7323,6 +7325,8 @@ pub battersea_model::EngineTextStreamEvent::ReasoningDelta
 pub battersea_model::EngineTextStreamEvent::ReasoningDelta::text: alloc::string::String
 pub battersea_model::EngineTextStreamEvent::Report
 pub battersea_model::EngineTextStreamEvent::Report::report: alloc::boxed::Box<battersea_model::CallReport>
+pub battersea_model::EngineTextStreamEvent::RequestFinished
+pub battersea_model::EngineTextStreamEvent::RequestFinished::timing: battersea_model::Timing
 pub battersea_model::EngineTextStreamEvent::ResponseOpened
 pub battersea_model::EngineTextStreamEvent::ResponseOpened::attempts: core::option::Option<u32>
 pub battersea_model::EngineTextStreamEvent::ResponseOpened::request_id: core::option::Option<alloc::string::String>

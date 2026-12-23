@@ -550,6 +550,8 @@ struct Observed {
     attempts: Option<u32>,
     status: Option<u16>,
     usage: crate::Usage,
+    /// The timing the adapter measured where it made the request.
+    timing: Option<crate::Timing>,
 }
 impl Observed {
     /// Records what `event` announces and reports whether it is an announcement, which the
@@ -575,6 +577,10 @@ impl Observed {
             }
             EngineTextStreamEvent::TokenUsage { usage } => {
                 self.usage.update(usage.clone());
+                true
+            }
+            EngineTextStreamEvent::RequestFinished { timing } => {
+                self.timing = Some(timing.clone());
                 true
             }
             _ => false,
@@ -610,6 +616,19 @@ impl Observed {
 struct Request {
     observed: Observed,
     timer: crate::TimingRecorder,
+}
+impl Request {
+    /// The report of the request under `origin` and `exchange`. The timing is the one the
+    /// adapter announced; an adapter whose events the consumer's reads draw from the provider
+    /// announces none, and the request is timed to this read.
+    fn report(self, origin: crate::Origin, exchange: crate::Exchange) -> crate::CallReport {
+        crate::CallReport {
+            origin,
+            exchange,
+            usage: self.observed.usage,
+            timing: self.observed.timing.unwrap_or_else(|| self.timer.finish()),
+        }
+    }
 }
 impl Request {
     fn start(clock: &Arc<dyn Clock>) -> Self {
@@ -785,11 +804,7 @@ impl AdmittedAdapter {
                 if let Some(request) = self.request.take() {
                     let exchange = request.observed.accepted();
                     self.pending.push_back(Ok(EngineTextStreamEvent::Report {
-                        report: Box::new(request.timer.report(
-                            self.stamp.origin(STREAM_TEXT),
-                            exchange,
-                            request.observed.usage,
-                        )),
+                        report: Box::new(request.report(self.stamp.origin(STREAM_TEXT), exchange)),
                     }));
                 }
             }
@@ -834,6 +849,7 @@ impl AdmittedAdapter {
                                 event,
                                 EngineTextStreamEvent::ResponseOpened { .. }
                                     | EngineTextStreamEvent::TokenUsage { .. }
+                                    | EngineTextStreamEvent::RequestFinished { .. }
                             ) {
                                 open.request().observed.note(&event);
                                 continue;
@@ -884,11 +900,12 @@ impl AdmittedAdapter {
                             // and exchange its failure carries.
                             if let Some(request) = request {
                                 open.pending.push_back(Ok(EngineTextStreamEvent::Report {
-                                    report: Box::new(request.timer.report(
-                                        failure.origin.clone(),
-                                        failure.exchange.clone(),
-                                        request.observed.usage,
-                                    )),
+                                    report: Box::new(
+                                        request.report(
+                                            failure.origin.clone(),
+                                            failure.exchange.clone(),
+                                        ),
+                                    ),
                                 }));
                             }
                             open.pending.push_back(Err(failure));

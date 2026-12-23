@@ -485,6 +485,14 @@ pub enum EngineTextStreamEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         status: Option<u16>,
     },
+    /// The provider request in progress finished, with the timing measured where the request
+    /// was made. An adapter that produces its events ahead of their consumer announces the
+    /// timing, since the consumer's reads do not tell when the request ran. An adapter built
+    /// by the registry consumes this event and reports the timing in the request's
+    /// [`CallReport`](crate::CallReport).
+    RequestFinished {
+        timing: crate::Timing,
+    },
     ContentBlock {
         block: crate::ContentBlock,
     },
@@ -558,7 +566,8 @@ pub fn split_usage(events: &[EngineTextStreamEvent]) -> (crate::Usage, Vec<Engin
         match event {
             EngineTextStreamEvent::TokenUsage { usage: stated } => usage.update(stated.clone()),
             EngineTextStreamEvent::Report { report } => usage.update(report.usage.clone()),
-            EngineTextStreamEvent::ResponseOpened { .. } => {}
+            EngineTextStreamEvent::ResponseOpened { .. }
+            | EngineTextStreamEvent::RequestFinished { .. } => {}
             event => rest.push(event.clone()),
         }
     }

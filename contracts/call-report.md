@@ -71,9 +71,16 @@ the stream's `MessageStop`. A request that fails after it began reports before i
 with the failure's origin and exchange.
 
 An adapter announces what it learns of a request as it learns it: `ResponseOpened` carries the
-identifiers, attempts and status, and `TokenUsage` a cumulative snapshot of the request's
-usage. An adapter the model registry builds folds those announcements into the report and
-emits neither. A consumer reads usage and identifiers from `Report`.
+identifiers, attempts and status, `TokenUsage` a cumulative snapshot of the request's usage
+and `RequestFinished` the request's timing. An adapter the model registry builds folds those
+announcements into the report and emits none of them. A consumer reads usage, identifiers and
+timing from `Report`.
+
+A request is timed where it is made. An adapter that produces its events ahead of their
+consumer, as the tool loop does in a task of its own, announces `RequestFinished` when the
+provider answers or fails, so the timing excludes the tools that run afterwards and the time
+the consumer takes to read. An adapter whose events the consumer's reads draw from the
+provider announces no timing, and the registry times the request to the read that ends it.
 
 A durable conversation turn holds its request's report before its `MessageStop`.
 
@@ -107,7 +114,8 @@ is unknown where any request's cost is.
 |---|---|
 | One report | The mock chat adapter, the mock embedding adapter and the mock media generator each return a report with their origin, an accepted exchange and timing on the adapter's clock |
 | Chat requests | A scripted call with one tool round carries two reports, one before the tool call and one before the stop; the conversation kit records both and sums their usage |
-| Announcements | A registry-built adapter's stream carries no `ResponseOpened` or `TokenUsage` event |
+| Announcements | A registry-built adapter's stream carries no `ResponseOpened`, `TokenUsage` or `RequestFinished` event |
+| Request timing | A tool loop that makes two requests and runs a tool before its consumer reads an event reports each request's own start, finish and duration, whether the second request completes or fails |
 | Success and failure | A request that fails after it began reports before its failure with the failure's origin and exchange; a successful request of the same adapter reports the same origin |
 | Timing | Poll and retry waits recorded as phases outside model processing leave `model_processing_ms` absent; a call without phases counts its whole time |
 | Usage sum | A sum holds the figures any call reports and no cost across two currencies |
