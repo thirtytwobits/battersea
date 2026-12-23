@@ -230,10 +230,10 @@ impl EngineAdapter for Chat {
         self.context.debug(&mut result);
         result
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         if self.counting == TokenCounting::Unavailable {
             return Err(self
                 .context
@@ -241,7 +241,7 @@ impl EngineAdapter for Chat {
         }
         self.context.admit(&request.shared.messages)?;
         self.inner
-            .count_text_stream_input_tokens(request)
+            .count_tokens(request)
             .await
             .map_err(|e| self.context.error(e))
     }

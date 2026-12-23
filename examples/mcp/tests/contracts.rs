@@ -1523,8 +1523,8 @@ async fn reconciled_and_reopened_calls_must_match_the_provider_transcript() {
                 }
                 2 => {
                     for event in &mut changed.events {
-                        if let EngineTextStreamEvent::TokenUsage { usage } = event {
-                            usage.total_tokens = Some(1000);
+                        if let EngineTextStreamEvent::Report { report } = event {
+                            report.usage.output_tokens = Some(1000);
                         }
                     }
                 }
@@ -1905,10 +1905,7 @@ async fn background_retrieval_failures_preserve_identity_and_cancellation_is_exp
     chat.stream = false;
     let unsupported = host::request(&host::registry(Vec::new(), &[]).unwrap(), "operator", chat);
     assert!(foreground.stream_text(unsupported.clone()).await.is_err());
-    assert!(foreground
-        .count_text_stream_input_tokens(unsupported)
-        .await
-        .is_err());
+    assert!(foreground.count_tokens(unsupported).await.is_err());
     assert_eq!(fixture.operations.lock().unwrap().len(), 7);
 }
 

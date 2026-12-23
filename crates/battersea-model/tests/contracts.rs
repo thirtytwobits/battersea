@@ -47,10 +47,10 @@ impl EngineAdapter for Transport {
             max_retries: Some(0),
         }
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         _: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         self.0.fetch_add(1, Ordering::SeqCst);
         std::future::pending().await
     }
@@ -101,11 +101,7 @@ async fn open_provider_admission_rejects_modalities_and_modes_before_transport()
         ErrorKind::InvalidRequest
     ));
     assert!(matches!(
-        adapter
-            .count_text_stream_input_tokens(invalid)
-            .await
-            .unwrap_err()
-            .kind,
+        adapter.count_tokens(invalid).await.unwrap_err().kind,
         ErrorKind::InvalidRequest
     ));
     let mut invalid = request(&backend);
@@ -120,10 +116,7 @@ async fn open_provider_admission_rejects_modalities_and_modes_before_transport()
         description: "Fixture".into(),
         input_schema: json!({"type":"not-a-schema-type"}),
     });
-    assert!(adapter
-        .count_text_stream_input_tokens(invalid)
-        .await
-        .is_err());
+    assert!(adapter.count_tokens(invalid).await.is_err());
     assert_eq!(
         calls.load(Ordering::SeqCst),
         0,
@@ -173,11 +166,11 @@ impl EngineAdapter for Scripted {
     fn describe_debug_context(&self) -> EngineAdapterDebugContext {
         Transport(Default::default()).describe_debug_context()
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         _: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
-        Ok(0)
+    ) -> Result<battersea_model::Usage, Failure> {
+        Ok(battersea_model::Usage::default())
     }
     fn validate_conversation(
         &self,
@@ -234,6 +227,8 @@ async fn a_later_turns_failure_does_not_carry_an_earlier_turns_identifiers() {
         Ok(EngineTextStreamEvent::ResponseOpened {
             request_id: Some(request.into()),
             response_id: response.map(Into::into),
+            attempts: None,
+            status: None,
         })
     };
     let rejected = || Err(Failure::new("external", "Rejected.", ErrorKind::Server));
@@ -468,6 +463,8 @@ async fn every_stream_failure_carries_origin_identifiers_and_held_text() {
             Ok(EngineTextStreamEvent::ResponseOpened {
                 request_id: Some("request-1".into()),
                 response_id: Some("response-1".into()),
+                attempts: None,
+                status: None,
             }),
             Ok(EngineTextStreamEvent::TextDelta {
                 text: case.text.into(),
@@ -576,6 +573,8 @@ async fn a_completed_turns_failure_carries_origin_identifiers_and_held_text() {
             Ok(EngineTextStreamEvent::ResponseOpened {
                 request_id: Some("request-1".into()),
                 response_id: Some("response-1".into()),
+                attempts: None,
+                status: None,
             }),
             Ok(EngineTextStreamEvent::MessageStart { turn_index: 0 }),
             Ok(EngineTextStreamEvent::TextDelta { text: text.into() }),
@@ -709,18 +708,24 @@ async fn request_deadline_covers_token_count_and_consumption_of_a_stalled_stream
     // The configured 20ms deadline is the only timer, and it elapses only when advanced.
     let window = Duration::from_millis(20);
     let (count, remaining) = tokio::join!(
-        adapter.count_text_stream_input_tokens(request(&backend())),
+        adapter.count_tokens(request(&backend())),
         clock.advance_to_timer_within(window)
     );
     assert_eq!(remaining, window);
     assert!(matches!(count.unwrap_err().kind, ErrorKind::Timeout));
     let mut stream = adapter.stream_text(request(&backend())).await.unwrap();
-    let (error, remaining) = tokio::join!(stream.next(), clock.advance_to_timer_within(window));
+    let (report, remaining) = tokio::join!(stream.next(), clock.advance_to_timer_within(window));
     assert_eq!(remaining, window);
-    assert!(matches!(
-        error.unwrap().unwrap_err().kind,
-        ErrorKind::Timeout
-    ));
+    // The request that failed reports before its failure, under the failure's origin and
+    // exchange.
+    let Some(Ok(EngineTextStreamEvent::Report { report })) = report else {
+        panic!("the stalled request reports before it fails");
+    };
+    let error = stream.next().await.unwrap().unwrap_err();
+    assert!(matches!(error.kind, ErrorKind::Timeout));
+    assert_eq!(report.origin, error.origin);
+    assert_eq!(report.exchange, error.exchange);
+    assert_eq!(report.timing.elapsed_ms, 20);
     assert!(stream.next().await.is_none());
 }
 #[tokio::test]
@@ -783,11 +788,11 @@ impl EngineAdapter for ToolEvents {
     fn describe_debug_context(&self) -> EngineAdapterDebugContext {
         Transport(Default::default()).describe_debug_context()
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         _: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
-        Ok(0)
+    ) -> Result<battersea_model::Usage, Failure> {
+        Ok(battersea_model::Usage::default())
     }
     async fn stream_text(&self, _: EngineTextStreamRequest) -> Result<EngineTextStream, Failure> {
         Ok(Box::pin(
@@ -863,6 +868,14 @@ async fn stream_watchdogs_retain_started_and_completed_tool_evidence() {
                     .await
                     .unwrap()
             };
+            // In a stream the registry built, the provider request ends where its tool
+            // call starts, and reports there.
+            if !idle {
+                assert!(matches!(
+                    stream.next().await,
+                    Some(Ok(EngineTextStreamEvent::Report { .. }))
+                ));
+            }
             for expected in &events {
                 assert_eq!(&stream.next().await.unwrap().unwrap(), expected);
             }
@@ -891,6 +904,347 @@ async fn stream_watchdogs_retain_started_and_completed_tool_evidence() {
         }
     }
 }
+/// An adapter whose stream is these events, announcements among them.
+struct Announcing(Vec<Result<EngineTextStreamEvent, Failure>>);
+#[async_trait]
+impl EngineAdapter for Announcing {
+    fn describe_debug_context(&self) -> EngineAdapterDebugContext {
+        Transport(Default::default()).describe_debug_context()
+    }
+    async fn count_tokens(&self, _: EngineTextStreamRequest) -> Result<Usage, Failure> {
+        Ok(Usage::input(5))
+    }
+    async fn stream_text(&self, _: EngineTextStreamRequest) -> Result<EngineTextStream, Failure> {
+        Ok(Box::pin(stream::iter(self.0.clone())))
+    }
+}
+
+/// contracts/call-report.md, Announcements and Success and failure: the registry folds an
+/// adapter's announcements into one report for the request, and a request that fails after
+/// it began reports the origin and exchange its failure carries.
+#[tokio::test]
+async fn a_request_reports_what_its_adapter_announced_whether_it_completes_or_fails() {
+    let announced = vec![
+        Ok(EngineTextStreamEvent::ResponseOpened {
+            request_id: Some("request-1".into()),
+            response_id: Some("response-1".into()),
+            attempts: Some(2),
+            status: Some(200),
+        }),
+        Ok(EngineTextStreamEvent::MessageStart { turn_index: 0 }),
+        Ok(EngineTextStreamEvent::TokenUsage {
+            usage: Usage::input(5),
+        }),
+        Ok(EngineTextStreamEvent::TextDelta { text: "hi".into() }),
+        // A later snapshot restates the figures it reports and leaves the others standing.
+        Ok(EngineTextStreamEvent::TokenUsage {
+            usage: Usage {
+                output_tokens: Some(2),
+                ..Usage::default()
+            },
+        }),
+    ];
+    let stop = EngineTextStreamEvent::MessageStop {
+        class: StopClass::Complete,
+        native: json!(null),
+    };
+    let failure = Failure::new("external", "The provider failed.", ErrorKind::Server);
+    let run = |last: Result<EngineTextStreamEvent, Failure>| {
+        let mut events = announced.clone();
+        events.push(last);
+        async move {
+            let mut registry = ProviderRegistry::default();
+            registry
+                .register_chat(
+                    "external",
+                    ChatProvider {
+                        content: ContentCapabilities::text(),
+                        background_modes: vec![],
+                        parameters: backend().capabilities.supported_chat_parameters,
+                        factory: Arc::new(move |_, _, _| Ok(Arc::new(Announcing(events.clone())))),
+                    },
+                )
+                .unwrap();
+            let clock = ManualClock::new(784_111_777_000);
+            registry
+                .create_chat(backend(), None, Arc::new(clock))
+                .unwrap()
+                .stream_text(request(&backend()))
+                .await
+                .unwrap()
+                .collect::<Vec<_>>()
+                .await
+        }
+    };
+
+    let completed = run(Ok(stop.clone())).await;
+    let [Ok(EngineTextStreamEvent::MessageStart { .. }), Ok(EngineTextStreamEvent::TextDelta { .. }), Ok(EngineTextStreamEvent::Report { report }), Ok(stopped)] =
+        &completed[..]
+    else {
+        panic!("a completed request is its output, its report and its stop: {completed:?}");
+    };
+    assert_eq!(stopped, &stop);
+    assert_eq!(
+        report.origin,
+        Origin {
+            operation: Some("stream_text".into()),
+            provider: Some("external".into()),
+            backend: Some("contract".into()),
+            model: Some("configured".into()),
+        }
+    );
+    assert_eq!(
+        report.exchange,
+        Exchange {
+            request_id: Some("request-1".into()),
+            response_id: Some("response-1".into()),
+            status: Some(200),
+            ..report::accepted(2)
+        }
+    );
+    assert_eq!(
+        report.usage,
+        Usage {
+            output_tokens: Some(2),
+            ..Usage::input(5)
+        }
+    );
+    assert_eq!(report.timing.started_at, "1994-11-06T08:49:37+00:00");
+
+    let failed = run(Err(failure)).await;
+    let [Ok(EngineTextStreamEvent::MessageStart { .. }), Ok(EngineTextStreamEvent::TextDelta { .. }), Ok(EngineTextStreamEvent::Report {
+        report: failed_report,
+    }), Err(error)] = &failed[..]
+    else {
+        panic!("a failed request is its output, its report and its failure: {failed:?}");
+    };
+    assert_eq!(error.kind, ErrorKind::Server);
+    // The failure and the failed request's report name one origin and one exchange.
+    assert_eq!(failed_report.origin, error.origin);
+    assert_eq!(failed_report.exchange, error.exchange);
+    assert_eq!(failed_report.usage, report.usage);
+    // The completed request of the same adapter has that origin and those identifiers.
+    assert_eq!(report.origin, error.origin);
+    assert_eq!(report.exchange.request_id, error.exchange.request_id);
+    assert_eq!(report.exchange.response_id, error.exchange.response_id);
+    assert_eq!(report.exchange.attempts, error.exchange.attempts);
+}
+
+/// contracts/failures.md, Identity: a failure raised between provider requests, as a tool's
+/// is, carries the identifiers of the request that has already reported, and that request
+/// does not report again.
+#[tokio::test]
+async fn a_failure_after_a_request_reported_carries_that_requests_identifiers() {
+    let events = vec![
+        Ok(EngineTextStreamEvent::ResponseOpened {
+            request_id: Some("request-1".into()),
+            response_id: Some("response-1".into()),
+            attempts: Some(1),
+            status: Some(200),
+        }),
+        Ok(EngineTextStreamEvent::MessageStart { turn_index: 0 }),
+        Ok(EngineTextStreamEvent::ToolCallStarted {
+            id: "call-1".into(),
+            name: "lookup".into(),
+            arguments: json!({}),
+            started_at: String::new(),
+        }),
+        Err(Failure::new(
+            "engine",
+            "The tool failed.",
+            ErrorKind::Other("tool".into()),
+        )),
+    ];
+    let mut registry = ProviderRegistry::default();
+    registry
+        .register_chat(
+            "external",
+            ChatProvider {
+                content: ContentCapabilities::text(),
+                background_modes: vec![],
+                parameters: backend().capabilities.supported_chat_parameters,
+                factory: Arc::new(move |_, _, _| Ok(Arc::new(Announcing(events.clone())))),
+            },
+        )
+        .unwrap();
+    let collected = registry
+        .create_chat(backend(), None, clock())
+        .unwrap()
+        .stream_text(request(&backend()))
+        .await
+        .unwrap()
+        .collect::<Vec<_>>()
+        .await;
+    let [Ok(EngineTextStreamEvent::MessageStart { .. }), Ok(EngineTextStreamEvent::Report { report }), Ok(EngineTextStreamEvent::ToolCallStarted { .. }), Err(failure)] =
+        &collected[..]
+    else {
+        panic!("the request reports once, before its tool call: {collected:?}");
+    };
+    assert_eq!(report.exchange.request_id.as_deref(), Some("request-1"));
+    assert_eq!(failure.exchange.request_id.as_deref(), Some("request-1"));
+    assert_eq!(failure.exchange.response_id.as_deref(), Some("response-1"));
+}
+
+/// A provider request that takes this long and gives this answer.
+type TimedTurn = (Duration, Result<Vec<EngineLocalToolCall>, Failure>);
+/// A tool conversation whose provider requests each take the time its script states.
+struct TimedTurns {
+    clock: ManualClock,
+    turns: Vec<TimedTurn>,
+}
+#[async_trait]
+impl tool_loop::ToolConversation for TimedTurns {
+    async fn next_turn(
+        &mut self,
+        _: &EngineTextStreamRequest,
+        _: Vec<tool_loop::ExecutedToolCall>,
+        _: &tool_loop::ToolEventSender,
+    ) -> Result<Vec<EngineLocalToolCall>, Failure> {
+        let (taken, calls) = self.turns.remove(0);
+        self.clock.advance(taken);
+        calls
+    }
+}
+/// A tool that takes the time stated.
+struct TimedTool(ManualClock, Duration);
+#[async_trait]
+impl EngineLocalToolExecutor for TimedTool {
+    async fn call(&self, _: EngineLocalToolCall) -> Result<EngineLocalToolResult, Failure> {
+        self.0.advance(self.1);
+        Ok(EngineLocalToolResult::Json { content: json!({}) })
+    }
+}
+/// An adapter that runs the tool loop in a task of its own behind a buffered channel, as the
+/// provider adapters do, and signals when that task has finished.
+struct RunsAhead {
+    clock: ManualClock,
+    turns: std::sync::Mutex<Vec<TimedTurn>>,
+    finished: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+}
+#[async_trait]
+impl EngineAdapter for RunsAhead {
+    fn describe_debug_context(&self) -> EngineAdapterDebugContext {
+        Transport(Default::default()).describe_debug_context()
+    }
+    async fn count_tokens(&self, _: EngineTextStreamRequest) -> Result<Usage, Failure> {
+        Ok(Usage::default())
+    }
+    async fn stream_text(
+        &self,
+        request: EngineTextStreamRequest,
+    ) -> Result<EngineTextStream, Failure> {
+        let (tx, rx) = tokio::sync::mpsc::channel(64);
+        let conversation = TimedTurns {
+            clock: self.clock.clone(),
+            turns: std::mem::take(&mut *self.turns.lock().unwrap()),
+        };
+        let executor = Arc::new(TimedTool(self.clock.clone(), Duration::from_secs(50)));
+        let context = self.describe_debug_context();
+        let clock: Arc<dyn Clock> = Arc::new(self.clock.clone());
+        let finished = self.finished.lock().unwrap().take().unwrap();
+        tokio::spawn(async move {
+            tool_loop::run_tool_loop(conversation, request, executor, None, context, clock, tx)
+                .await;
+            let _ = finished.send(());
+        });
+        Ok(Box::pin(tokio_stream::wrappers::ReceiverStream::new(rx)))
+    }
+}
+
+/// contracts/call-report.md, Chat: an adapter that produces its events ahead of their
+/// consumer times each request where it is made, so a report's timing is the request's
+/// whenever the consumer reads it.
+#[tokio::test]
+async fn a_request_is_timed_where_it_is_made_however_late_its_events_are_read() {
+    let call = || EngineLocalToolCall {
+        id: "call-1".into(),
+        name: "lookup".into(),
+        arguments: json!({}),
+    };
+    for second in [
+        Ok(vec![]),
+        Err(Failure::new(
+            "external",
+            "The provider failed.",
+            ErrorKind::Server,
+        )),
+    ] {
+        let fails = second.is_err();
+        let clock = ManualClock::new(0);
+        let (finished, produced) = tokio::sync::oneshot::channel();
+        let adapter = Arc::new(RunsAhead {
+            clock: clock.clone(),
+            // The first request takes 3s and asks for a tool, which takes 50s; the second
+            // takes 2s.
+            turns: std::sync::Mutex::new(vec![
+                (Duration::from_secs(3), Ok(vec![call()])),
+                (Duration::from_secs(2), second),
+            ]),
+            finished: std::sync::Mutex::new(Some(finished)),
+        });
+        let mut registry = ProviderRegistry::default();
+        registry
+            .register_chat(
+                "external",
+                ChatProvider {
+                    content: ContentCapabilities::text(),
+                    background_modes: vec![],
+                    parameters: backend().capabilities.supported_chat_parameters,
+                    factory: Arc::new(move |_, _, _| Ok(adapter.clone())),
+                },
+            )
+            .unwrap();
+        let mut backend = backend();
+        backend.options.timeout_ms = None;
+        let mut request = request(&backend);
+        request.local_tools = vec![EngineLocalToolDefinition {
+            name: "lookup".into(),
+            description: String::new(),
+            input_schema: json!({"type":"object"}),
+        }];
+        let stream = registry
+            .create_chat(backend, None, Arc::new(clock.clone()))
+            .unwrap()
+            .stream_text(request)
+            .await
+            .unwrap();
+        // The adapter makes both requests and runs the tool before the consumer reads an
+        // event, and the consumer then waits 100s more.
+        produced.await.unwrap();
+        clock.advance(Duration::from_secs(100));
+        let events = stream.collect::<Vec<_>>().await;
+        let timings: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                Ok(EngineTextStreamEvent::Report { report }) => Some(&report.timing),
+                _ => None,
+            })
+            .collect();
+        let [first, second] = &timings[..] else {
+            panic!("each request reports: {events:?}");
+        };
+        assert_eq!(first.started_at, "1970-01-01T00:00:00+00:00");
+        assert_eq!(first.finished_at, "1970-01-01T00:00:03+00:00");
+        assert_eq!(first.elapsed_ms, 3_000);
+        assert_eq!(first.model_processing_ms, Some(3_000));
+        assert_eq!(second.started_at, "1970-01-01T00:00:53+00:00");
+        assert_eq!(second.finished_at, "1970-01-01T00:00:55+00:00");
+        assert_eq!(second.elapsed_ms, 2_000);
+        // The announcement that carried each timing stays inside the adapter.
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Ok(EngineTextStreamEvent::RequestFinished { .. }))));
+        // A failed request reports before its failure, as a completed one does before its
+        // stop.
+        let last = events.len() - 1;
+        assert_eq!(events[last].is_err(), fails);
+        assert!(matches!(
+            events[last - 1],
+            Ok(EngineTextStreamEvent::Report { .. })
+        ));
+    }
+}
+
 struct PendingJob(Arc<AtomicUsize>, ManualClock);
 #[async_trait]
 impl MediaJob for PendingJob {
@@ -968,9 +1322,18 @@ async fn pending_media_jobs_cancel_once_on_cancellation_or_deadline() {
 }
 #[tokio::test]
 async fn synchronous_media_completion_preserves_result_without_fabricating_a_job() {
-    let result = MediaRenderResult::without_envelopes(None, vec![]);
+    let result = MediaRenderResult {
+        assets: vec![],
+        provider_request: None,
+        provider_response: None,
+        report: TimingRecorder::start(clock()).report(
+            Origin::default(),
+            report::accepted(1),
+            Usage::default(),
+        ),
+    };
     assert_eq!(
-        MediaSubmission::Complete(result.clone())
+        MediaSubmission::Complete(Box::new(result.clone()))
             .wait(CancellationToken::new(), None)
             .await
             .unwrap(),

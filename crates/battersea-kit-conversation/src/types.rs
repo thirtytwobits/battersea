@@ -3,8 +3,8 @@
 //! The kit's records and token types. Each record carries the application's extension at
 //! `extension`; timestamps are milliseconds since the Unix epoch on the port's clock.
 use battersea_model::{
-    ContentBlock, EngineLocalToolDefinition, EngineLocalToolExecutor, EngineTokenUsage, Role,
-    ToolCallEvidence,
+    CallReport, ContentBlock, EngineLocalToolDefinition, EngineLocalToolExecutor, Role,
+    ToolCallEvidence, Usage,
 };
 use battersea_work::AssignmentId;
 use schemars::JsonSchema;
@@ -155,9 +155,10 @@ pub struct CallStatus {
     /// The provider's stop reason, as the model crate spells it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_reason: Option<String>,
-    #[schemars(with = "Value")]
+    /// The usage of the call's provider requests together. An over-budget call states the
+    /// input tokens counted for it.
     #[serde(default)]
-    pub usage: EngineTokenUsage,
+    pub usage: Usage,
     /// The tool rounds the call ran.
     #[serde(default)]
     pub rounds: u32,
@@ -205,6 +206,10 @@ pub struct Reservation {
 pub struct CallRecord {
     pub node: String,
     pub status: CallStatus,
+    /// The report of each provider request the call made, in order. A call with tool rounds
+    /// makes one request for each round and one for its answer.
+    #[serde(default)]
+    pub reports: Vec<CallReport>,
     /// The reservation the call settled, if it reserved spend.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reservation: Option<Reservation>,

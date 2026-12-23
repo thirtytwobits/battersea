@@ -1,3 +1,4 @@
+use battersea_model::{report, CallReport, ManualClock, Money, Origin, TimingRecorder, Usage};
 use battersea_telemetry::{accounting::*, content::Content, view::*, Error};
 use std::{
     collections::BTreeMap,
@@ -8,6 +9,18 @@ fn money(micros: u64) -> Money {
         currency: "USD".into(),
         micros,
     }
+}
+/// The report of one provider request by `provider`'s `model`.
+fn reported(provider: &str, model: &str, usage: Usage) -> CallReport {
+    TimingRecorder::start(Arc::new(ManualClock::new(0))).report(
+        Origin {
+            provider: Some(provider.into()),
+            model: Some(model.into()),
+            ..Origin::default()
+        },
+        report::accepted(1),
+        usage,
+    )
 }
 fn view() -> View {
     View::new(
@@ -117,49 +130,57 @@ fn catalogue() -> PriceCatalogue {
 fn provider_cost_precedes_prices_and_missing_billable_usage_stays_unknown() {
     let catalogue = catalogue();
     catalogue.validate().unwrap();
-    let reported = money(17);
-    assert_eq!(
-        catalogue
-            .cost(
-                "missing",
-                "model",
-                &Usage::default(),
-                Some(reported.clone())
-            )
-            .unwrap()
-            .amount(),
-        Some(&reported)
-    );
+    let charge = money(17);
+    let cost =
+        |provider: &str, usage: Usage| catalogue.cost(&reported(provider, "model", usage)).unwrap();
+    // The provider's own charge stands, whether or not the catalogue prices the model.
+    for provider in ["missing", "vendor"] {
+        assert_eq!(
+            cost(
+                provider,
+                Usage {
+                    cost: Some(charge.clone()),
+                    ..Usage::input(100)
+                }
+            ),
+            Cost::ProviderReported {
+                amount: charge.clone()
+            }
+        );
+    }
     let partial = Usage {
         input_tokens: Some(100),
         output_tokens: Some(10),
         ..Default::default()
     };
-    assert!(catalogue
-        .cost("vendor", "model", &partial, None)
-        .unwrap()
-        .amount()
-        .is_none());
+    assert!(cost("vendor", partial.clone()).amount().is_none());
     let complete = Usage {
         cached_input_tokens: Some(20),
         ..partial
     };
-    let cost = catalogue.cost("vendor", "model", &complete, None).unwrap();
     let expected = money((100 - 20) + 20 / 10 + 10 * 2);
-    assert_eq!(cost.amount(), Some(&expected));
+    assert_eq!(cost("vendor", complete.clone()).amount(), Some(&expected));
     let zero = Usage {
         input_tokens: Some(0),
         output_tokens: Some(0),
         cached_input_tokens: Some(0),
         cache_write_input_tokens: Some(0),
+        ..Default::default()
     };
-    assert_eq!(
-        catalogue
-            .cost("vendor", "model", &zero, None)
-            .unwrap()
-            .amount(),
-        Some(&money(0))
-    );
+    assert_eq!(cost("vendor", zero).amount(), Some(&money(0)));
+    // A report that names no provider or no model has no price.
+    assert!(cost("missing", complete.clone()).amount().is_none());
+    let mut anonymous = reported("vendor", "model", complete);
+    anonymous.origin.model = None;
+    assert!(catalogue.cost(&anonymous).unwrap().amount().is_none());
+    // A charge no JSON number holds exactly is refused.
+    let inexact = Usage {
+        cost: Some(money(u64::MAX)),
+        ..Default::default()
+    };
+    assert!(catalogue
+        .cost(&reported("vendor", "model", inexact))
+        .is_err());
 }
 #[test]
 fn simultaneous_admission_cannot_spend_the_same_remaining_budget() {
@@ -359,10 +380,12 @@ fn imported_prices_preserve_provenance_and_omit_unrepresentable_tiers() {
         output_tokens: Some(2),
         ..Default::default()
     };
-    let cost = catalogue.cost("vendor", "standard", &usage, None).unwrap();
+    let cost = catalogue
+        .cost(&reported("vendor", "standard", usage.clone()))
+        .unwrap();
     assert_eq!(cost.amount(), Some(&money(3 + 5)));
     assert!(catalogue
-        .cost("vendor", "tiered", &usage, None)
+        .cost(&reported("vendor", "tiered", usage))
         .unwrap()
         .amount()
         .is_none());
@@ -406,99 +429,121 @@ fn scheduler_observations_update_typed_live_state_without_tracing() {
     ));
 }
 
+/// contracts/call-report.md, Usage: one catalogue prices a chat call, an embedding call and
+/// a media call from their reports.
 #[test]
-fn usage_snapshots_are_idempotent_within_a_turn_and_add_across_tool_turns() {
-    use battersea_model::adapter::EngineTokenUsage;
-    use battersea_telemetry::usage::UsageAccumulator;
-    let mut accumulator = UsageAccumulator::new(3).unwrap();
-    let first = EngineTokenUsage {
-        input_tokens: Some(17),
-        output_tokens: Some(4),
-        ..Default::default()
-    };
-    accumulator.observe(first).unwrap();
-    accumulator.observe(first).unwrap();
+fn a_catalogue_prices_chat_embedding_and_media_calls_from_their_reports() {
+    let input = br#"{
+      "vendor/chat": {"mode":"chat", "litellm_provider":"vendor", "input_cost_per_token":0.000001, "output_cost_per_token":0.000002},
+      "vendor/embed": {"mode":"embedding", "litellm_provider":"vendor", "input_cost_per_token":0.0000005},
+      "vendor/speech": {"mode":"audio_speech", "litellm_provider":"vendor", "input_cost_per_token":0.000001, "output_cost_per_token":0.000002}
+    }"#;
+    let catalogue = PriceCatalogue::from_litellm_json(input, "2026-10-09".into()).unwrap();
     assert_eq!(
-        accumulator.totals().unwrap().input_tokens,
-        first.input_tokens
+        catalogue.prices.keys().collect::<Vec<_>>(),
+        ["vendor/chat", "vendor/embed"]
     );
-    accumulator
-        .observe(EngineTokenUsage {
-            turn_index: 1,
-            ..Default::default()
-        })
-        .unwrap();
-    assert!(accumulator.totals().unwrap().input_tokens.is_none());
-    let second = EngineTokenUsage {
-        turn_index: 1,
-        input_tokens: Some(23),
-        output_tokens: Some(7),
-        ..Default::default()
+    let read = |input, output| Usage {
+        output_tokens: Some(output),
+        ..Usage::input(input)
     };
-    accumulator.observe(second).unwrap();
+    let chat = reported("vendor", "chat", read(4, 3));
     assert_eq!(
-        accumulator.totals().unwrap().input_tokens,
-        first
-            .input_tokens
-            .zip(second.input_tokens)
-            .map(|(a, b)| a + b)
+        catalogue.cost(&chat).unwrap().amount(),
+        Some(&money(4 + 3 * 2))
     );
-    let before = accumulator.totals().unwrap();
-    assert!(accumulator.observe(first).is_err());
-    assert_eq!(accumulator.totals().unwrap(), before);
+    // An embedding call writes no tokens and is priced on what it read.
+    let embedding = reported("vendor", "embed", read(6, 0));
+    assert_eq!(
+        catalogue.cost(&embedding).unwrap().amount(),
+        Some(&money(3))
+    );
+    // A media call is priced on the tokens its provider states, or by the provider's charge.
+    let image = reported("vendor", "chat", read(10, 20));
+    assert_eq!(
+        catalogue.cost(&image).unwrap().amount(),
+        Some(&money(10 + 20 * 2))
+    );
+    let video = reported(
+        "vendor",
+        "video",
+        Usage {
+            cost: Some(money(500)),
+            ..Usage::default()
+        },
+    );
+    assert_eq!(
+        catalogue.cost(&video).unwrap(),
+        Cost::ProviderReported { amount: money(500) }
+    );
+    // A media call that states neither has no known cost.
+    let silent = reported("vendor", "video", Usage::default());
+    assert!(catalogue.cost(&silent).unwrap().amount().is_none());
 }
 
 #[test]
-fn tool_turn_costs_include_each_request_fee_and_each_rounding_boundary() {
-    use battersea_model::adapter::EngineTokenUsage;
-    use battersea_telemetry::usage::UsageAccumulator;
+fn tool_round_costs_include_each_request_fee_and_each_rounding_boundary() {
     let mut catalogue = catalogue();
     let price = catalogue.prices.get_mut("vendor/model").unwrap();
     price.request_micros = 7;
     price.input_micros_per_million = 1;
     price.output_micros_per_million = 1;
     price.cached_input_micros_per_million = None;
-    let mut observed = UsageAccumulator::new(3).unwrap();
-    let mut expected = 0;
-    for turn in 0..3 {
-        let usage = EngineTokenUsage {
-            turn_index: turn,
-            input_tokens: Some(1),
-            output_tokens: Some(1),
-            ..Default::default()
-        };
-        observed.observe(usage).unwrap();
-        observed.observe(usage).unwrap();
-        expected += catalogue
-            .cost(
-                "vendor",
-                "model",
-                &Usage {
-                    input_tokens: usage.input_tokens,
-                    output_tokens: usage.output_tokens,
-                    ..Default::default()
-                },
-                None,
-            )
-            .unwrap()
-            .amount()
-            .unwrap()
-            .micros;
-    }
+    let round = |provider: &str| {
+        reported(
+            provider,
+            "model",
+            Usage {
+                output_tokens: Some(1),
+                ..Usage::input(1)
+            },
+        )
+    };
+    // One token at a millionth of a micro rounds up to a micro in each request.
+    let rounds = [round("vendor"), round("vendor"), round("vendor")];
+    let each = catalogue.cost(&rounds[0]).unwrap();
+    assert_eq!(each.amount(), Some(&money(1 + 7)));
+    let total = catalogue.total(&rounds).unwrap();
+    assert_eq!(total.amount(), Some(&money(3 * (1 + 7))));
+    assert!(matches!(total, Cost::Calculated { .. }));
+    // The usage of the three requests together.
+    let usage = Usage::sum(rounds.iter().map(|report| &report.usage));
     assert_eq!(
-        observed
-            .cost(&catalogue, "vendor", "model")
-            .unwrap()
-            .amount()
-            .unwrap()
-            .micros,
-        expected
+        (usage.input_tokens, usage.output_tokens),
+        (Some(3), Some(3))
     );
-    assert!(observed
-        .cost(&catalogue, "missing", "model")
-        .unwrap()
-        .amount()
-        .is_none());
+
+    // One request without a price leaves the total unknown, as does no request.
+    let unpriced = [round("vendor"), round("missing")];
+    assert!(catalogue.total(&unpriced).unwrap().amount().is_none());
+    assert!(catalogue.total([]).unwrap().amount().is_none());
+
+    // Charges the provider reported for every request total as provider-reported.
+    let charged = |micros| {
+        reported(
+            "missing",
+            "model",
+            Usage {
+                cost: Some(money(micros)),
+                ..Usage::default()
+            },
+        )
+    };
+    assert_eq!(
+        catalogue.total(&[charged(5), charged(6)]).unwrap(),
+        Cost::ProviderReported { amount: money(11) }
+    );
+    assert!(matches!(
+        catalogue.total(&[charged(5), round("vendor")]).unwrap(),
+        Cost::Calculated { amount, .. } if amount == money(5 + 8)
+    ));
+    // Charges in two currencies have no total.
+    let mut foreign = charged(5);
+    foreign.usage.cost.as_mut().unwrap().currency = "EUR".into();
+    assert_eq!(
+        catalogue.total(&[charged(5), foreign]).unwrap_err(),
+        Error::Conflict
+    );
 }
 #[test]
 fn explicit_reconciliation_preserves_evidence_and_is_idempotent_after_restart() {

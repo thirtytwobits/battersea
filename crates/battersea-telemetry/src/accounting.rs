@@ -1,44 +1,19 @@
 use crate::{Error, Result};
+use battersea_model::{CallReport, Money, Usage};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Money {
-    pub currency: String,
-    pub micros: u64,
-}
-impl Money {
-    pub fn validate(&self) -> Result<()> {
-        if self.currency.len() != 3
-            || !self.currency.bytes().all(|b| b.is_ascii_uppercase())
-            || self.micros > 9_007_199_254_740_991
-        {
-            return Err(Error::Invalid(
-                "Money requires a currency code and an exact JSON integer".into(),
-            ));
-        }
+/// Refuses an amount that names no currency code or holds a count a JSON number cannot
+/// represent exactly.
+pub(crate) fn exact(amount: &Money) -> Result<()> {
+    if amount.is_exact() {
         Ok(())
+    } else {
+        Err(Error::Invalid(
+            "Money requires a currency code and an exact JSON integer".into(),
+        ))
     }
-}
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Usage {
-    /// Inclusive of cache reads and writes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(with = "u64")]
-    pub input_tokens: Option<u64>,
-    /// Inclusive of billed reasoning tokens.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(with = "u64")]
-    pub output_tokens: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(with = "u64")]
-    pub cached_input_tokens: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(with = "u64")]
-    pub cache_write_input_tokens: Option<u64>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "source", rename_all = "snake_case", deny_unknown_fields)]
@@ -94,29 +69,72 @@ pub struct PriceCatalogue {
     pub prices: BTreeMap<String, Price>,
 }
 impl PriceCatalogue {
-    pub fn cost(
-        &self,
-        provider: &str,
-        model: &str,
-        usage: &Usage,
-        reported: Option<Money>,
-    ) -> Result<Cost> {
-        if let Some(amount) = reported {
-            amount.validate()?;
-            return Ok(Cost::ProviderReported { amount });
+    /// The cost of the call `report` describes. The provider's own charge takes precedence;
+    /// otherwise the price of the report's provider and model applies to its usage.
+    pub fn cost(&self, report: &CallReport) -> Result<Cost> {
+        if let Some(amount) = &report.usage.cost {
+            exact(amount)?;
+            return Ok(Cost::ProviderReported {
+                amount: amount.clone(),
+            });
         }
-        let Some(price) = self.prices.get(&format!("{provider}/{model}")) else {
+        let price = report
+            .origin
+            .provider
+            .as_ref()
+            .zip(report.origin.model.as_ref())
+            .and_then(|(provider, model)| self.prices.get(&format!("{provider}/{model}")));
+        let Some(price) = price else {
             return Ok(Cost::Unknown {
                 reason: "No matching price".into(),
             });
         };
-        let Some(amount) = price.calculate(usage)? else {
+        let Some(amount) = price.calculate(&report.usage)? else {
             return Ok(Cost::default());
         };
         Ok(Cost::Calculated {
             amount,
             catalogue_version: self.version.clone(),
             effective_date: self.effective_date.clone(),
+        })
+    }
+    /// The cost of several provider requests together, each priced on its own with its
+    /// request charge and its rounding. The total is unknown where any request's cost is,
+    /// and where there is no request. It is provider-reported only where every request's is.
+    pub fn total<'a>(&self, reports: impl IntoIterator<Item = &'a CallReport>) -> Result<Cost> {
+        let mut total: Option<Money> = None;
+        let mut reported = true;
+        for report in reports {
+            let cost = self.cost(report)?;
+            let Some(amount) = cost.amount() else {
+                return Ok(cost);
+            };
+            reported &= matches!(cost, Cost::ProviderReported { .. });
+            match &mut total {
+                Some(total) => {
+                    if total.currency != amount.currency {
+                        return Err(Error::Conflict);
+                    }
+                    total.micros = total
+                        .micros
+                        .checked_add(amount.micros)
+                        .ok_or(Error::Overflow)?;
+                    exact(total)?;
+                }
+                None => total = Some(amount.clone()),
+            }
+        }
+        let Some(amount) = total else {
+            return Ok(Cost::default());
+        };
+        Ok(if reported {
+            Cost::ProviderReported { amount }
+        } else {
+            Cost::Calculated {
+                amount,
+                catalogue_version: self.version.clone(),
+                effective_date: self.effective_date.clone(),
+            }
         })
     }
     pub fn validate(&self) -> Result<()> {
@@ -138,11 +156,10 @@ impl PriceCatalogue {
                     "Price keys must identify provider/model".into(),
                 ));
             }
-            Money {
+            exact(&Money {
                 currency: price.currency.clone(),
                 micros: price.request_micros,
-            }
-            .validate()?;
+            })?;
         }
         Ok(())
     }
@@ -179,7 +196,7 @@ impl Price {
             currency: self.currency.clone(),
             micros,
         };
-        amount.validate()?;
+        exact(&amount)?;
         Ok(amount)
     }
     pub fn calculate(&self, usage: &Usage) -> Result<Option<Money>> {
@@ -242,7 +259,7 @@ impl Price {
             .micros
             .checked_mul(u64::from(requests))
             .ok_or(Error::Overflow)?;
-        amount.validate()?;
+        exact(&amount)?;
         Ok(amount)
     }
 }
@@ -290,7 +307,7 @@ impl Ledger {
         }
         let mut budgets = BTreeMap::new();
         for (name, limit) in limits {
-            limit.validate()?;
+            exact(&limit)?;
             if name.is_empty() {
                 return Err(Error::Invalid("Empty budget identity".into()));
             }
@@ -333,7 +350,7 @@ impl Ledger {
         ceiling: Money,
         persist: impl FnOnce(&Self) -> Result<()>,
     ) -> Result<()> {
-        ceiling.validate()?;
+        exact(&ceiling)?;
         budgets.sort();
         if request_id.is_empty() || budgets.is_empty() || budgets.windows(2).any(|v| v[0] == v[1]) {
             return Err(Error::Invalid(
@@ -409,7 +426,7 @@ impl Ledger {
                     reservation.state = ReservationState::Ambiguous;
                     return Ok(());
                 };
-                amount.validate()?;
+                exact(amount)?;
                 if amount.currency != reservation.ceiling.currency {
                     return Err(Error::Budget("Settlement currency mismatch".into()));
                 }
@@ -536,7 +553,7 @@ impl Ledger {
             if budget_ids.len() != reservation.budgets.len() || budget_ids.is_empty() {
                 return Err(Error::Conflict);
             }
-            reservation.ceiling.validate()?;
+            exact(&reservation.ceiling)?;
             for budget_id in &budget_ids {
                 let budget = expected.budgets.get_mut(budget_id).ok_or(Error::Conflict)?;
                 if reservation.ceiling.currency != budget.limit.currency {
@@ -551,7 +568,7 @@ impl Ledger {
                     }
                     ReservationState::Settled { cost } => {
                         let amount = cost.amount().ok_or(Error::Conflict)?;
-                        amount.validate()?;
+                        exact(amount)?;
                         if amount.currency != budget.limit.currency {
                             return Err(Error::Conflict);
                         }

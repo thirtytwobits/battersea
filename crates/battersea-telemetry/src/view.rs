@@ -101,7 +101,7 @@ pub enum State {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[schemars(with = "Content")]
         output: Option<Box<Content>>,
-        usage: Box<crate::accounting::Usage>,
+        usage: Box<battersea_model::Usage>,
         cost: Box<crate::accounting::Cost>,
         elapsed_ms: u64,
         #[serde(default, skip_serializing_if = "Option::is_none")]

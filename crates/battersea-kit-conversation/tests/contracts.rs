@@ -16,7 +16,7 @@ use battersea_kit_conversation::{
 use battersea_model::{
     EngineAdapter, EngineAdapterRequest, EngineLocalToolCall, EngineLocalToolExecutor,
     EngineLocalToolResult, EngineOperation, EngineTextStreamEvent, EngineTextStreamRequest,
-    EngineTokenUsage, Message, Role,
+    Message, Role, Usage,
 };
 use battersea_runtime::{ActivationHost, RegistryBuilder, SchedulerState};
 use battersea_work::{
@@ -527,18 +527,20 @@ async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
         .await
         .unwrap_err();
     assert_eq!(refused.reason_code(), Some(codes::SPEND_REFUSED));
-    let usage = EngineTokenUsage {
-        input_tokens: Some(60),
+    let usage = Usage {
         output_tokens: Some(4),
-        ..EngineTokenUsage::default()
+        ..Usage::input(60)
     };
-    host.settle(&mut state, reservation.clone(), usage)
+    host.settle(&mut state, reservation.clone(), usage.clone())
         .await
         .unwrap();
     assert!(state.state.run.reservations.is_empty());
-    assert_eq!(state.state.store().ledger, [(reservation.clone(), usage)]);
+    assert_eq!(
+        state.state.store().ledger,
+        [(reservation.clone(), usage.clone())]
+    );
     assert!(host
-        .settle(&mut state, reservation.clone(), usage)
+        .settle(&mut state, reservation.clone(), usage.clone())
         .await
         .is_err());
     host.record_call(
@@ -551,6 +553,7 @@ async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
                 usage,
                 rounds: 0,
             },
+            reports: vec![],
             reservation: Some(reservation),
             started_at: EPOCH_MS,
             finished_at: EPOCH_MS,
@@ -775,10 +778,10 @@ async fn the_scripted_engine_counts_words_and_streams_its_script() {
     let engine = ScriptedEngine::new(clock.clone() as Arc<dyn Clock>);
     assert_eq!(
         engine
-            .count_text_stream_input_tokens(request("one two three", None))
+            .count_tokens(request("one two three", None))
             .await
             .unwrap(),
-        3
+        Usage::input(3)
     );
     assert!(engine.stream_text(request("hi", None)).await.is_err());
     engine.extend([
@@ -798,14 +801,37 @@ async fn the_scripted_engine_counts_words_and_streams_its_script() {
         .into_iter()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
+    // The request that asked for the call reports before the call runs.
     assert!(matches!(
-        &events[2],
+        &events[1],
+        EngineTextStreamEvent::Report { report }
+            if report.usage.input_tokens == Some(3) && report.usage.output_tokens == Some(0)
+    ));
+    assert!(matches!(
+        &events[3],
         EngineTextStreamEvent::ToolCallCompleted { ok: true, result, .. } if *result == json!({"n": 1})
     ));
-    assert!(matches!(
-        events.last(),
-        Some(EngineTextStreamEvent::TokenUsage { usage }) if usage.input_tokens == Some(3) && usage.output_tokens == Some(2)
-    ));
+    // The request that answered reports before its stop.
+    let [.., EngineTextStreamEvent::Report { report }, EngineTextStreamEvent::MessageStop { .. }] =
+        &events[..]
+    else {
+        panic!("the stream ends with a report and a stop: {events:?}");
+    };
+    assert_eq!(report.usage.input_tokens, Some(3));
+    assert_eq!(report.usage.output_tokens, Some(2));
+    assert_eq!(report.origin.operation.as_deref(), Some("stream_text"));
+    assert_eq!(report.origin.provider.as_deref(), Some("reference"));
+    assert_eq!(
+        report.exchange.dispatch,
+        battersea_model::DispatchState::Accepted
+    );
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| matches!(event, EngineTextStreamEvent::Report { .. }))
+            .count(),
+        2
+    );
     assert_eq!(engine.remaining(), 0);
     engine.extend([
         ScriptedResponse::ToolCalls(vec![EngineLocalToolCall {
@@ -822,11 +848,12 @@ async fn the_scripted_engine_counts_words_and_streams_its_script() {
         .collect::<Vec<_>>()
         .await;
     assert!(matches!(
-        events.get(2),
+        events.get(3),
         Some(Ok(EngineTextStreamEvent::ToolCallCompleted { id, ok: true, .. })) if id == "call-2"
     ));
+    // The request the script refuses reports nothing; the round before it did.
     assert!(matches!(events.last(), Some(Err(_))));
-    assert_eq!(events.len(), 6);
+    assert_eq!(events.len(), 7);
 }
 
 #[tokio::test]
@@ -1050,6 +1077,12 @@ async fn the_chat_cases_stream_reserve_and_record_as_their_rows_say() {
     assert_eq!(call["status"]["outcome"], "completed");
     assert_eq!(call["status"]["stop_reason"], "complete");
     assert_eq!(call["status"]["usage"]["input_tokens"], 13);
+    // The call made one provider request, and its record holds that request's report.
+    let reports = call["reports"].as_array().unwrap();
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0]["usage"], call["status"]["usage"]);
+    assert_eq!(reports[0]["origin"]["provider"], "reference");
+    assert_eq!(reports[0]["exchange"]["dispatch"], "accepted");
     assert_eq!(call["reservation"]["estimate"]["max_output_tokens"], 50);
     assert_eq!(stream.state["reservations"], json!([]));
     let committed = &stream.state["transcripts"]["conformance"]["turns"];
@@ -1064,6 +1097,18 @@ async fn the_chat_cases_stream_reserve_and_record_as_their_rows_say() {
     assert_eq!(rounds[0]["calls"][0]["evidence"]["outcome"], "completed");
     assert_eq!(tools.state["calls"][0]["status"]["rounds"], 1);
     assert_eq!(tools.state["deliveries"], json!(["Echoed."]));
+    // A tool round is a provider request of its own: the record holds a report for the
+    // round and one for the answer, and the call's usage is the two together.
+    let call = &tools.state["calls"][0];
+    let reports = call["reports"].as_array().unwrap();
+    assert_eq!(reports.len(), 2);
+    let read = reports[0]["usage"]["input_tokens"].as_u64().unwrap();
+    assert!(read > 0);
+    assert_eq!(reports[0]["usage"]["output_tokens"], 0);
+    assert_eq!(reports[1]["usage"]["input_tokens"], read);
+    assert_eq!(reports[1]["usage"]["output_tokens"], 1);
+    assert_eq!(call["status"]["usage"]["input_tokens"], 2 * read);
+    assert_eq!(call["status"]["usage"]["output_tokens"], 1);
 
     let over = played("chat-over-budget").await;
     assert!(failed_with(

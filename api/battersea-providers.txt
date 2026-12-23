@@ -8,11 +8,11 @@ pub mod battersea_providers::embedding
 pub use battersea_providers::embedding::<<battersea_model::embedding::*>>
 pub struct battersea_providers::embedding::LocalEmbeddingAdapter
 impl battersea_providers::embedding::LocalEmbeddingAdapter
-pub fn battersea_providers::embedding::LocalEmbeddingAdapter::from_bytes(&[u8], &[u8], &[u8]) -> core::result::Result<Self, battersea_failure::Failure>
-pub fn battersea_providers::embedding::LocalEmbeddingAdapter::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, battersea_failure::Failure>
+pub fn battersea_providers::embedding::LocalEmbeddingAdapter::from_bytes(&[u8], &[u8], &[u8], alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> core::result::Result<Self, battersea_failure::Failure>
+pub fn battersea_providers::embedding::LocalEmbeddingAdapter::open(impl core::convert::AsRef<std::path::Path>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> core::result::Result<Self, battersea_failure::Failure>
 impl battersea_model::embedding::EmbeddingAdapter for battersea_providers::embedding::LocalEmbeddingAdapter
-pub fn battersea_providers::embedding::LocalEmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_providers::embedding::LocalEmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_providers::embedding::LocalEmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Usage, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_providers::embedding::LocalEmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::embedding::Embedded, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_providers::embedding::LocalEmbeddingAdapter::model(&self) -> &battersea_model::embedding::EmbeddingModel
 impl core::marker::Freeze for battersea_providers::embedding::LocalEmbeddingAdapter
 impl core::marker::Send for battersea_providers::embedding::LocalEmbeddingAdapter
@@ -59,18 +59,18 @@ impl<V, T> ppv_lite86::types::VZip<V> for battersea_providers::embedding::LocalE
 pub fn battersea_providers::embedding::LocalEmbeddingAdapter::vzip(self) -> V
 pub struct battersea_providers::embedding::MockEmbeddingAdapter
 impl battersea_providers::embedding::MockEmbeddingAdapter
-pub fn battersea_providers::embedding::MockEmbeddingAdapter::new(usize) -> core::result::Result<Self, battersea_failure::Failure>
+pub fn battersea_providers::embedding::MockEmbeddingAdapter::new(usize, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> core::result::Result<Self, battersea_failure::Failure>
 impl battersea_model::embedding::EmbeddingAdapter for battersea_providers::embedding::MockEmbeddingAdapter
-pub fn battersea_providers::embedding::MockEmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_providers::embedding::MockEmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_providers::embedding::MockEmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Usage, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_providers::embedding::MockEmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::embedding::Embedded, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_providers::embedding::MockEmbeddingAdapter::model(&self) -> &battersea_model::embedding::EmbeddingModel
 impl core::marker::Freeze for battersea_providers::embedding::MockEmbeddingAdapter
 impl core::marker::Send for battersea_providers::embedding::MockEmbeddingAdapter
 impl core::marker::Sync for battersea_providers::embedding::MockEmbeddingAdapter
 impl core::marker::Unpin for battersea_providers::embedding::MockEmbeddingAdapter
 impl core::marker::UnsafeUnpin for battersea_providers::embedding::MockEmbeddingAdapter
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_providers::embedding::MockEmbeddingAdapter
-impl core::panic::unwind_safe::UnwindSafe for battersea_providers::embedding::MockEmbeddingAdapter
+impl !core::panic::unwind_safe::RefUnwindSafe for battersea_providers::embedding::MockEmbeddingAdapter
+impl !core::panic::unwind_safe::UnwindSafe for battersea_providers::embedding::MockEmbeddingAdapter
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_providers::embedding::MockEmbeddingAdapter where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_providers::embedding::MockEmbeddingAdapter where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<T, U> core::convert::Into<U> for battersea_providers::embedding::MockEmbeddingAdapter where U: core::convert::From<T>
@@ -109,59 +109,9 @@ impl<V, T> ppv_lite86::types::VZip<V> for battersea_providers::embedding::MockEm
 pub fn battersea_providers::embedding::MockEmbeddingAdapter::vzip(self) -> V
 pub mod battersea_providers::media
 pub use battersea_providers::media::<<battersea_model::media::*>>
-pub struct battersea_providers::media::MediaTimingRecorder
-impl battersea_providers::media::MediaTimingRecorder
-pub fn battersea_providers::media::MediaTimingRecorder::finish_client_estimate(self) -> battersea_providers::media::MediaRenderTiming
-pub fn battersea_providers::media::MediaTimingRecorder::now(&self) -> (jiff::timestamp::Timestamp, tokio::time::instant::Instant)
-pub fn battersea_providers::media::MediaTimingRecorder::record_phase(&mut self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, bool, jiff::timestamp::Timestamp, tokio::time::instant::Instant)
-pub fn battersea_providers::media::MediaTimingRecorder::start(alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
-impl core::marker::Freeze for battersea_providers::media::MediaTimingRecorder
-impl core::marker::Send for battersea_providers::media::MediaTimingRecorder
-impl core::marker::Sync for battersea_providers::media::MediaTimingRecorder
-impl core::marker::Unpin for battersea_providers::media::MediaTimingRecorder
-impl core::marker::UnsafeUnpin for battersea_providers::media::MediaTimingRecorder
-impl !core::panic::unwind_safe::RefUnwindSafe for battersea_providers::media::MediaTimingRecorder
-impl !core::panic::unwind_safe::UnwindSafe for battersea_providers::media::MediaTimingRecorder
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_providers::media::MediaTimingRecorder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_providers::media::MediaTimingRecorder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_providers::media::MediaTimingRecorder where U: core::convert::From<T>
-pub fn battersea_providers::media::MediaTimingRecorder::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_providers::media::MediaTimingRecorder where U: core::convert::Into<T>
-pub type battersea_providers::media::MediaTimingRecorder::Error = never
-pub fn battersea_providers::media::MediaTimingRecorder::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_providers::media::MediaTimingRecorder where U: core::convert::TryFrom<T>
-pub type battersea_providers::media::MediaTimingRecorder::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_providers::media::MediaTimingRecorder::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_providers::media::MediaTimingRecorder where T: 'static + ?core::marker::Sized
-pub fn battersea_providers::media::MediaTimingRecorder::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_providers::media::MediaTimingRecorder where T: ?core::marker::Sized
-pub fn battersea_providers::media::MediaTimingRecorder::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_providers::media::MediaTimingRecorder where T: ?core::marker::Sized
-pub fn battersea_providers::media::MediaTimingRecorder::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_providers::media::MediaTimingRecorder
-pub fn battersea_providers::media::MediaTimingRecorder::from(T) -> T
-impl<T> crossbeam_epoch::atomic::Pointable for battersea_providers::media::MediaTimingRecorder
-pub type battersea_providers::media::MediaTimingRecorder::Init = T
-pub const battersea_providers::media::MediaTimingRecorder::ALIGN: usize
-pub unsafe fn battersea_providers::media::MediaTimingRecorder::deref<'a>(usize) -> &'a T
-pub unsafe fn battersea_providers::media::MediaTimingRecorder::deref_mut<'a>(usize) -> &'a mut T
-pub unsafe fn battersea_providers::media::MediaTimingRecorder::drop(usize)
-pub unsafe fn battersea_providers::media::MediaTimingRecorder::init(<T as crossbeam_epoch::atomic::Pointable>::Init) -> usize
-impl<T> either::into_either::IntoEither for battersea_providers::media::MediaTimingRecorder
-impl<T> tower_http::follow_redirect::policy::PolicyExt for battersea_providers::media::MediaTimingRecorder where T: ?core::marker::Sized
-pub fn battersea_providers::media::MediaTimingRecorder::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-pub fn battersea_providers::media::MediaTimingRecorder::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-impl<T> tracing::instrument::Instrument for battersea_providers::media::MediaTimingRecorder
-impl<T> tracing::instrument::WithSubscriber for battersea_providers::media::MediaTimingRecorder
-impl<T> typenum::type_operators::Same for battersea_providers::media::MediaTimingRecorder
-pub type battersea_providers::media::MediaTimingRecorder::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_providers::media::MediaTimingRecorder where T: ?core::marker::Sized
-impl<V, T> ppv_lite86::types::VZip<V> for battersea_providers::media::MediaTimingRecorder where V: ppv_lite86::types::MultiLane<T>
-pub fn battersea_providers::media::MediaTimingRecorder::vzip(self) -> V
-pub fn battersea_providers::media::duration_ms(core::time::Duration) -> u64
+pub use battersea_providers::media::duration_ms
 pub fn battersea_providers::media::resolve_estimated_generation_ms(&battersea_model::media::MediaBackendConfig) -> u64
 pub async fn battersea_providers::media::with_estimated_generation_progress<T>(&battersea_model::media::MediaBackendConfig, usize, core::option::Option<alloc::rcs::arc::Arc<dyn battersea_model::media::MediaGenerationActivityReporter>>, tokio_util::sync::cancellation_token::CancellationToken, &dyn battersea_model::clock::Clock, impl core::future::future::Future<Output = core::result::Result<T, battersea_failure::Failure>>) -> core::result::Result<T, battersea_failure::Failure>
-pub type battersea_providers::media::MediaRenderTiming = battersea_model::media::MediaProvenanceTiming
 pub mod battersea_providers::registry
 pub fn battersea_providers::estimate_mock_token_count(&str) -> u64
 pub fn battersea_providers::register_builtin_adapters(&mut battersea_model::protocol::ProtocolRegistry) -> core::result::Result<(), battersea_model::protocol::ProviderConfigurationError>

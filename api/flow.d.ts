@@ -721,8 +721,10 @@ export type Update = {
 export type Usage = {
     "cache_write_input_tokens"?: number;
     "cached_input_tokens"?: number;
+    "cost"?: Money;
     "input_tokens"?: number;
     "output_tokens"?: number;
+    "reasoning_output_tokens"?: number;
 };
 
 // runtime-view.d.ts

@@ -1,9 +1,12 @@
 //! The local embedding provider: a static embedding model run in the host's process.
 use async_trait::async_trait;
-use battersea_model::{check_embeddings, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure};
+use battersea_model::{
+    check_embeddings, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure,
+    TimingRecorder, Usage,
+};
 use model2vec_rs::model::StaticModel;
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 const PROVIDER: &str = "local";
 /// The files of a model directory, in the order the model's identifier digests them.
@@ -14,11 +17,12 @@ const FILES: [&str; 3] = ["config.json", "tokenizer.json", "model.safetensors"];
 pub struct LocalEmbeddingAdapter {
     model: EmbeddingModel,
     runtime: StaticModel,
+    clock: Arc<dyn Clock>,
 }
 impl LocalEmbeddingAdapter {
     /// Opens the model in `directory`, which holds `config.json`, `tokenizer.json` and
-    /// `model.safetensors`.
-    pub fn open(directory: impl AsRef<Path>) -> Result<Self, Failure> {
+    /// `model.safetensors`. `clock` times the adapter's reports.
+    pub fn open(directory: impl AsRef<Path>, clock: Arc<dyn Clock>) -> Result<Self, Failure> {
         let [config, tokenizer, weights] = FILES.map(|file| {
             std::fs::read(directory.as_ref().join(file)).map_err(|error| {
                 Failure::new(
@@ -30,11 +34,17 @@ impl LocalEmbeddingAdapter {
                 .caused_by(&error)
             })
         });
-        Self::from_bytes(&config?, &tokenizer?, &weights?)
+        Self::from_bytes(&config?, &tokenizer?, &weights?, clock)
     }
     /// Loads a model from the contents of its `config.json`, `tokenizer.json` and
-    /// `model.safetensors`. The model's identifier is the SHA-256 of the three.
-    pub fn from_bytes(config: &[u8], tokenizer: &[u8], weights: &[u8]) -> Result<Self, Failure> {
+    /// `model.safetensors`. The model's identifier is the SHA-256 of the three. `clock`
+    /// times the adapter's reports.
+    pub fn from_bytes(
+        config: &[u8],
+        tokenizer: &[u8],
+        weights: &[u8],
+        clock: Arc<dyn Clock>,
+    ) -> Result<Self, Failure> {
         let runtime =
             StaticModel::from_bytes(tokenizer, weights, config, None).map_err(|error| {
                 Failure::new(
@@ -59,7 +69,18 @@ impl LocalEmbeddingAdapter {
                 dimension: runtime.dim(),
             },
             runtime,
+            clock,
         })
+    }
+    /// The tokens the model pools: each text through the model's tokeniser, cut to the
+    /// model's maximum length, without the tokens the vocabulary does not hold.
+    fn pooled(&self, texts: &[String]) -> u64 {
+        let tokenizer = self.runtime.tokenizer();
+        let max_length = self.runtime.max_length();
+        texts
+            .iter()
+            .map(|text| tokenizer.tokenize(text, max_length).len() as u64)
+            .sum()
     }
 }
 
@@ -68,19 +89,22 @@ impl EmbeddingAdapter for LocalEmbeddingAdapter {
     fn model(&self) -> &EmbeddingModel {
         &self.model
     }
-    /// The tokens the model pools: each text through the model's tokeniser, cut to the
-    /// model's maximum length, without the tokens the vocabulary does not hold.
-    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure> {
-        let tokenizer = self.runtime.tokenizer();
-        let max_length = self.runtime.max_length();
-        Ok(texts
-            .iter()
-            .map(|text| tokenizer.tokenize(text, max_length).len() as u64)
-            .sum())
+    /// The tokens the model pools for `texts`.
+    async fn count_tokens(&self, texts: &[String]) -> Result<Usage, Failure> {
+        Ok(Usage::input(self.pooled(texts)))
     }
-    async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure> {
+    /// The report's usage is the tokens the model pooled.
+    async fn embed(&self, texts: &[String]) -> Result<Embedded, Failure> {
+        let timer = TimingRecorder::start(self.clock.clone());
         let vectors = self.runtime.encode(texts);
         check_embeddings(&self.model, texts.len(), &vectors)?;
-        Ok(vectors)
+        Ok(Embedded {
+            vectors,
+            report: timer.report(
+                self.model.origin(),
+                battersea_model::report::accepted(1),
+                super::read(self.pooled(texts)),
+            ),
+        })
     }
 }

@@ -1,7 +1,7 @@
 use super::{
     read_string_option_opt, read_u64_option_opt, MediaBackendConfig,
     MediaGenerationActivityReporter, MediaGenerationActivityUpdate, MediaGenerationAdapter,
-    MediaRenderRequest, MediaTimingRecorder,
+    MediaRenderRequest, TimingRecorder,
 };
 use crate::adapter::error::Failure;
 use crate::http_payload::BoundedResponse as _;
@@ -136,7 +136,7 @@ impl MediaGenerationAdapter for RunwayMediaGenerator {
 
         let submit_body = prepared.body;
         let submit_path = prepared.path;
-        let mut timing = MediaTimingRecorder::start(self.clock.clone());
+        let mut timing = TimingRecorder::start(self.clock.clone());
         let (submit_started_at, submit_started_instant) = timing.now();
         let submit_request = crate::connection::authenticate(
             self.client

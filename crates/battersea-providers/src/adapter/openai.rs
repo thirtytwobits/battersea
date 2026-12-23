@@ -6,7 +6,7 @@ use super::{
     emit_request, emit_response, emit_stream_event, missing_backend_option, EngineAdapter,
     EngineAdapterDebugContext, EngineAdapterLogger, EngineAdapterResponseDetail,
     EngineBackendConfig, EngineLocalToolCall, EngineTextStream, EngineTextStreamEvent,
-    EngineTextStreamRequest, EngineTokenUsage,
+    EngineTextStreamRequest,
 };
 use crate::http_payload::BoundedResponse as _;
 use async_openai::types::responses::ResponseStreamEvent;
@@ -490,10 +490,10 @@ impl EngineAdapter for OpenAiEngineAdapter {
         ))
     }
 
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         super::validate_chat_request(&self.backend, &request)?;
         validate_stream_mode(&self.backend, request.shared.chat.stream)?;
         let body = build_input_token_count_body(&self.backend, &request)?;
@@ -517,6 +517,7 @@ impl EngineAdapter for OpenAiEngineAdapter {
                     "OpenAI input token count response omitted input_tokens.",
                 )
             })
+            .map(battersea_model::Usage::input)
     }
 }
 
@@ -607,6 +608,7 @@ impl OpenAiEngineAdapter {
         let clock = self.clock.clone();
 
         tokio::spawn(async move {
+            let timer = battersea_model::TimingRecorder::start(clock.clone());
             let response = tokio::select! {
                 _ = tx.closed() => return,
                 response = create_and_poll_background(
@@ -622,6 +624,12 @@ impl OpenAiEngineAdapter {
             )
                 => response,
             };
+            // This task runs ahead of the stream's consumer, so it times the request itself.
+            let _ = tx
+                .send(Ok(EngineTextStreamEvent::RequestFinished {
+                    timing: timer.finish(),
+                }))
+                .await;
             match response {
                 Ok(response) => {
                     emit_background_terminal_response(
@@ -669,6 +677,8 @@ impl OpenAiEngineAdapter {
         let clock = self.clock.clone();
 
         tokio::spawn(async move {
+            // This task runs ahead of the stream's consumer, so it times the request itself.
+            let mut timer = Some(battersea_model::TimingRecorder::start(clock.clone()));
             let response = tokio::select! {
                 _ = tx.closed() => return,
                 response = drive_background_stream(
@@ -684,9 +694,18 @@ impl OpenAiEngineAdapter {
                 operation,
                 &clock,
                 &tx,
+                &mut timer,
             )
                 => response,
             };
+            // A request that completed announced its timing before its stop.
+            if let Some(timer) = timer.take() {
+                let _ = tx
+                    .send(Ok(EngineTextStreamEvent::RequestFinished {
+                        timing: timer.finish(),
+                    }))
+                    .await;
+            }
             match response {
                 Ok(response) => {
                     // Text was already streamed live; log completion and
@@ -864,6 +883,8 @@ impl ToolConversation for OpenAiToolConversation {
                     request.shared.operation,
                     &self.clock,
                     events,
+                    // The tool loop times the turn this stream belongs to.
+                    &mut None,
                 )
                 .await?
             }
@@ -1451,6 +1472,7 @@ async fn drive_background_stream(
     operation: super::EngineOperation,
     clock: &Arc<dyn Clock>,
     tx: &mpsc::Sender<Result<EngineTextStreamEvent, Failure>>,
+    timer: &mut Option<battersea_model::TimingRecorder>,
 ) -> Result<Value, Failure> {
     let headers = build_openai_headers(backend)?;
     let origin = crate::connection::origin(backend)?;
@@ -1547,6 +1569,8 @@ async fn drive_background_stream(
                                 .send(Ok(EngineTextStreamEvent::ResponseOpened {
                                     request_id: None,
                                     response_id: Some(id.to_string()),
+                                    attempts: None,
+                                    status: None,
                                 }))
                                 .await;
                         }
@@ -1588,6 +1612,13 @@ async fn drive_background_stream(
                         ResponseStreamEvent::ResponseCompleted(_) => {
                             guard.id = None;
                             let response = value["response"].clone();
+                            if let Some(timer) = timer.take() {
+                                let _ = tx
+                                    .send(Ok(EngineTextStreamEvent::RequestFinished {
+                                        timing: timer.finish(),
+                                    }))
+                                    .await;
+                            }
                             if let Some(usage) = extract_token_usage(&response) {
                                 let _ = tx
                                     .send(Ok(EngineTextStreamEvent::TokenUsage { usage }))
@@ -1933,29 +1964,25 @@ fn build_openai_headers(backend: &EngineBackendConfig) -> Result<HeaderMap, Fail
     )
 }
 
-fn extract_token_usage(value: &Value) -> Option<EngineTokenUsage> {
+fn extract_token_usage(value: &Value) -> Option<battersea_model::Usage> {
     let usage = find_usage_object(value)?;
     let input_tokens = usage.get("input_tokens").and_then(Value::as_u64);
     let output_tokens = usage.get("output_tokens").and_then(Value::as_u64);
-    let total_tokens = usage.get("total_tokens").and_then(Value::as_u64);
-    (input_tokens.is_some() || output_tokens.is_some() || total_tokens.is_some()).then_some(
-        EngineTokenUsage {
-            cached_input_tokens: usage
-                .get("input_tokens_details")
-                .and_then(|v| v.get("cached_tokens"))
-                .and_then(Value::as_u64)
-                .or(input_tokens.map(|_| 0)),
-            cache_write_input_tokens: input_tokens.map(|_| 0),
-            reasoning_output_tokens: usage
-                .get("output_tokens_details")
-                .and_then(|v| v.get("reasoning_tokens"))
-                .and_then(Value::as_u64),
-            turn_index: 0,
-            input_tokens,
-            output_tokens,
-            total_tokens,
-        },
-    )
+    (input_tokens.is_some() || output_tokens.is_some()).then_some(battersea_model::Usage {
+        cached_input_tokens: usage
+            .get("input_tokens_details")
+            .and_then(|v| v.get("cached_tokens"))
+            .and_then(Value::as_u64)
+            .or(input_tokens.map(|_| 0)),
+        cache_write_input_tokens: input_tokens.map(|_| 0),
+        reasoning_output_tokens: usage
+            .get("output_tokens_details")
+            .and_then(|v| v.get("reasoning_tokens"))
+            .and_then(Value::as_u64),
+        input_tokens,
+        output_tokens,
+        cost: None,
+    })
 }
 
 fn find_usage_object(value: &Value) -> Option<&serde_json::Map<String, Value>> {
@@ -2486,22 +2513,21 @@ mod tests {
 
         assert_eq!(usage.input_tokens, Some(12));
         assert_eq!(usage.output_tokens, Some(5));
-        assert_eq!(usage.total_tokens, Some(17));
     }
 
     #[tokio::test(flavor = "current_thread")]
-    async fn count_text_stream_input_tokens_calls_responses_input_tokens_endpoint() {
+    async fn count_tokens_calls_responses_input_tokens_endpoint() {
         let (url, handle) = spawn_input_token_count_server();
         let mut backend = sample_backend();
         crate::test_binding::rebase(&mut backend.binding, &url);
         let adapter = create_openai_adapter(backend, None, crate::test_clock()).expect("adapter");
 
         let count = adapter
-            .count_text_stream_input_tokens(sample_stream_request())
+            .count_tokens(sample_stream_request())
             .await
             .expect("token count");
 
-        assert_eq!(count, 42);
+        assert_eq!(count, battersea_model::Usage::input(42));
         handle.join().expect("join server");
     }
 
@@ -3017,6 +3043,7 @@ mod tests {
             EngineOperation::FlowTextStream,
             &crate::test_clock(),
             &tx,
+            &mut None,
         )
         .await
         .expect_err("bounded reconnect");
@@ -3053,6 +3080,7 @@ mod tests {
             EngineOperation::FlowTextStream,
             &crate::test_clock(),
             &tx,
+            &mut None,
         )
         .await;
 

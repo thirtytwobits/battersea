@@ -6,7 +6,7 @@ use crate::{
     TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
-use battersea_model::{Clock, EngineAdapter, EngineTokenUsage};
+use battersea_model::{Clock, EngineAdapter, Usage};
 use battersea_runtime::Error;
 use battersea_runtime::ExecutionHost;
 use battersea_work::Coordinator;
@@ -60,7 +60,8 @@ pub trait Port: ExecutionHost {
         summary: Summary<Self::Extension>,
     ) -> Result<(), Error>;
 
-    /// The model `node` calls.
+    /// The model `node` calls. The kit reads a call's usage from the reports the engine's
+    /// stream carries, which an engine the model registry builds emits.
     fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
     /// The tools `node` offers the model.
     fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
@@ -76,7 +77,7 @@ pub trait Port: ExecutionHost {
         &self,
         state: &mut Self::State,
         reservation: Reservation,
-        usage: EngineTokenUsage,
+        usage: Usage,
     ) -> Result<(), Error>;
     async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error>;
 

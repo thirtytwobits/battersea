@@ -209,6 +209,7 @@ impl<X> Snapshot<X> {
                     json!({
                         "node": call.node,
                         "status": call.status,
+                        "reports": call.reports,
                         "reservation": call.reservation.as_ref().map(reservation),
                         "started_at": call.started_at,
                         "finished_at": call.finished_at,

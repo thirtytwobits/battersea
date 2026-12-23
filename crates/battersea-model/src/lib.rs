@@ -13,6 +13,8 @@ pub use content::*;
 pub mod messages;
 pub use messages::*;
 pub mod registry;
+pub mod report;
 pub use registry::*;
+pub use report::*;
 pub mod protocol;
 pub use protocol::*;

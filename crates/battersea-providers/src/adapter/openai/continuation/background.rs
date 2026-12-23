@@ -3,6 +3,36 @@
 use super::*;
 use battersea_model::{ConversationCommand, ConversationStep};
 
+/// The timing of a background response from the step that created it to the step that
+/// retrieved it complete. The steps may run in different processes, so the timing is the
+/// difference of their wall times. The adapter saw the response only by polling, so the time
+/// is one phase outside model processing.
+fn since_creation(
+    started_at: &str,
+    finished: jiff::Timestamp,
+) -> Result<battersea_model::Timing, Failure> {
+    let started: jiff::Timestamp = started_at
+        .parse()
+        .map_err(|cause| invalid("Invalid Responses checkpoint.").caused_by(&cause))?;
+    let elapsed_ms =
+        u64::try_from(finished.as_millisecond() - started.as_millisecond()).unwrap_or(0);
+    let finished_at = battersea_model::clock::rfc3339(finished);
+    Ok(battersea_model::Timing {
+        started_at: started_at.to_owned(),
+        finished_at: finished_at.clone(),
+        elapsed_ms,
+        model_processing_ms: None,
+        phases: vec![battersea_model::TimingPhase {
+            name: "background response".into(),
+            started_at: started_at.to_owned(),
+            finished_at,
+            duration_ms: elapsed_ms,
+            category: "poll-wait".into(),
+            included_in_model_processing: false,
+        }],
+    })
+}
+
 fn native_response(response: &Value) -> Result<(), Failure> {
     check_payload(response, "openai")?;
     serde_json::from_value::<async_openai::types::responses::Response>(response.clone())
@@ -43,7 +73,8 @@ impl OpenAiEngineAdapter {
         let checkpoint = decode(state)?;
         native_response(&checkpoint.response)?;
         if !self.background
-            || checkpoint.version != 1
+            || checkpoint.version != 2
+            || checkpoint.started_at.is_none()
             || checkpoint.binding != binding
             || checkpoint.request_revision
                 != configuration_digest(&serde_json::to_value(request).expect("request"))
@@ -129,6 +160,7 @@ impl OpenAiEngineAdapter {
     ) -> Result<ConversationStep, Failure> {
         let mut identifiers = crate::retry::Identifiers::default();
         let mut response = Value::Null;
+        let mut timing = None;
         let step = self
             .identified_step(
                 request,
@@ -137,12 +169,17 @@ impl OpenAiEngineAdapter {
                 command,
                 &mut identifiers,
                 &mut response,
+                &mut timing,
             )
             .await;
         match step {
             Ok(mut step) => {
                 if let ConversationStep::Completed { turn } = &mut step {
                     identifiers.announce(&mut turn.events);
+                    if let Some(timing) = timing {
+                        turn.events
+                            .push(EngineTextStreamEvent::RequestFinished { timing });
+                    }
                 }
                 Ok(step)
             }
@@ -153,8 +190,10 @@ impl OpenAiEngineAdapter {
         }
     }
 
-    /// Runs one step, recording in `identifiers` what the provider's response names and in
-    /// `received` the response itself.
+    /// Runs one step, recording in `identifiers` what the provider's response names, in
+    /// `received` the response itself and in `timing` the timing of a response a poll
+    /// retrieved complete.
+    #[allow(clippy::too_many_arguments)]
     async fn identified_step(
         &self,
         request: ConversationRequest,
@@ -163,7 +202,9 @@ impl OpenAiEngineAdapter {
         command: ConversationCommand,
         identifiers: &mut crate::retry::Identifiers,
         received: &mut Value,
+        timing: &mut Option<battersea_model::Timing>,
     ) -> Result<ConversationStep, Failure> {
+        let began = battersea_model::clock::utc_now(self.clock.as_ref());
         let binding = self.validate_durable_request(&request, previous.as_ref())?;
         if !self.background {
             return match command {
@@ -296,7 +337,8 @@ impl OpenAiEngineAdapter {
             let state = match &command {
                 ConversationCommand::Poll { state } => state.clone(),
                 _ => serde_json::to_value(Checkpoint {
-                    version: 1,
+                    version: 2,
+                    started_at: Some(battersea_model::clock::rfc3339(began)),
                     binding: binding.clone(),
                     request_revision: configuration_digest(
                         &serde_json::to_value(&request).expect("request"),
@@ -309,6 +351,12 @@ impl OpenAiEngineAdapter {
             ConversationStep::Pending { state }
         } else {
             finalize_background_response(response.clone(), status)?;
+            if let Some(started_at) = pending.as_ref().and_then(|p| p.started_at.as_deref()) {
+                *timing = Some(since_creation(
+                    started_at,
+                    battersea_model::clock::utc_now(self.clock.as_ref()),
+                )?);
+            }
             return self
                 .completed_turn(&request, binding, input, response, false)
                 .await

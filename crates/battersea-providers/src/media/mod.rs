@@ -25,15 +25,11 @@ use crate::adapter::error::Failure;
 #[cfg(test)]
 use crate::adapter::EngineBackendOptions;
 
-use battersea_model::{
-    clock::{rfc3339, utc_now},
-    Clock,
-};
+use battersea_model::{clock::utc_now, Clock, TimingRecorder};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 #[cfg(feature = "google")]
@@ -48,98 +44,7 @@ pub(crate) use runway::create_runway_media_generator;
 /// Represents one configured media backend from the runtime config.
 pub use battersea_model::media::*;
 
-pub type MediaRenderTiming = MediaProvenanceTiming;
-
-/// Records generation timing by the adapter's clock.
-pub struct MediaTimingRecorder {
-    clock: Arc<dyn Clock>,
-    started_at: jiff::Timestamp,
-    started_instant: Instant,
-    phases: Vec<MediaProvenanceTimingPhase>,
-}
-
-impl MediaTimingRecorder {
-    pub fn start(clock: Arc<dyn Clock>) -> Self {
-        let (started_at, started_instant) = (utc_now(clock.as_ref()), clock.instant());
-        Self {
-            clock,
-            started_at,
-            started_instant,
-            phases: Vec::new(),
-        }
-    }
-
-    /// The current wall time and instant, to mark the start of a phase.
-    pub fn now(&self) -> (jiff::Timestamp, Instant) {
-        (utc_now(self.clock.as_ref()), self.clock.instant())
-    }
-
-    fn elapsed_since(&self, instant: Instant) -> Duration {
-        self.clock.instant().saturating_duration_since(instant)
-    }
-
-    pub fn record_phase(
-        &mut self,
-        name: impl Into<String>,
-        category: impl Into<String>,
-        included_in_model_processing: bool,
-        started_at: jiff::Timestamp,
-        started_instant: Instant,
-    ) {
-        let completed_at = utc_now(self.clock.as_ref());
-        let duration_ms = duration_ms(self.elapsed_since(started_instant));
-        self.phases.push(MediaProvenanceTimingPhase {
-            name: name.into(),
-            started_at: rfc3339(started_at),
-            completed_at: rfc3339(completed_at),
-            duration_ms,
-            category: category.into(),
-            included_in_model_processing,
-        });
-    }
-
-    pub fn finish_client_estimate(self) -> MediaRenderTiming {
-        let completed_at = utc_now(self.clock.as_ref());
-        let elapsed_ms = duration_ms(self.elapsed_since(self.started_instant));
-        let included_phases = self
-            .phases
-            .iter()
-            .filter(|phase| phase.included_in_model_processing)
-            .collect::<Vec<_>>();
-        let included_sum = included_phases
-            .iter()
-            .map(|phase| phase.duration_ms)
-            .sum::<u64>();
-        let model_processing_ms = if !included_phases.is_empty() {
-            Some(included_sum)
-        } else if self.phases.is_empty() {
-            Some(elapsed_ms)
-        } else {
-            None
-        };
-        MediaProvenanceTiming {
-            started_at: rfc3339(self.started_at),
-            completed_at: rfc3339(completed_at),
-            elapsed_ms,
-            model_processing_ms,
-            model_processing_source: if model_processing_ms.is_some() {
-                MediaProvenanceTimingSource::ClientEstimate
-            } else {
-                MediaProvenanceTimingSource::Unavailable
-            },
-            confidence: if model_processing_ms.is_some() {
-                MediaProvenanceTimingConfidence::BestEffort
-            } else {
-                MediaProvenanceTimingConfidence::NotAvailable
-            },
-            phases: self.phases,
-        }
-    }
-}
-
-pub fn duration_ms(duration: std::time::Duration) -> u64 {
-    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
-}
+pub use battersea_model::report::duration_ms;
 
 /// Runs estimate-backed progress for the lifetime of a media request. Reporter
 /// failure interrupts the request; completion drops any pending progress send.
@@ -340,10 +245,9 @@ mod tests {
     use super::{
         read_string_option, read_u64_option, resolve_estimated_generation_ms,
         with_estimated_generation_progress, MediaBackendConfig, MediaGenerationActivityReporter,
-        MediaGenerationActivityUpdate, MediaTimingRecorder,
+        MediaGenerationActivityUpdate,
     };
-    use battersea_model::media::{MediaProvenanceTimingConfidence, MediaProvenanceTimingSource};
-    use battersea_model::{Clock, ManualClock};
+    use battersea_model::ManualClock;
     use serde_json::json;
     use std::collections::BTreeMap;
     use std::sync::Arc;
@@ -585,47 +489,5 @@ mod tests {
         );
         assert!(updates.iter().all(|update| update.progress.is_some()));
         assert!(updates.iter().all(|update| update.progress.unwrap() < 1.0));
-    }
-
-    #[test]
-    fn timing_recorder_excludes_poll_and_retry_wait_from_model_processing() {
-        let clock = Arc::new(ManualClock::new(784_111_777_000));
-        let mut recorder = MediaTimingRecorder::start(clock.clone());
-        let (started_at, started) = recorder.now();
-        clock.advance(Duration::from_millis(30));
-        recorder.record_phase("poll wait", "poll-wait", false, started_at, started);
-        let (started_at, started) = recorder.now();
-        clock.advance(Duration::from_millis(12));
-        recorder.record_phase("poll retry wait", "retry-wait", false, started_at, started);
-        assert_eq!(
-            recorder
-                .phases
-                .iter()
-                .map(|phase| phase.duration_ms)
-                .collect::<Vec<_>>(),
-            [30, 12]
-        );
-        assert_eq!(
-            recorder.phases[1].completed_at,
-            "1994-11-06T08:49:37.042+00:00"
-        );
-        assert_eq!(clock.instant(), recorder.now().1);
-
-        let timing = recorder.finish_client_estimate();
-
-        assert_eq!(timing.model_processing_ms, None);
-        assert_eq!(
-            timing.model_processing_source,
-            MediaProvenanceTimingSource::Unavailable
-        );
-        assert_eq!(
-            timing.confidence,
-            MediaProvenanceTimingConfidence::NotAvailable
-        );
-        assert_eq!(timing.phases.len(), 2);
-        assert!(timing
-            .phases
-            .iter()
-            .all(|phase| !phase.included_in_model_processing));
     }
 }

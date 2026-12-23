@@ -2,7 +2,7 @@
 //!
 //! The embeddings interface: a batch of texts in, one vector for each text out.
 //! `contracts/embeddings.md` states its contract.
-use crate::{ErrorKind, Failure};
+use crate::{CallReport, ErrorKind, Failure, Origin, Usage};
 use async_trait::async_trait;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -32,13 +32,34 @@ pub trait EmbeddingAdapter: Send + Sync {
     fn batch_limit(&self) -> Option<usize> {
         None
     }
-    /// The tokens the model reads for `texts` in one call to [`embed`](Self::embed): the
-    /// count the provider's tokeniser gives, or the adapter's estimate where the provider
-    /// has none to ask. A caller reads it to budget a call before making it.
-    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure>;
-    /// One vector for each of `texts`, in the order given, each of the model's dimension.
-    /// The same text gives the same vector on every call.
-    async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure>;
+    /// What the model reads for `texts` in one call to [`embed`](Self::embed): the count
+    /// the provider's tokeniser gives, or the adapter's estimate where the provider has none
+    /// to ask. A caller reads it to budget a call before making it.
+    async fn count_tokens(&self, texts: &[String]) -> Result<Usage, Failure>;
+    /// One vector for each of `texts`, in the order given, each of the model's dimension,
+    /// with the call's report. The same text gives the same vector on every call.
+    async fn embed(&self, texts: &[String]) -> Result<Embedded, Failure>;
+}
+
+/// What one call to [`EmbeddingAdapter::embed`] returns.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Embedded {
+    /// One vector for each text, in the order the texts were given.
+    pub vectors: Vec<Vec<f32>>,
+    /// The call's origin, exchange, usage and timing.
+    pub report: CallReport,
+}
+
+impl EmbeddingModel {
+    /// The origin of an `embed` call on the model.
+    pub fn origin(&self) -> Origin {
+        Origin {
+            operation: Some("embed".into()),
+            provider: Some(self.provider.clone()),
+            backend: None,
+            model: Some(self.id.clone()),
+        }
+    }
 }
 
 /// Checks what an adapter of `model` returned for `texts` texts: one vector for each text,

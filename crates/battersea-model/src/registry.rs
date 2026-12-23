@@ -199,7 +199,7 @@ impl ProviderRegistry {
             clock.clone(),
         )?;
         Ok(Arc::new(AdmittedAdapter {
-            report: Arc::new(Report {
+            stamp: Arc::new(Stamp {
                 context: inner.describe_debug_context(),
                 backend,
                 logger,
@@ -327,14 +327,23 @@ impl ProviderRegistry {
     }
 }
 
-/// Names the operation a failure belongs to and passes the failure to the observer. Every
-/// failure of an admitted adapter leaves through [`Report::failure`].
-struct Report {
+/// Names the operation a failure or a report belongs to and passes the failure to the
+/// observer. Every failure of an admitted adapter leaves through [`Stamp::failure`].
+struct Stamp {
     backend: EngineBackendConfig,
     context: EngineAdapterDebugContext,
     logger: Option<Arc<dyn EngineAdapterLogger>>,
 }
-impl Report {
+impl Stamp {
+    /// The origin of `operation` on the adapter's backend.
+    fn origin(&self, operation: &str) -> crate::Origin {
+        crate::Origin {
+            operation: Some(operation.into()),
+            provider: Some(self.backend.provider.clone()),
+            backend: Some(self.backend.id.clone()),
+            model: Some(self.backend.model.clone()),
+        }
+    }
     fn stamp(&self, operation: &str, failure: &mut Failure) {
         let origin = &mut failure.origin;
         origin.operation.get_or_insert_with(|| operation.into());
@@ -368,47 +377,44 @@ impl Report {
 }
 
 struct AdmittedAdapter {
-    report: Arc<Report>,
+    stamp: Arc<Stamp>,
     inner: Arc<dyn EngineAdapter>,
     clock: Arc<dyn Clock>,
 }
 impl std::ops::Deref for AdmittedAdapter {
-    type Target = Report;
-    fn deref(&self) -> &Report {
-        &self.report
+    type Target = Stamp;
+    fn deref(&self) -> &Stamp {
+        &self.stamp
     }
 }
 impl AdmittedAdapter {
+    /// Validates a completed turn and replaces the adapter's observations of the exchange
+    /// and its usage, which leave the turn here, with the provider request's report.
     async fn validate_conversation_output(
         &self,
+        operation: &str,
+        timer: crate::TimingRecorder,
         request: &crate::ConversationRequest,
         turn: &mut crate::ConversationTurn,
     ) -> Result<(), Failure> {
-        // The adapter announces the exchange's identifiers at the head of the turn's events.
-        // They are an observation of the exchange and leave the turn here.
-        let mut exchange = (None, None);
-        turn.events.retain_mut(|event| match event {
-            EngineTextStreamEvent::ResponseOpened {
-                request_id,
-                response_id,
-            } => {
-                exchange.0 = request_id.take().or(exchange.0.take());
-                exchange.1 = response_id.take().or(exchange.1.take());
-                false
-            }
-            _ => true,
-        });
+        let mut observed = Observed::default();
+        turn.events
+            .retain(|event| !observed.note(event) && !is_report(event));
         self.validated_output(request, turn)
             .await
-            .map_err(|mut failure| {
-                if failure.exchange.request_id.is_none() {
-                    failure.exchange.request_id = exchange.0;
-                }
-                if failure.exchange.response_id.is_none() {
-                    failure.exchange.response_id = exchange.1;
-                }
-                failure
-            })
+            .map_err(|failure| observed.identify(failure))?;
+        let exchange = observed.accepted();
+        let report = EngineTextStreamEvent::Report {
+            report: Box::new(Request { observed, timer }.report(self.origin(operation), exchange)),
+        };
+        // A turn's events end with its `MessageStop`; the report precedes it.
+        let stop = turn
+            .events
+            .iter()
+            .rposition(|event| matches!(event, EngineTextStreamEvent::MessageStop { .. }))
+            .unwrap_or(turn.events.len());
+        turn.events.insert(stop, report);
+        Ok(())
     }
     async fn validated_output(
         &self,
@@ -493,7 +499,7 @@ impl EngineAdapter for AdmittedAdapter {
         command: crate::ConversationCommand,
     ) -> Result<crate::ConversationStep, Failure> {
         let step = self.step(request, previous, results, command).await;
-        self.result("conversation_step", step).await
+        self.result(CONVERSATION_STEP, step).await
     }
     async fn conversation_turn(
         &self,
@@ -502,16 +508,16 @@ impl EngineAdapter for AdmittedAdapter {
         results: Vec<crate::ConversationToolResult>,
     ) -> Result<crate::ConversationTurn, Failure> {
         let turn = self.turn(request, state, results).await;
-        self.result("conversation_turn", turn).await
+        self.result(CONVERSATION_TURN, turn).await
     }
 
     fn describe_debug_context(&self) -> EngineAdapterDebugContext {
         self.inner.describe_debug_context()
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<crate::Usage, Failure> {
         let count = self.count(request).await;
         self.result("count_tokens", count).await
     }
@@ -525,6 +531,110 @@ impl EngineAdapter for AdmittedAdapter {
 }
 
 const STREAM_TEXT: &str = "stream_text";
+const CONVERSATION_TURN: &str = "conversation_turn";
+const CONVERSATION_STEP: &str = "conversation_step";
+
+fn is_report(event: &EngineTextStreamEvent) -> bool {
+    matches!(event, EngineTextStreamEvent::Report { .. })
+}
+
+/// What an adapter has announced of the provider request in progress: the facts of its
+/// exchange and the usage it has reported so far.
+#[derive(Default)]
+struct Observed {
+    request_id: Option<String>,
+    response_id: Option<String>,
+    attempts: Option<u32>,
+    status: Option<u16>,
+    usage: crate::Usage,
+    /// The timing the adapter measured where it made the request.
+    timing: Option<crate::Timing>,
+}
+impl Observed {
+    /// Records what `event` announces and reports whether it is an announcement, which the
+    /// registry consumes.
+    fn note(&mut self, event: &EngineTextStreamEvent) -> bool {
+        match event {
+            EngineTextStreamEvent::ResponseOpened {
+                request_id,
+                response_id,
+                attempts,
+                status,
+            } => {
+                // An event names the facts it knows; the others stand.
+                if request_id.is_some() {
+                    self.request_id.clone_from(request_id);
+                }
+                if response_id.is_some() {
+                    self.response_id.clone_from(response_id);
+                }
+                self.attempts = attempts.or(self.attempts);
+                self.status = status.or(self.status);
+                true
+            }
+            EngineTextStreamEvent::TokenUsage { usage } => {
+                self.usage.update(usage.clone());
+                true
+            }
+            EngineTextStreamEvent::RequestFinished { timing } => {
+                self.timing = Some(timing.clone());
+                true
+            }
+            _ => false,
+        }
+    }
+    /// Carries the identifiers and the attempt count on `failure` where the failure states
+    /// none of its own.
+    fn identify(&self, mut failure: Failure) -> Failure {
+        let exchange = &mut failure.exchange;
+        if exchange.request_id.is_none() {
+            exchange.request_id.clone_from(&self.request_id);
+        }
+        if exchange.response_id.is_none() {
+            exchange.response_id.clone_from(&self.response_id);
+        }
+        if exchange.attempts == 0 {
+            exchange.attempts = self.attempts.unwrap_or(0);
+        }
+        failure
+    }
+    /// The exchange of the request once the provider has answered it.
+    fn accepted(&self) -> crate::Exchange {
+        crate::Exchange {
+            status: self.status,
+            request_id: self.request_id.clone(),
+            response_id: self.response_id.clone(),
+            ..crate::report::accepted(self.attempts.unwrap_or(1))
+        }
+    }
+}
+
+/// One provider request of a stream: what the adapter has announced of it and when it began.
+struct Request {
+    observed: Observed,
+    timer: crate::TimingRecorder,
+}
+impl Request {
+    /// The report of the request under `origin` and `exchange`. The timing is the one the
+    /// adapter announced; an adapter whose events the consumer's reads draw from the provider
+    /// announces none, and the request is timed to this read.
+    fn report(self, origin: crate::Origin, exchange: crate::Exchange) -> crate::CallReport {
+        crate::CallReport {
+            origin,
+            exchange,
+            usage: self.observed.usage,
+            timing: self.observed.timing.unwrap_or_else(|| self.timer.finish()),
+        }
+    }
+}
+impl Request {
+    fn start(clock: &Arc<dyn Clock>) -> Self {
+        Self {
+            observed: Observed::default(),
+            timer: crate::TimingRecorder::start(clock.clone()),
+        }
+    }
+}
 
 impl AdmittedAdapter {
     async fn step(
@@ -537,6 +647,7 @@ impl AdmittedAdapter {
         validate_chat_request(&self.backend, &request.to_request())?;
         self.inner
             .validate_conversation(&request, previous.as_ref())?;
+        let timer = crate::TimingRecorder::start(self.clock.clone());
         let call = self
             .inner
             .conversation_step(request.clone(), previous, results, command);
@@ -557,7 +668,8 @@ impl AdmittedAdapter {
             None => call.await?,
         };
         if let crate::ConversationStep::Completed { turn } = &mut step {
-            self.validate_conversation_output(&request, turn).await?;
+            self.validate_conversation_output(CONVERSATION_STEP, timer, &request, turn)
+                .await?;
         }
         crate::adapter::payload::check_payload(&step, &self.backend.provider)?;
         Ok(step)
@@ -571,6 +683,7 @@ impl AdmittedAdapter {
         validate_chat_request(&self.backend, &request.to_request())?;
         self.inner.validate_conversation(&request, state.as_ref())?;
         let request_for_output = request.clone();
+        let timer = crate::TimingRecorder::start(self.clock.clone());
         let call = self.inner.conversation_turn(request, state, results);
         let mut turn = match self.backend.options.timeout_ms {
             Some(ms) => crate::clock::timeout(
@@ -588,14 +701,14 @@ impl AdmittedAdapter {
             })??,
             None => call.await?,
         };
-        self.validate_conversation_output(&request_for_output, &mut turn)
+        self.validate_conversation_output(CONVERSATION_TURN, timer, &request_for_output, &mut turn)
             .await?;
         Ok(turn)
     }
 
-    async fn count(&self, request: EngineTextStreamRequest) -> Result<u64, Failure> {
+    async fn count(&self, request: EngineTextStreamRequest) -> Result<crate::Usage, Failure> {
         validate_chat_request(&self.backend, &request)?;
-        let call = self.inner.count_text_stream_input_tokens(request);
+        let call = self.inner.count_tokens(request);
         match self.backend.options.timeout_ms {
             Some(ms) => crate::clock::timeout(
                 self.clock.as_ref(),
@@ -615,6 +728,7 @@ impl AdmittedAdapter {
     }
     async fn stream(&self, request: EngineTextStreamRequest) -> Result<EngineTextStream, Failure> {
         validate_chat_request(&self.backend, &request)?;
+        let timer = crate::TimingRecorder::start(self.clock.clone());
         let deadline = self.backend.options.timeout_ms.and_then(|ms| {
             crate::clock::deadline_after(self.clock.as_ref(), std::time::Duration::from_millis(ms))
         });
@@ -668,49 +782,104 @@ impl AdmittedAdapter {
         let stream = validated;
         struct Open {
             stream: EngineTextStream,
-            report: Arc<Report>,
+            stamp: Arc<Stamp>,
+            clock: Arc<dyn Clock>,
             unfinished: Option<crate::UnfinishedBlocks>,
-            request_id: Option<String>,
-            response_id: Option<String>,
+            /// The provider request in progress.
+            request: Option<Request>,
+            /// The identifiers of the request last reported. A failure raised before the
+            /// next request begins, as a tool's is, carries them.
+            issued: (Option<String>, Option<String>),
+            /// What the stream yields next, ahead of the adapter's next event.
+            pending: std::collections::VecDeque<Result<EngineTextStreamEvent, Failure>>,
+            ended: bool,
+        }
+        impl Open {
+            fn request(&mut self) -> &mut Request {
+                if self.request.is_none() {
+                    // Another request's identifiers do not describe this request's failures.
+                    self.issued = Default::default();
+                }
+                let clock = &self.clock;
+                self.request.get_or_insert_with(|| Request::start(clock))
+            }
+            /// Ends the provider request in progress and queues its report.
+            fn report(&mut self) {
+                if let Some(request) = self.request.take() {
+                    self.issued = (
+                        request.observed.request_id.clone(),
+                        request.observed.response_id.clone(),
+                    );
+                    let exchange = request.observed.accepted();
+                    self.pending.push_back(Ok(EngineTextStreamEvent::Report {
+                        report: Box::new(request.report(self.stamp.origin(STREAM_TEXT), exchange)),
+                    }));
+                }
+            }
         }
         Ok(Box::pin(futures_util::stream::unfold(
             Some(Open {
                 stream,
-                report: self.report.clone(),
+                stamp: self.stamp.clone(),
+                clock: self.clock.clone(),
                 unfinished,
-                request_id: None,
-                response_id: None,
+                // The first provider request began when the stream was asked for.
+                request: Some(Request {
+                    observed: Observed::default(),
+                    timer,
+                }),
+                issued: Default::default(),
+                pending: Default::default(),
+                ended: false,
             }),
             |state| async move {
                 use futures_util::StreamExt;
                 let mut open = state?;
                 loop {
-                    match open.stream.next().await? {
-                        Ok(EngineTextStreamEvent::ResponseOpened {
-                            request_id,
-                            response_id,
-                        }) => {
-                            // An event names the identifiers it knows; the others stand.
-                            if request_id.is_some() {
-                                open.request_id = request_id;
-                            }
-                            if response_id.is_some() {
-                                open.response_id = response_id;
-                            }
+                    if let Some(next) = open.pending.pop_front() {
+                        let failed = next.is_err();
+                        return Some((next, (!failed).then_some(open)));
+                    }
+                    if open.ended {
+                        return None;
+                    }
+                    match open.stream.next().await {
+                        None => {
+                            open.ended = true;
+                            open.report();
                         }
-                        Ok(event) => {
-                            // A later provider turn is another exchange; the identifiers of
-                            // the turn before it do not describe its failures.
+                        Some(Ok(event)) => {
+                            if is_report(&event) {
+                                continue;
+                            }
+                            // An announcement belongs to the request in progress, or opens
+                            // the next one.
                             if matches!(
                                 event,
-                                EngineTextStreamEvent::MessageStart { turn_index } if turn_index > 0
+                                EngineTextStreamEvent::ResponseOpened { .. }
+                                    | EngineTextStreamEvent::TokenUsage { .. }
+                                    | EngineTextStreamEvent::RequestFinished { .. }
                             ) {
-                                open.request_id = None;
-                                open.response_id = None;
+                                open.request().observed.note(&event);
+                                continue;
                             }
-                            return Some((Ok(event), Some(open)));
+                            match &event {
+                                // A later provider turn is another request.
+                                EngineTextStreamEvent::MessageStart { turn_index }
+                                    if *turn_index > 0 =>
+                                {
+                                    open.report();
+                                    open.request();
+                                }
+                                // The provider request has ended once its tool calls run or
+                                // its message stops.
+                                EngineTextStreamEvent::ToolCallStarted { .. }
+                                | EngineTextStreamEvent::MessageStop { .. } => open.report(),
+                                _ => {}
+                            }
+                            open.pending.push_back(Ok(event));
                         }
-                        Err(mut failure) => {
+                        Some(Err(mut failure)) => {
                             // The failure ends the stream, so it carries the content blocks
                             // the provider stream left unfinished.
                             let blocks = open.unfinished.take().map(|take| take());
@@ -731,15 +900,37 @@ impl AdmittedAdapter {
                                     _ => {}
                                 }
                             }
-                            let exchange = &mut failure.exchange;
-                            if exchange.request_id.is_none() {
-                                exchange.request_id = open.request_id.take();
+                            let request = open.request.take();
+                            match &request {
+                                Some(request) => failure = request.observed.identify(failure),
+                                // The request has reported; its identifiers stand until the
+                                // next request begins.
+                                None => {
+                                    let (request_id, response_id) =
+                                        std::mem::take(&mut open.issued);
+                                    let exchange = &mut failure.exchange;
+                                    if exchange.request_id.is_none() {
+                                        exchange.request_id = request_id;
+                                    }
+                                    if exchange.response_id.is_none() {
+                                        exchange.response_id = response_id;
+                                    }
+                                }
                             }
-                            if exchange.response_id.is_none() {
-                                exchange.response_id = open.response_id.take();
+                            let failure = open.stamp.failure(STREAM_TEXT, failure).await;
+                            // The request that failed reports what it used, under the origin
+                            // and exchange its failure carries.
+                            if let Some(request) = request {
+                                open.pending.push_back(Ok(EngineTextStreamEvent::Report {
+                                    report: Box::new(
+                                        request.report(
+                                            failure.origin.clone(),
+                                            failure.exchange.clone(),
+                                        ),
+                                    ),
+                                }));
                             }
-                            let failure = open.report.failure(STREAM_TEXT, failure).await;
-                            return Some((Err(failure), None));
+                            open.pending.push_back(Err(failure));
                         }
                     }
                 }
@@ -755,6 +946,19 @@ struct MediaOrigin {
     model: String,
 }
 impl MediaOrigin {
+    /// Names `operation` and the backend on a result's report, as on a failure.
+    fn report(
+        &self,
+        operation: &str,
+        mut result: crate::media::MediaRenderResult,
+    ) -> crate::media::MediaRenderResult {
+        let origin = &mut result.report.origin;
+        origin.operation.get_or_insert_with(|| operation.into());
+        origin.provider = Some(self.provider.clone());
+        origin.backend = Some(self.backend.clone());
+        origin.model = Some(self.model.clone());
+        result
+    }
     fn stamp(&self, operation: &str, mut failure: Failure) -> Failure {
         let origin = &mut failure.origin;
         origin.operation.get_or_insert_with(|| operation.into());
@@ -800,7 +1004,11 @@ impl MediaGenerationAdapter for AdmittedMedia {
                     inner,
                 })),
             ),
-            Ok(complete) => Ok(complete),
+            Ok(crate::media::MediaSubmission::Complete(result)) => {
+                Ok(crate::media::MediaSubmission::Complete(Box::new(
+                    self.origin.report("media_submit", *result),
+                )))
+            }
             Err(failure) => Err(self.origin.stamp("media_submit", failure)),
         }
     }
@@ -840,6 +1048,7 @@ impl crate::media::MediaJob for AdmittedJob {
         self.inner
             .wait(cancellation)
             .await
+            .map(|result| self.origin.report("media_wait", result))
             .map_err(|failure| self.origin.stamp("media_wait", failure))
     }
     async fn poll(
@@ -858,6 +1067,7 @@ impl crate::media::MediaJob for AdmittedJob {
         self.inner
             .retrieve(cancellation)
             .await
+            .map(|result| self.origin.report("media_retrieve", result))
             .map_err(|failure| self.origin.stamp("media_retrieve", failure))
     }
     async fn cancel(&mut self) -> Result<(), Failure> {

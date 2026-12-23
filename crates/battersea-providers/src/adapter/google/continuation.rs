@@ -310,7 +310,6 @@ impl GoogleEngineAdapter {
         for event in &mut actual {
             match event {
                 EngineTextStreamEvent::MessageStart { turn_index } => *turn_index = 0,
-                EngineTextStreamEvent::TokenUsage { usage } => usage.turn_index = 0,
                 EngineTextStreamEvent::ContentBlock {
                     block: ContentBlock::Native { origin, .. },
                 } if origin != &binding.origin => {
@@ -319,7 +318,8 @@ impl GoogleEngineAdapter {
                 _ => (),
             }
         }
-        if actual != expected {
+        // A turn the registry reported states its usage in the report.
+        if battersea_model::split_usage(&actual) != battersea_model::split_usage(&expected) {
             return Err(invalid(
                 "Gemini events differ from retained provider evidence.",
             ));

@@ -1,6 +1,11 @@
 //! The clauses of `contracts/embeddings.md` on the mock and the local provider.
-use battersea_model::ErrorKind;
+use battersea_model::{Clock, DispatchState, ErrorKind, ManualClock, Usage};
 use battersea_providers::embedding::*;
+use std::{sync::Arc, time::Duration};
+
+fn clock() -> Arc<dyn Clock> {
+    Arc::new(ManualClock::new(0))
+}
 
 fn texts(texts: &[&str]) -> Vec<String> {
     texts.iter().map(|text| (*text).to_owned()).collect()
@@ -20,7 +25,7 @@ mod mock {
 
     #[tokio::test]
     async fn the_mock_returns_one_vector_for_each_text_and_the_same_vector_for_the_same_text() {
-        let adapter = MockEmbeddingAdapter::new(4).unwrap();
+        let adapter = MockEmbeddingAdapter::new(4, clock()).unwrap();
         assert_eq!(
             adapter.model(),
             &EmbeddingModel {
@@ -30,7 +35,7 @@ mod mock {
             }
         );
         let batch = texts(&["cat", "dog", "cat", ""]);
-        let vectors = adapter.embed(&batch).await.unwrap();
+        let vectors = adapter.embed(&batch).await.unwrap().vectors;
         assert_eq!(vectors.len(), 4);
         assert_eq!(vectors[0], vectors[2]);
         assert_ne!(vectors[0], vectors[1]);
@@ -40,40 +45,77 @@ mod mock {
         }
 
         // The vector depends on the text alone: another adapter, in any process, returns it.
-        let another = MockEmbeddingAdapter::new(4).unwrap();
-        assert_eq!(another.embed(&batch).await.unwrap(), vectors);
+        let another = MockEmbeddingAdapter::new(4, clock()).unwrap();
+        assert_eq!(another.embed(&batch).await.unwrap().vectors, vectors);
         let bits: Vec<u32> = vectors[0]
             .iter()
             .map(|component| component.to_bits())
             .collect();
         assert_eq!(bits, [3204765664, 3204953493, 3205660537, 3199401805]);
 
-        assert_eq!(adapter.embed(&[]).await.unwrap(), Vec::<Vec<f32>>::new());
+        assert_eq!(
+            adapter.embed(&[]).await.unwrap().vectors,
+            Vec::<Vec<f32>>::new()
+        );
     }
 
     #[tokio::test]
     async fn the_mock_s_dimension_is_the_one_asked_for_and_never_zero() {
-        let adapter = MockEmbeddingAdapter::new(384).unwrap();
+        let adapter = MockEmbeddingAdapter::new(384, clock()).unwrap();
         assert_eq!(adapter.model().dimension, 384);
-        assert_eq!(adapter.embed(&texts(&["cat"])).await.unwrap()[0].len(), 384);
-        let refused = MockEmbeddingAdapter::new(0).err().unwrap();
+        assert_eq!(
+            adapter.embed(&texts(&["cat"])).await.unwrap().vectors[0].len(),
+            384
+        );
+        let refused = MockEmbeddingAdapter::new(0, clock()).err().unwrap();
         assert_eq!(refused.kind, ErrorKind::InvalidRequest);
     }
 
     #[tokio::test]
     async fn the_mock_estimates_a_token_for_every_four_characters_of_each_text() {
-        let adapter = MockEmbeddingAdapter::new(4).unwrap();
+        let adapter = MockEmbeddingAdapter::new(4, clock()).unwrap();
         let count = |batch: &[&str]| {
             let batch = texts(batch);
             let adapter = &adapter;
             async move { adapter.count_tokens(&batch).await.unwrap() }
         };
-        assert_eq!(count(&[]).await, 0);
-        assert_eq!(count(&[""]).await, 0);
-        assert_eq!(count(&["cat"]).await, 1);
-        assert_eq!(count(&["the cat"]).await, 2);
+        assert_eq!(count(&[]).await, Usage::input(0));
+        assert_eq!(count(&[""]).await, Usage::input(0));
+        assert_eq!(count(&["cat"]).await, Usage::input(1));
+        assert_eq!(count(&["the cat"]).await, Usage::input(2));
         // Each text is rounded up on its own.
-        assert_eq!(count(&["cat", "the cat", ""]).await, 3);
+        assert_eq!(count(&["cat", "the cat", ""]).await, Usage::input(3));
+    }
+
+    /// contracts/call-report.md, One report: the mock fills the origin, the exchange, the
+    /// usage and the timing.
+    #[tokio::test]
+    async fn the_mock_reports_its_origin_exchange_usage_and_timing() {
+        let clock = Arc::new(ManualClock::new(784_111_777_000));
+        let adapter = MockEmbeddingAdapter::new(4, clock.clone()).unwrap();
+        let batch = texts(&["cat", "the cat"]);
+        let report = adapter.embed(&batch).await.unwrap().report;
+        assert_eq!(report.origin.operation.as_deref(), Some("embed"));
+        assert_eq!(report.origin.provider.as_deref(), Some("mock"));
+        assert_eq!(report.origin.model.as_deref(), Some("mock-hash-1"));
+        assert_eq!(report.exchange.dispatch, DispatchState::Accepted);
+        assert_eq!(report.exchange.attempts, 1);
+        // The usage is the adapter's count, and an embedding call writes no tokens.
+        assert_eq!(
+            report.usage,
+            Usage {
+                output_tokens: Some(0),
+                ..adapter.count_tokens(&batch).await.unwrap()
+            }
+        );
+        assert_eq!(report.usage.input_tokens, Some(3));
+        assert_eq!(report.timing.started_at, "1994-11-06T08:49:37+00:00");
+        assert_eq!(report.timing.finished_at, report.timing.started_at);
+        assert_eq!(report.timing.elapsed_ms, 0);
+        // The clock the adapter was given times the report.
+        clock.advance(Duration::from_secs(1));
+        let later = adapter.embed(&batch).await.unwrap().report;
+        assert_eq!(later.timing.started_at, "1994-11-06T08:49:38+00:00");
     }
 }
 
@@ -113,17 +155,20 @@ mod local {
     }
     #[tokio::test]
     async fn the_local_model_counts_the_tokens_its_tokeniser_gives_it() {
-        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let adapter = LocalEmbeddingAdapter::open(fixture(), clock()).unwrap();
         let count = |batch: &[&str]| {
             let batch = texts(batch);
             let adapter = &adapter;
             async move { adapter.count_tokens(&batch).await.unwrap() }
         };
-        assert_eq!(count(&[]).await, 0);
-        assert_eq!(count(&["the cat sat on the mat"]).await, 6);
+        assert_eq!(count(&[]).await, Usage::input(0));
+        assert_eq!(count(&["the cat sat on the mat"]).await, Usage::input(6));
         // A word outside the vocabulary is not pooled, so it is not counted.
-        assert_eq!(count(&["the zebra sleeps"]).await, 2);
-        assert_eq!(count(&["The Cat", "", "where is the dog"]).await, 6);
+        assert_eq!(count(&["the zebra sleeps"]).await, Usage::input(2));
+        assert_eq!(
+            count(&["The Cat", "", "where is the dog"]).await,
+            Usage::input(6)
+        );
     }
 
     fn close(left: &[f32], right: &[f32]) -> bool {
@@ -136,13 +181,13 @@ mod local {
 
     #[tokio::test]
     async fn a_host_embeds_a_batch_of_texts_through_the_local_provider() {
-        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let adapter = LocalEmbeddingAdapter::open(fixture(), clock()).unwrap();
         let model = adapter.model();
         assert_eq!((model.provider.as_str(), model.dimension), ("local", 4));
 
         // In the fixture's vocabulary: cat 2, mat 3, dog 4, sat 5, on 6, the 7.
         let batch = texts(&["The cat sat on the mat", "dog", "zzz", ""]);
-        let vectors = adapter.embed(&batch).await.unwrap();
+        let vectors = adapter.embed(&batch).await.unwrap().vectors;
         assert_eq!(vectors.len(), 4);
         assert!(
             close(&vectors[0], &pooled(&[7, 2, 5, 6, 7, 3])),
@@ -154,35 +199,39 @@ mod local {
         // A text with no token of the model's vocabulary has the zero vector.
         assert_eq!(vectors[2], [0.0; 4]);
         assert_eq!(vectors[3], [0.0; 4]);
-        assert_eq!(adapter.embed(&[]).await.unwrap(), Vec::<Vec<f32>>::new());
+        assert_eq!(
+            adapter.embed(&[]).await.unwrap().vectors,
+            Vec::<Vec<f32>>::new()
+        );
     }
 
     #[tokio::test]
     async fn the_local_provider_returns_the_same_vector_for_the_same_text_and_model() {
-        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let adapter = LocalEmbeddingAdapter::open(fixture(), clock()).unwrap();
         let batch = texts(&["where is the cat", "the dog sleeps on a mat"]);
-        let first = adapter.embed(&batch).await.unwrap();
-        assert_eq!(adapter.embed(&batch).await.unwrap(), first);
+        let first = adapter.embed(&batch).await.unwrap().vectors;
+        assert_eq!(adapter.embed(&batch).await.unwrap().vectors, first);
 
         // Another adapter over the same files is the same model.
         let another = LocalEmbeddingAdapter::from_bytes(
             &read("config.json"),
             &read("tokenizer.json"),
             &read("model.safetensors"),
+            clock(),
         )
         .unwrap();
         assert_eq!(another.model(), adapter.model());
-        assert_eq!(another.embed(&batch).await.unwrap(), first);
+        assert_eq!(another.embed(&batch).await.unwrap().vectors, first);
 
         // A text's vector does not depend on the batch it is in.
         let reversed: Vec<String> = batch.iter().rev().cloned().collect();
-        let swapped = adapter.embed(&reversed).await.unwrap();
+        let swapped = adapter.embed(&reversed).await.unwrap().vectors;
         assert_eq!(swapped, [first[1].clone(), first[0].clone()]);
     }
 
     #[tokio::test]
     async fn the_model_s_identifier_is_the_digest_of_its_files() {
-        let adapter = LocalEmbeddingAdapter::open(fixture()).unwrap();
+        let adapter = LocalEmbeddingAdapter::open(fixture(), clock()).unwrap();
         let id = adapter.model().id.clone();
         let hex = id.strip_prefix("sha256:").expect("a SHA-256 identifier");
         assert_eq!(hex.len(), 64);
@@ -196,29 +245,48 @@ mod local {
             &read("config.json"),
             &read("tokenizer.json"),
             &weights,
+            clock(),
         )
         .unwrap();
         assert_ne!(other.model().id, id);
         assert_eq!(other.model().dimension, 4);
         let text = texts(&["sleeps"]);
         assert_ne!(
-            other.embed(&text).await.unwrap(),
-            adapter.embed(&text).await.unwrap()
+            other.embed(&text).await.unwrap().vectors,
+            adapter.embed(&text).await.unwrap().vectors
         );
+    }
+
+    /// contracts/call-report.md, One report: the local provider reports the tokens its
+    /// model pooled.
+    #[tokio::test]
+    async fn the_local_provider_reports_the_tokens_it_pooled() {
+        let adapter = LocalEmbeddingAdapter::open(fixture(), clock()).unwrap();
+        let batch = texts(&["the cat sat on the mat", "the zebra sleeps"]);
+        let report = adapter.embed(&batch).await.unwrap().report;
+        assert_eq!(report.origin.operation.as_deref(), Some("embed"));
+        assert_eq!(report.origin.provider.as_deref(), Some("local"));
+        assert_eq!(report.origin.model.as_ref(), Some(&adapter.model().id));
+        assert_eq!(report.usage.input_tokens, Some(8));
+        assert_eq!(report.usage.output_tokens, Some(0));
     }
 
     #[test]
     fn a_model_that_cannot_be_read_or_loaded_is_refused() {
-        let missing = LocalEmbeddingAdapter::open(fixture().join("absent"))
+        let missing = LocalEmbeddingAdapter::open(fixture().join("absent"), clock())
             .err()
             .unwrap();
         assert_eq!(missing.kind, ErrorKind::InvalidRequest);
         assert!(missing.to_string().contains("config.json"), "{missing}");
 
-        let unloadable =
-            LocalEmbeddingAdapter::from_bytes(&read("config.json"), &read("tokenizer.json"), b"")
-                .err()
-                .unwrap();
+        let unloadable = LocalEmbeddingAdapter::from_bytes(
+            &read("config.json"),
+            &read("tokenizer.json"),
+            b"",
+            clock(),
+        )
+        .err()
+        .unwrap();
         assert_eq!(unloadable.kind, ErrorKind::InvalidRequest);
         assert!(
             unloadable.to_string().contains("cannot be loaded"),

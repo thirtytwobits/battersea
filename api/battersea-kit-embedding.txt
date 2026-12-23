@@ -99,21 +99,24 @@ impl battersea_kit_embedding::reference::LetterEmbedder
 pub fn battersea_kit_embedding::reference::LetterEmbedder::calls(&self) -> alloc::vec::Vec<usize>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::fail(&self, bool)
 pub fn battersea_kit_embedding::reference::LetterEmbedder::fail_counts(&self, bool)
-pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize) -> Self
+pub fn battersea_kit_embedding::reference::LetterEmbedder::model_of(usize) -> battersea_model::embedding::EmbeddingModel
+pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
+pub fn battersea_kit_embedding::reference::LetterEmbedder::report_nothing(&self, bool)
+pub fn battersea_kit_embedding::reference::LetterEmbedder::report_overhead(&self, u64)
 pub fn battersea_kit_embedding::reference::LetterEmbedder::vector(&self, &str) -> alloc::vec::Vec<f32>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::with_limit(self, usize) -> Self
 impl battersea_model::embedding::EmbeddingAdapter for battersea_kit_embedding::reference::LetterEmbedder
 pub fn battersea_kit_embedding::reference::LetterEmbedder::batch_limit(&self) -> core::option::Option<usize>
-pub fn battersea_kit_embedding::reference::LetterEmbedder::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit_embedding::reference::LetterEmbedder::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Usage, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::embedding::Embedded, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_embedding::reference::LetterEmbedder::model(&self) -> &battersea_model::embedding::EmbeddingModel
 impl !core::marker::Freeze for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::Send for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::Sync for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::Unpin for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::LetterEmbedder
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl !core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl !core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::From<T>
@@ -439,21 +442,24 @@ impl battersea_kit_embedding::reference::LetterEmbedder
 pub fn battersea_kit_embedding::reference::LetterEmbedder::calls(&self) -> alloc::vec::Vec<usize>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::fail(&self, bool)
 pub fn battersea_kit_embedding::reference::LetterEmbedder::fail_counts(&self, bool)
-pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize) -> Self
+pub fn battersea_kit_embedding::reference::LetterEmbedder::model_of(usize) -> battersea_model::embedding::EmbeddingModel
+pub fn battersea_kit_embedding::reference::LetterEmbedder::new(usize, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
+pub fn battersea_kit_embedding::reference::LetterEmbedder::report_nothing(&self, bool)
+pub fn battersea_kit_embedding::reference::LetterEmbedder::report_overhead(&self, u64)
 pub fn battersea_kit_embedding::reference::LetterEmbedder::vector(&self, &str) -> alloc::vec::Vec<f32>
 pub fn battersea_kit_embedding::reference::LetterEmbedder::with_limit(self, usize) -> Self
 impl battersea_model::embedding::EmbeddingAdapter for battersea_kit_embedding::reference::LetterEmbedder
 pub fn battersea_kit_embedding::reference::LetterEmbedder::batch_limit(&self) -> core::option::Option<usize>
-pub fn battersea_kit_embedding::reference::LetterEmbedder::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_kit_embedding::reference::LetterEmbedder::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f32>>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Usage, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit_embedding::reference::LetterEmbedder::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::embedding::Embedded, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_kit_embedding::reference::LetterEmbedder::model(&self) -> &battersea_model::embedding::EmbeddingModel
 impl !core::marker::Freeze for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::Send for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::Sync for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::Unpin for battersea_kit_embedding::reference::LetterEmbedder
 impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::LetterEmbedder
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl !core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
+impl !core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::LetterEmbedder
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::LetterEmbedder where ST: ?core::marker::Sized, DT: ?core::marker::Sized
 impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::LetterEmbedder where U: core::convert::From<T>

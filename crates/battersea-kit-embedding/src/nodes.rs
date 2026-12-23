@@ -236,22 +236,31 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
                 ));
             }
             let texts: Vec<String> = items.iter().map(|item| item.text.clone()).collect();
+            let counted = match embedder.count_tokens(&texts).await {
+                Ok(usage) => usage.input_tokens.ok_or_else(|| {
+                    battersea_model::Failure::from("The embedder counted no tokens.")
+                }),
+                Err(failure) => Err(failure),
+            };
             let estimate = SpendEstimate {
                 texts: texts.len() as u64,
-                tokens: embedder
-                    .count_tokens(&texts)
-                    .await
-                    .map_err(|failure| refuse(codes::PROVIDER_FAILED, failure))?,
+                tokens: counted.map_err(|failure| refuse(codes::PROVIDER_FAILED, failure))?,
             };
             let reservation = host.reserve(runtime, &node.id, estimate).await?;
             let embedded = match embedder.embed(&texts).await {
-                Ok(vectors) => check_embeddings(&model, texts.len(), &vectors).map(|()| vectors),
+                Ok(embedded) => {
+                    check_embeddings(&model, texts.len(), &embedded.vectors).map(|()| embedded)
+                }
                 Err(failure) => Err(failure),
             };
             let vectors = match embedded {
-                Ok(vectors) => {
-                    host.settle(runtime, reservation, estimate.tokens).await?;
-                    vectors
+                Ok(embedded) => {
+                    // The call's report settles it. The count stands where the report
+                    // states no tokens read.
+                    let read = embedded.report.usage.input_tokens;
+                    host.settle(runtime, reservation, read.unwrap_or(estimate.tokens))
+                        .await?;
+                    embedded.vectors
                 }
                 Err(failure) => {
                     host.settle(runtime, reservation, 0).await?;

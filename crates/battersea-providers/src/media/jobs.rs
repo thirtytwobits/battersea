@@ -92,8 +92,8 @@ pub(crate) struct RemoteJob {
     policy: MediaPollPolicy,
     reporter: Option<Arc<dyn MediaGenerationActivityReporter>>,
     slot_count: u8,
-    timing: Option<MediaTimingRecorder>,
-    completed_timing: Option<MediaProvenanceTiming>,
+    timing: Option<TimingRecorder>,
+    completed_timing: Option<battersea_model::Timing>,
     result: Option<MediaRenderResult>,
     cancel_attempted: bool,
 }
@@ -104,7 +104,7 @@ impl RemoteJob {
         submit_body: Value,
         reporter: Option<Arc<dyn MediaGenerationActivityReporter>>,
         slot_count: u8,
-        timing: MediaTimingRecorder,
+        timing: TimingRecorder,
     ) -> Result<Self, Failure> {
         let id = raw["id"]
             .as_str()
@@ -173,10 +173,7 @@ impl RemoteJob {
         }
         self.snapshot.status = update.status;
         if update.status.is_terminal() {
-            self.completed_timing = self
-                .timing
-                .take()
-                .map(MediaTimingRecorder::finish_client_estimate);
+            self.completed_timing = self.timing.take().map(TimingRecorder::finish);
         }
         self.snapshot.output_expires_at = update.expires_at;
         self.snapshot.expiry_is_estimate = update.expiry_is_estimate;
@@ -418,12 +415,29 @@ impl RemoteJob {
                 "Media job outputs expired during retrieval.",
             ));
         }
+        let timing = self.completed_timing.clone().ok_or_else(|| {
+            self.error(
+                ErrorKind::InvalidRequest,
+                "Media job has not reached a terminal state.",
+            )
+        })?;
         let result = MediaRenderResult {
-            provider_job_id: Some(self.snapshot.id.clone()),
             assets,
             provider_request: Some(self.submit_body.clone()),
             provider_response: Some(self.update.raw.clone()),
-            timing: self.completed_timing.clone(),
+            report: battersea_model::CallReport {
+                // Retrieval produced the result, whichever operation hands it on.
+                origin: battersea_model::Origin {
+                    operation: Some("media_retrieve".into()),
+                    ..self.transport.backend().origin()
+                },
+                exchange: battersea_model::Exchange {
+                    request_id: Some(self.snapshot.id.clone()),
+                    ..battersea_model::report::accepted(1)
+                },
+                usage: battersea_model::Usage::default(),
+                timing,
+            },
         };
         battersea_model::adapter::payload::check_payload(&result, self.transport.provider())?;
         self.snapshot.outputs_retrieved = true;

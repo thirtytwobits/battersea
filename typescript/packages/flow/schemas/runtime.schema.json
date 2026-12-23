@@ -335,6 +335,7 @@
     },
     "Money": {
       "additionalProperties": false,
+      "description": "An amount of one currency, in millionths of its unit.",
       "properties": {
         "currency": {
           "type": "string"
@@ -1154,25 +1155,38 @@
     },
     "Usage": {
       "additionalProperties": false,
+      "description": "What a model call read and wrote. A figure the provider does not report is absent. A count\ntaken before a call states the figures it knows in the same record.",
       "properties": {
         "cache_write_input_tokens": {
+          "description": "The input tokens the provider wrote to its cache.",
           "maximum": 9007199254740991,
           "minimum": 0,
           "type": "integer"
         },
         "cached_input_tokens": {
+          "description": "The input tokens the provider read from its cache.",
           "maximum": 9007199254740991,
           "minimum": 0,
           "type": "integer"
         },
+        "cost": {
+          "$ref": "#/$defs/Money",
+          "description": "The provider's own charge for the call, where it reports one."
+        },
         "input_tokens": {
-          "description": "Inclusive of cache reads and writes.",
+          "description": "The tokens the model read, inclusive of cache reads and writes.",
           "maximum": 9007199254740991,
           "minimum": 0,
           "type": "integer"
         },
         "output_tokens": {
-          "description": "Inclusive of billed reasoning tokens.",
+          "description": "The tokens the model wrote, inclusive of billed reasoning tokens.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reasoning_output_tokens": {
+          "description": "The output tokens the model spent reasoning.",
           "maximum": 9007199254740991,
           "minimum": 0,
           "type": "integer"

@@ -1,7 +1,7 @@
 use super::{
     read_u64_option_opt, with_estimated_generation_progress, within_request_deadline,
     MediaBackendConfig, MediaGenerationActivityReporter, MediaGenerationActivityUpdate,
-    MediaGenerationAdapter, MediaRenderRequest, MediaRenderResult, MediaTimingRecorder,
+    MediaGenerationAdapter, MediaRenderRequest, MediaRenderResult, TimingRecorder,
 };
 use crate::adapter::error::Failure;
 use crate::http_payload::BoundedResponse as _;
@@ -112,7 +112,7 @@ impl MediaGenerationAdapter for OpenAiMediaGenerator {
     ) -> Result<super::MediaSubmission, Failure> {
         self.render(prepared, cancellation, activity_reporter, batch_reporter)
             .await
-            .map(super::MediaSubmission::Complete)
+            .map(|result| super::MediaSubmission::Complete(Box::new(result)))
     }
 }
 impl OpenAiMediaGenerator {
@@ -155,7 +155,7 @@ impl OpenAiMediaGenerator {
         let target_asset_count = usize::from(requested_asset_count);
         let stream_partial_images = provider_request["stream"].as_bool().unwrap_or(false);
         let partial_images = provider_request["partial_images"].as_u64().unwrap_or(0) as u8;
-        let mut timing = MediaTimingRecorder::start(self.clock.clone());
+        let mut timing = TimingRecorder::start(self.clock.clone());
         let (phase_started_at, phase_started_instant) = timing.now();
         let response = if stream_partial_images {
             let request_future = within_request_deadline(
@@ -204,6 +204,7 @@ impl OpenAiMediaGenerator {
             phase_started_instant,
         );
         let provider_response = serde_json::to_value(&response).ok();
+        let usage = image_usage(response.usage.as_ref());
 
         let output_format = response
             .output_format
@@ -255,12 +256,29 @@ impl OpenAiMediaGenerator {
             .collect::<Result<Vec<_>, Failure>>()?;
 
         Ok(MediaRenderResult {
-            provider_job_id: None,
             assets,
             provider_request: Some(provider_request),
             provider_response,
-            timing: Some(timing.finish_client_estimate()),
+            report: timing.report(
+                self.backend.origin(),
+                battersea_model::report::accepted(1),
+                usage,
+            ),
         })
+    }
+}
+
+/// The token usage an image response states.
+fn image_usage(usage: Option<&Value>) -> battersea_model::Usage {
+    let tokens = |name| {
+        usage
+            .and_then(|usage| usage.get(name))
+            .and_then(Value::as_u64)
+    };
+    battersea_model::Usage {
+        input_tokens: tokens("input_tokens"),
+        output_tokens: tokens("output_tokens"),
+        ..battersea_model::Usage::default()
     }
 }
 

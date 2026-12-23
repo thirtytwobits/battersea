@@ -8,7 +8,10 @@ use crate::{
 };
 use async_trait::async_trait;
 use battersea_kit::{ManualClock, ReferenceHost};
-use battersea_model::{Clock, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure};
+use battersea_model::{
+    report, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure, TimingRecorder,
+    Usage,
+};
 use battersea_runtime::Run;
 use battersea_runtime::{Error, HandlerRegistry};
 use battersea_work::{Coordinator, Digest, MemoryStore, ScopeId, SubjectId};
@@ -16,7 +19,7 @@ use serde_json::Value;
 use std::{
     collections::BTreeMap,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex, MutexGuard, PoisonError,
     },
 };
@@ -52,10 +55,11 @@ pub struct State {
 }
 impl State {
     /// A run on `scope` with a store of its own, whose coordinator reads `clock` and whose
-    /// embedder is `LetterEmbedder::new(4)`.
+    /// embedder is [`LetterEmbedder`] of four components on that clock.
     pub fn new(scope: impl Into<ScopeId>, clock: Arc<dyn Clock>) -> Self {
         let passes = vec![pass::pass(Digest::of([pass::PASS]), BATCH)];
-        let work = Coordinator::new(MemoryStore::default(), clock, passes).expect("the kit's pass");
+        let work = Coordinator::new(MemoryStore::default(), clock.clone(), passes)
+            .expect("the kit's pass");
         Self {
             store: Arc::new(Mutex::new(Store {
                 items: BTreeMap::new(),
@@ -63,7 +67,7 @@ impl State {
                 work: Arc::new(work),
                 ledger: vec![],
                 budget: None,
-                embedder: Arc::new(LetterEmbedder::new(4)),
+                embedder: Arc::new(LetterEmbedder::new(4, clock)),
                 next: 0,
             })),
             run: RunState::new(scope.into()),
@@ -248,26 +252,49 @@ impl Port for ReferenceHost<State> {
 /// With four components, `a` is `[0, 1, 0, 0]` and `ab` is `[0, 1, 1, 0]`.
 pub struct LetterEmbedder {
     model: EmbeddingModel,
+    clock: Arc<dyn Clock>,
     limit: Option<usize>,
     calls: Mutex<Vec<usize>>,
     failing: AtomicBool,
     failing_counts: AtomicBool,
+    overhead: AtomicU64,
+    silent: AtomicBool,
 }
 impl LetterEmbedder {
-    /// An embedder of `dimension` components with no batch limit, whose model is
-    /// `reference`, `letters-DIMENSION`.
-    pub fn new(dimension: usize) -> Self {
+    /// The model of an embedder of `dimension` components: `reference`,
+    /// `letters-DIMENSION`.
+    pub fn model_of(dimension: usize) -> EmbeddingModel {
+        EmbeddingModel {
+            provider: "reference".into(),
+            id: format!("letters-{dimension}"),
+            dimension,
+        }
+    }
+    /// An embedder of `dimension` components with no batch limit, whose reports are timed
+    /// by `clock` and state the tokens it counts.
+    pub fn new(dimension: usize, clock: Arc<dyn Clock>) -> Self {
         Self {
-            model: EmbeddingModel {
-                provider: "reference".into(),
-                id: format!("letters-{dimension}"),
-                dimension,
-            },
+            model: Self::model_of(dimension),
+            clock,
             limit: None,
             calls: Mutex::default(),
             failing: AtomicBool::new(false),
             failing_counts: AtomicBool::new(false),
+            overhead: AtomicU64::new(0),
+            silent: AtomicBool::new(false),
         }
+    }
+    /// The tokens each report from now states beyond the embedder's count, as a provider
+    /// that reads tokens of its own does.
+    pub fn report_overhead(&self, tokens: u64) {
+        self.overhead.store(tokens, Ordering::SeqCst);
+    }
+    /// Whether each report from now states no usage.
+    pub fn report_nothing(&self, silent: bool) {
+        self.silent.store(silent, Ordering::SeqCst);
+    }
+    fn bytes(texts: &[String]) -> u64 {
+        texts.iter().map(|text| text.len() as u64).sum()
     }
     /// This embedder, taking at most `limit` texts in one call and refusing more.
     pub fn with_limit(mut self, limit: usize) -> Self {
@@ -308,7 +335,7 @@ impl EmbeddingAdapter for LetterEmbedder {
         self.limit
     }
     /// One token for each byte of each text.
-    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure> {
+    async fn count_tokens(&self, texts: &[String]) -> Result<Usage, Failure> {
         if self.failing_counts.load(Ordering::SeqCst) {
             return Err(Failure::new(
                 "reference",
@@ -316,9 +343,10 @@ impl EmbeddingAdapter for LetterEmbedder {
                 ErrorKind::Mock,
             ));
         }
-        Ok(texts.iter().map(|text| text.len() as u64).sum())
+        Ok(Usage::input(Self::bytes(texts)))
     }
-    async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure> {
+    async fn embed(&self, texts: &[String]) -> Result<Embedded, Failure> {
+        let timer = TimingRecorder::start(self.clock.clone());
         self.calls
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -338,7 +366,18 @@ impl EmbeddingAdapter for LetterEmbedder {
             )
             .with_context("texts", texts.len()));
         }
-        Ok(texts.iter().map(|text| self.vector(text)).collect())
+        let usage = if self.silent.load(Ordering::SeqCst) {
+            Usage::default()
+        } else {
+            Usage {
+                output_tokens: Some(0),
+                ..Usage::input(Self::bytes(texts) + self.overhead.load(Ordering::SeqCst))
+            }
+        };
+        Ok(Embedded {
+            vectors: texts.iter().map(|text| self.vector(text)).collect(),
+            report: timer.report(self.model.origin(), report::accepted(1), usage),
+        })
     }
 }
 

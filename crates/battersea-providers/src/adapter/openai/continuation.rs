@@ -18,6 +18,11 @@ struct Checkpoint {
     /// Exact input sent for this turn, including the preceding tool-result projections.
     input: Vec<Value>,
     response: Value,
+    /// When the step that created a background response began, on the adapter's clock. The
+    /// checkpoint of a pending response states it, and the step that retrieves the response
+    /// complete times the turn from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    started_at: Option<String>,
 }
 
 fn durable_includes(request: &ConversationRequest) -> Vec<&'static str> {
@@ -107,7 +112,7 @@ impl OpenAiEngineAdapter {
             crate::content::messages("openai", &self.backend.provider, &request.shared.messages)?;
         if let Some(state) = state {
             let checkpoint = decode(state)?;
-            if checkpoint.version != 1
+            if checkpoint.version != 2
                 || checkpoint.binding != binding
                 || checkpoint.request_revision
                     != configuration_digest(&serde_json::to_value(request).expect("request"))
@@ -219,7 +224,6 @@ impl OpenAiEngineAdapter {
         for event in &mut actual {
             match event {
                 EngineTextStreamEvent::MessageStart { turn_index } => *turn_index = 0,
-                EngineTextStreamEvent::TokenUsage { usage } => usage.turn_index = 0,
                 EngineTextStreamEvent::ContentBlock {
                     block: ContentBlock::Native { origin, .. },
                 } if origin != &binding.origin => {
@@ -228,7 +232,8 @@ impl OpenAiEngineAdapter {
                 _ => (),
             }
         }
-        if actual != expected {
+        // A turn the registry reported states its usage in the report.
+        if battersea_model::split_usage(&actual) != battersea_model::split_usage(&expected) {
             return Err(invalid(
                 "Responses events differ from retained provider evidence.",
             ));
@@ -371,7 +376,8 @@ impl OpenAiEngineAdapter {
         )
         .await;
         let checkpoint = Checkpoint {
-            version: 1,
+            version: 2,
+            started_at: None,
             binding,
             request_revision: configuration_digest(
                 &serde_json::to_value(request).expect("request"),
