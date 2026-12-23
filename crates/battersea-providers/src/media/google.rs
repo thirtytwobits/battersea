@@ -167,7 +167,6 @@ impl GoogleMediaGenerator {
             assets: vec![asset],
             provider_request: Some(body),
             report: timing.report(
-                self.backend.origin(),
                 battersea_model::Exchange {
                     request_id: payload.id.clone(),
                     ..battersea_model::report::accepted(1)

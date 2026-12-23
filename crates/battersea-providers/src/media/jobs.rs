@@ -429,7 +429,7 @@ impl RemoteJob {
                 // Retrieval produced the result, whichever operation hands it on.
                 origin: battersea_model::Origin {
                     operation: Some("media_retrieve".into()),
-                    ..self.transport.backend().origin()
+                    ..Default::default()
                 },
                 exchange: battersea_model::Exchange {
                     request_id: Some(self.snapshot.id.clone()),

@@ -570,16 +570,17 @@ impl EngineAdapter for ScriptedEngine {
                         Item::Wait(duration) => sleep(clock.as_ref(), duration).await,
                         Item::Event(event) => return Some((*event, (items, clock, timer))),
                         Item::Report(usage) => {
-                            let report = timer.report(
-                                Origin {
+                            // The scripted engine is admitted by no registry, so it names
+                            // the origin of its own reports.
+                            let report = battersea_model::CallReport {
+                                origin: Origin {
                                     operation: Some("stream_text".into()),
                                     provider: Some("reference".into()),
                                     backend: Some("scripted".into()),
                                     model: Some("scripted".into()),
                                 },
-                                report::accepted(1),
-                                usage,
-                            );
+                                ..timer.report(report::accepted(1), usage)
+                            };
                             // The next request's time starts where this one's ends.
                             let timer = TimingRecorder::start(clock.clone());
                             let event = EngineTextStreamEvent::Report {

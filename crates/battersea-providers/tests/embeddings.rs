@@ -1,10 +1,53 @@
 //! The clauses of `contracts/embeddings.md` on the mock and the local provider.
-use battersea_model::{Clock, DispatchState, ErrorKind, ManualClock, Usage};
+use battersea_model::{
+    Clock, DispatchState, EmbeddingBackendConfig, EmbeddingProvider, ErrorKind, Failure,
+    ManualClock, Origin, ProviderRegistry, Usage,
+};
 use battersea_providers::embedding::*;
+use serde_json::{json, Value};
 use std::{sync::Arc, time::Duration};
 
 fn clock() -> Arc<dyn Clock> {
     Arc::new(ManualClock::new(0))
+}
+
+/// The adapter a registry builds for the backend `library` of `provider` with `options`.
+fn built(
+    provider: EmbeddingProvider,
+    options: Value,
+    clock: Arc<dyn Clock>,
+) -> Result<Arc<dyn EmbeddingAdapter>, Failure> {
+    bounded(provider, options, None, clock)
+}
+
+/// The adapter [`built`] builds, with the deadline `timeout_ms` on each of its calls.
+fn bounded(
+    provider: EmbeddingProvider,
+    options: Value,
+    timeout_ms: Option<u64>,
+    clock: Arc<dyn Clock>,
+) -> Result<Arc<dyn EmbeddingAdapter>, Failure> {
+    let mut registry = ProviderRegistry::default();
+    registry.register_embedding("configured", provider)?;
+    registry.create_embedding(
+        EmbeddingBackendConfig {
+            id: "library".into(),
+            provider: "configured".into(),
+            timeout_ms,
+            options: serde_json::from_value(options).unwrap(),
+        },
+        clock,
+    )
+}
+
+/// The origin of an `embed` call on the backend [`built`] configures, running `model`.
+fn origin(model: &str) -> Origin {
+    Origin {
+        operation: Some("embed".into()),
+        provider: Some("configured".into()),
+        backend: Some("library".into()),
+        model: Some(model.into()),
+    }
 }
 
 fn texts(texts: &[&str]) -> Vec<String> {
@@ -91,13 +134,24 @@ mod mock {
     /// usage and the timing.
     #[tokio::test]
     async fn the_mock_reports_its_origin_exchange_usage_and_timing() {
+        let provider = MockEmbeddingAdapter::provider;
+        // A backend that states no dimension, a dimension of zero or an option the mock
+        // does not read is refused.
+        for options in [
+            json!({}),
+            json!({"dimension": 0}),
+            json!({"dimension": 4, "other": 1}),
+        ] {
+            let refused = built(provider(), options, clock()).err().unwrap();
+            assert_eq!(refused.kind, ErrorKind::InvalidRequest);
+        }
         let clock = Arc::new(ManualClock::new(784_111_777_000));
-        let adapter = MockEmbeddingAdapter::new(4, clock.clone()).unwrap();
+        let adapter = built(provider(), json!({"dimension": 4}), clock.clone()).unwrap();
         let batch = texts(&["cat", "the cat"]);
-        let report = adapter.embed(&batch).await.unwrap().report;
-        assert_eq!(report.origin.operation.as_deref(), Some("embed"));
-        assert_eq!(report.origin.provider.as_deref(), Some("mock"));
-        assert_eq!(report.origin.model.as_deref(), Some("mock-hash-1"));
+        let embedded = adapter.embed(&batch).await.unwrap();
+        assert_eq!(embedded.vectors[0].len(), 4);
+        let report = embedded.report;
+        assert_eq!(report.origin, origin("mock-hash-1"));
         assert_eq!(report.exchange.dispatch, DispatchState::Accepted);
         assert_eq!(report.exchange.attempts, 1);
         // The usage is the adapter's count, and an embedding call writes no tokens.
@@ -261,14 +315,57 @@ mod local {
     /// model pooled.
     #[tokio::test]
     async fn the_local_provider_reports_the_tokens_it_pooled() {
-        let adapter = LocalEmbeddingAdapter::open(fixture(), clock()).unwrap();
+        let options = json!({"directory": fixture()});
+        let adapter = built(LocalEmbeddingAdapter::provider(), options, clock()).unwrap();
         let batch = texts(&["the cat sat on the mat", "the zebra sleeps"]);
         let report = adapter.embed(&batch).await.unwrap().report;
-        assert_eq!(report.origin.operation.as_deref(), Some("embed"));
-        assert_eq!(report.origin.provider.as_deref(), Some("local"));
-        assert_eq!(report.origin.model.as_ref(), Some(&adapter.model().id));
+        assert_eq!(report.origin, origin(&adapter.model().id));
         assert_eq!(report.usage.input_tokens, Some(8));
         assert_eq!(report.usage.output_tokens, Some(0));
+    }
+
+    /// contracts/embeddings.md, Local provider: the adapter yields to the host after every
+    /// 64 texts of a call, so the backend's deadline is observed while the model works.
+    #[tokio::test]
+    async fn the_local_provider_yields_to_its_backend_s_deadline_while_it_works() {
+        let clock = Arc::new(ManualClock::new(0));
+        let options = json!({"directory": fixture()});
+        let adapter = bounded(
+            LocalEmbeddingAdapter::provider(),
+            options,
+            Some(20),
+            clock.clone(),
+        )
+        .unwrap();
+        // Four strides of 64 texts: the adapter yields three times.
+        let batch = vec!["the cat".to_owned(); 200];
+
+        // With the clock at rest, both calls complete.
+        assert_eq!(adapter.embed(&batch).await.unwrap().vectors.len(), 200);
+        assert_eq!(
+            adapter.count_tokens(&batch).await.unwrap(),
+            Usage::input(400)
+        );
+
+        // The first stride ends in a yield. The clock passes the deadline there, and the
+        // call fails at its next yield with strides still to work on.
+        let mut embedding = adapter.embed(&batch);
+        assert!(futures_util::poll!(&mut embedding).is_pending());
+        clock.advance(Duration::from_millis(20));
+        let failure = embedding.await.unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Timeout);
+        assert_eq!(failure.origin.operation.as_deref(), Some("embed"));
+
+        let mut counting = adapter.count_tokens(&batch);
+        assert!(futures_util::poll!(&mut counting).is_pending());
+        clock.advance(Duration::from_millis(20));
+        let failure = counting.await.unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Timeout);
+        assert_eq!(failure.origin.operation.as_deref(), Some("count_tokens"));
+
+        // A call of one stride never yields: it completes on its first poll.
+        let one = vec!["the cat".to_owned(); 64];
+        assert!(futures_util::poll!(&mut adapter.embed(&one)).is_ready());
     }
 
     #[test]

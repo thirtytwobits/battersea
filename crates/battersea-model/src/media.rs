@@ -190,18 +190,6 @@ pub struct MediaBackendConfig {
     pub long_description: String,
 }
 
-impl MediaBackendConfig {
-    /// The origin of a call on the backend. The registry names the call's operation.
-    pub fn origin(&self) -> crate::Origin {
-        crate::Origin {
-            operation: None,
-            provider: Some(self.provider.clone()),
-            backend: Some(self.id.clone()),
-            model: Some(self.model.clone()),
-        }
-    }
-}
-
 use crate::Failure;
 use async_trait::async_trait;
 use serde_json::Value;

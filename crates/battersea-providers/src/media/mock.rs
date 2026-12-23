@@ -176,7 +176,6 @@ impl MockMediaGenerator {
                 provider_request: Some(provider_request),
                 provider_response: Some(provider_response),
                 report: timing.report(
-                    self.backend.origin(),
                     battersea_model::Exchange {
                         request_id: Some("mock-job".to_string()),
                         ..battersea_model::report::accepted(1)
@@ -261,7 +260,6 @@ impl MockMediaGenerator {
             provider_request: Some(provider_request),
             provider_response: Some(provider_response),
             report: timing.report(
-                self.backend.origin(),
                 battersea_model::Exchange {
                     request_id: Some("mock-job".to_string()),
                     ..battersea_model::report::accepted(1)

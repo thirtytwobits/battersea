@@ -10,6 +10,7 @@ pub struct battersea_providers::embedding::LocalEmbeddingAdapter
 impl battersea_providers::embedding::LocalEmbeddingAdapter
 pub fn battersea_providers::embedding::LocalEmbeddingAdapter::from_bytes(&[u8], &[u8], &[u8], alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> core::result::Result<Self, battersea_failure::Failure>
 pub fn battersea_providers::embedding::LocalEmbeddingAdapter::open(impl core::convert::AsRef<std::path::Path>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> core::result::Result<Self, battersea_failure::Failure>
+pub fn battersea_providers::embedding::LocalEmbeddingAdapter::provider() -> battersea_model::registry::EmbeddingProvider
 impl battersea_model::embedding::EmbeddingAdapter for battersea_providers::embedding::LocalEmbeddingAdapter
 pub fn battersea_providers::embedding::LocalEmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Usage, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_providers::embedding::LocalEmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::embedding::Embedded, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
@@ -60,6 +61,7 @@ pub fn battersea_providers::embedding::LocalEmbeddingAdapter::vzip(self) -> V
 pub struct battersea_providers::embedding::MockEmbeddingAdapter
 impl battersea_providers::embedding::MockEmbeddingAdapter
 pub fn battersea_providers::embedding::MockEmbeddingAdapter::new(usize, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> core::result::Result<Self, battersea_failure::Failure>
+pub fn battersea_providers::embedding::MockEmbeddingAdapter::provider() -> battersea_model::registry::EmbeddingProvider
 impl battersea_model::embedding::EmbeddingAdapter for battersea_providers::embedding::MockEmbeddingAdapter
 pub fn battersea_providers::embedding::MockEmbeddingAdapter::count_tokens<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Usage, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_providers::embedding::MockEmbeddingAdapter::embed<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [alloc::string::String]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::embedding::Embedded, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait

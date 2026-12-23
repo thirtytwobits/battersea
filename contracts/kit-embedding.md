@@ -194,8 +194,8 @@ port's coordinator.
 | `empty` | A scope without vectors yields no neighbours |
 
 The example host keeps vectors in files under a directory it owns, one file per scope, and
-runs the suite against them. Its standalone run embeds through the providers'
-`MockEmbeddingAdapter`.
+runs the suite against them. Its standalone run embeds through the providers' mock, built by
+the `ProviderRegistry` from an `EmbeddingBackendConfig`.
 
 ## Boundary
 

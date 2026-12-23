@@ -17,6 +17,9 @@
   emits no empty usage event at a turn's start. The tool loop and the OpenAI background
   streams announce each request's timing with `RequestFinished`, which the registry reports.
 - `EngineAdapter::count_text_stream_input_tokens` is `count_tokens` and returns `Usage`.
+- `TimingRecorder::report` takes no origin. An adapter supplies a report's exchange, usage and
+  timing, and the `ProviderRegistry` that builds the adapter names the origin on its reports
+  and failures. `EmbeddingModel::origin` and `MediaBackendConfig::origin` are removed.
 - The Responses checkpoint codec is version 2: the checkpoint of a pending background response
   states when it was created, and the turn that completes it is timed from then. A version 1
   checkpoint is refused.
@@ -73,13 +76,18 @@
   provider counts with the model's tokeniser; the mock estimates a token for every four
   characters. `embed` returns the vectors with the call's report, and the embedding kit
   settles a call with the tokens that report states.
+- `ProviderRegistry::register_embedding` and `create_embedding` build an embedding adapter
+  from an `EmbeddingBackendConfig`. The backend's deadline bounds each call on the host's
+  clock, and each report and failure names the backend. `MockEmbeddingAdapter::provider` and
+  `LocalEmbeddingAdapter::provider` are the providers' registrations.
 - `PriceCatalogue::from_litellm_json` imports embedding prices beside chat prices.
 - `battersea_kit::schema::embed_extension` places an application's extension schema in a
   kit record's schema.
 - `battersea_model::EmbeddingAdapter` turns a batch of texts into one vector for each, and
   reports its model's identifier and dimension. `battersea-providers` supplies
   `MockEmbeddingAdapter` and, behind the `local-embedding` feature, `LocalEmbeddingAdapter`,
-  which runs a Model2Vec model from files the host supplies with no network call. See
+  which runs a Model2Vec model from files the host supplies with no network call and yields
+  to the host after every 64 texts. See
   [the embeddings contract](contracts/embeddings.md).
 - `battersea-work` assigns work to runs over time: passes with on-change, threshold and idle
   due policies, entries, leased assignments, staleness on a changed recipe or digest, and a
