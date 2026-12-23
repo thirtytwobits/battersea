@@ -17,6 +17,7 @@ call's origin, its exchange with the provider, its usage and its timing.
 | Count | `count_tokens` on `EngineAdapter` and on `EmbeddingAdapter` |
 | Timing | `battersea_model::TimingRecorder` |
 | Cost | `battersea_telemetry::accounting::PriceCatalogue::cost` and `total` |
+| Spend | `battersea_model::Reservation`; `reserve` and `settle` on each kit's port; `battersea_telemetry::accounting::Price::ceiling` |
 
 ## Record
 
@@ -122,6 +123,28 @@ applies to its usage, as [observation and accounting](observability.md) states.
 `PriceCatalogue::total(reports)` prices each request on its own and adds the results. A total
 is unknown where any request's cost is.
 
+## Spend
+
+```rust
+pub struct Reservation {
+    pub id: String,
+    pub node: String,
+    pub estimate: Usage,
+}
+```
+
+A `Reservation` is spend an application set aside for one model call before the call is made.
+Its `estimate` is a `Usage`: the input tokens counted for the call and, where the call writes
+tokens, the most it may write. Each kit's port has the same two operations.
+`reserve(state, node, estimate)` returns the reservation or refuses it, and
+`settle(state, reservation, usage)` closes it with the usage the call's reports state.
+
+`Price::ceiling(estimate, requests)` is the most a call of that estimate may cost in
+`requests` provider requests. An estimate that leaves out a figure the price charges for has
+no ceiling. The accounting `Ledger` admits a call at that ceiling under the reservation's
+`id` and settles it with the cost of the call's reports, as
+[observation and accounting](observability.md) states.
+
 ## Verification
 
 | Clause | Distinguishing proof |
@@ -139,4 +162,5 @@ is unknown where any request's cost is.
 | Failure between requests | A tool's failure after its request reported carries the request's identifiers, and the request reports once |
 | Media job | A remote job's timing ends before its outputs are retrieved, and repeated retrieval returns the same report |
 | Cost | One catalogue prices a chat report, an embedding report and a media report; a provider's charge precedes the catalogue; tool rounds total with each request's charge and rounding |
-| Embedding spend | The embedding kit settles a call with the tokens its report states, and with the count where the report states none |
+| Spend | The conversation kit and the embedding kit reserve with a `Usage` estimate and settle with the usage reported; the embedding kit settles with the count where the report states no tokens, and with no usage where the call failed |
+| Ledger | The ledger admits a reservation at the ceiling of its estimate and settles it with the total cost of the call's reports; an estimate without an output figure has a ceiling only under a price that charges nothing for output |

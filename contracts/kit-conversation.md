@@ -68,9 +68,9 @@ The port assigns `id` and `created_at` when it stages a turn; a turn the kit emi
 staging has neither. `revision` counts the revisions applied to a committed turn, from zero.
 
 Port records that are not tokens: `CallRecord` (`node`, `status`, `reports`, the reservation
-it settled, `started_at`, `finished_at`) and `SpendEstimate` (`input_tokens`,
-`max_output_tokens`). `reports` holds the [report](call-report.md) of each provider request
-the call made, in order.
+it settled, `started_at`, `finished_at`). `reports` holds the [report](call-report.md) of each
+provider request the call made, in order. A reservation is the `battersea_model::Reservation`
+that [the call report](call-report.md) states.
 
 ## Port
 
@@ -93,7 +93,7 @@ pub trait Port: ExecutionHost {
     // Calls
     fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
     fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
-    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Error>;
+    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: Usage) -> Result<Reservation, Error>;
     async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: Usage) -> Result<(), Error>;
     async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error>;
 
@@ -132,7 +132,8 @@ accept, as `EngineChatParameters::max_tool_rounds` clamps it. It counts the requ
 tokens with `count_tokens`; an empty request measures zero without a count, and a count that
 states no input tokens is `conversation.provider_failed`. A count above `budget`
 refuses dispatch with the recoverable failure `conversation.over_budget`, fires `over_budget`,
-records the call and publishes a `status` with that outcome. It then reserves spend; a refused
+records the call and publishes a `status` with that outcome. It then reserves spend, with an
+estimate of the input tokens counted and the output tokens the call may write; a refused
 reservation is `conversation.spend_refused`. It streams through `start_provider`: each
 `TextDelta` is a `chat.raw` delta on `text`, each `ReasoningDelta` one on `reasoning`, tool
 events accumulate `tool_rounds`, and the stream's final text is the assistant `reply`. Each
@@ -291,7 +292,7 @@ sessions, storage and durable commits, with the story memory and media the
 | Names | `KIT.check` passes; a handler id, token type or class name outside `conversation` is refused |
 | Turn identity | A turn emitted by the prompt source has no id; the staged turn has the id the port assigned |
 | Budget | A request one token over `budget` is not dispatched; one at the budget is |
-| Spend | The usage of the stream's reports settles the reservation; a refused reservation dispatches nothing |
+| Spend | A call is reserved with its counted input tokens and its output limit; the usage of the stream's reports settles the reservation; a refused reservation dispatches nothing |
 | Reports | A call records the report of each provider request it made: one for a call without tools, one more for each tool round |
 | Cancellation | Cancelling mid-stream ends the activation cancelled with no call recorded, the reservation open and no reply staged |
 | Tool rounds | A scripted tool call runs through the plan's executor; the limit yields `conversation.tool_rounds_exhausted` |

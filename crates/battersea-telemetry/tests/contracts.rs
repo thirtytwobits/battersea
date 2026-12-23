@@ -1,4 +1,6 @@
-use battersea_model::{report, CallReport, ManualClock, Money, Origin, TimingRecorder, Usage};
+use battersea_model::{
+    report, CallReport, ManualClock, Money, Origin, Reservation, TimingRecorder, Usage,
+};
 use battersea_telemetry::{accounting::*, content::Content, view::*, Error};
 use std::{
     collections::BTreeMap,
@@ -478,6 +480,63 @@ fn a_catalogue_prices_chat_embedding_and_media_calls_from_their_reports() {
     // A media call that states neither has no known cost.
     let silent = reported("vendor", "video", Usage::default());
     assert!(catalogue.cost(&silent).unwrap().amount().is_none());
+}
+
+/// contracts/call-report.md, Spend: the ledger admits a reservation at the ceiling of its
+/// estimate and settles it with the cost of the call's reports.
+#[test]
+fn a_reservation_is_admitted_at_its_estimates_ceiling_and_settled_with_its_reports_cost() {
+    let catalogue = catalogue();
+    let price = &catalogue.prices["vendor/model"];
+    let read = |input, output| Usage {
+        output_tokens: Some(output),
+        ..Usage::input(input)
+    };
+    // A chat call that reads 10 tokens and may write 10, in at most two provider requests.
+    let chat = Reservation {
+        id: "reservation-1".into(),
+        node: "chat".into(),
+        estimate: read(10, 10),
+    };
+    let ceiling = price.ceiling(&chat.estimate, 2).unwrap();
+    assert_eq!(ceiling, money((10 + 10 * 2) * 2));
+    let mut ledger = Ledger::new(BTreeMap::from([("run".into(), money(100))]), 10).unwrap();
+    let budgets = || vec!["run".to_owned()];
+    ledger
+        .reserve(&chat.id, budgets(), ceiling.clone(), |_| Ok(()))
+        .unwrap();
+    // A second call of the same estimate does not fit beside the first.
+    assert!(ledger
+        .reserve("reservation-2", budgets(), ceiling, |_| Ok(()))
+        .is_err());
+    // The call made two requests, and their reports settle it. The fixture's price has a
+    // cache rate, so each report states its cache reads.
+    let billed = |input, output| Usage {
+        cached_input_tokens: Some(0),
+        ..read(input, output)
+    };
+    let reports = [
+        reported("vendor", "model", billed(10, 4)),
+        reported("vendor", "model", billed(12, 5)),
+    ];
+    let cost = catalogue.total(&reports).unwrap();
+    assert_eq!(cost.amount(), Some(&money((10 + 4 * 2) + (12 + 5 * 2))));
+    ledger.settle(&chat.id, cost, |_| Ok(())).unwrap();
+    let budget = &ledger.budgets["run"];
+    assert_eq!((budget.spent_micros, budget.reserved_micros), (40, 0));
+
+    // An embedding call's estimate states the tokens it reads and none it writes. A price
+    // that charges for output has no ceiling for it; an embedding price has.
+    let embedding = Usage::input(6);
+    assert!(price.ceiling(&embedding, 1).is_err());
+    let reads_only = Price {
+        input_micros_per_million: 500_000,
+        output_micros_per_million: 0,
+        cached_input_micros_per_million: None,
+        ..price.clone()
+    };
+    assert_eq!(reads_only.ceiling(&embedding, 1).unwrap(), money(3));
+    assert!(price.ceiling(&chat.estimate, 0).is_err());
 }
 
 #[test]

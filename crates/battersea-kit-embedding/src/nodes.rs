@@ -1,7 +1,7 @@
 //! Copyright (c) Scott A Dixon
 //!
 //! The kit's handlers, generic over the port they reach the application through.
-use crate::{codes, pass, Embedding, Item, Items, Neighbour, Port, SpendEstimate, Stored, Vectors};
+use crate::{codes, pass, Embedding, Item, Items, Neighbour, Port, Stored, Vectors};
 use async_trait::async_trait;
 use battersea_flow::{
     ports::effective_parameter_value,
@@ -10,7 +10,7 @@ use battersea_flow::{
     FlowNode, FlowNodeDefinition,
 };
 use battersea_kit::text::activation_text;
-use battersea_model::{check_embeddings, Failure};
+use battersea_model::{check_embeddings, Failure, Usage};
 use battersea_runtime::{error_codes, Error, NodeHandler, RegistryBuilder, Retained, Token};
 use battersea_work::{AssignmentId, Cost, Staged, SubjectId, Unit};
 use serde::{de::DeserializeOwned, Serialize};
@@ -242,11 +242,9 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
                 }),
                 Err(failure) => Err(failure),
             };
-            let estimate = SpendEstimate {
-                texts: texts.len() as u64,
-                tokens: counted.map_err(|failure| refuse(codes::PROVIDER_FAILED, failure))?,
-            };
-            let reservation = host.reserve(runtime, &node.id, estimate).await?;
+            let estimate =
+                Usage::input(counted.map_err(|failure| refuse(codes::PROVIDER_FAILED, failure))?);
+            let reservation = host.reserve(runtime, &node.id, estimate.clone()).await?;
             let embedded = match embedder.embed(&texts).await {
                 Ok(embedded) => {
                     check_embeddings(&model, texts.len(), &embedded.vectors).map(|()| embedded)
@@ -257,13 +255,13 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
                 Ok(embedded) => {
                     // The call's report settles it. The count stands where the report
                     // states no tokens read.
-                    let read = embedded.report.usage.input_tokens;
-                    host.settle(runtime, reservation, read.unwrap_or(estimate.tokens))
-                        .await?;
+                    let mut usage = estimate;
+                    usage.update(embedded.report.usage);
+                    host.settle(runtime, reservation, usage).await?;
                     embedded.vectors
                 }
                 Err(failure) => {
-                    host.settle(runtime, reservation, 0).await?;
+                    host.settle(runtime, reservation, Usage::default()).await?;
                     return Err(refuse(codes::PROVIDER_FAILED, failure));
                 }
             };

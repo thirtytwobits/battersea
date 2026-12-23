@@ -69,7 +69,8 @@ several provider requests totals the cost of each request priced on its own. An 
 catalogue holds chat and embedding prices.
 
 A host supplies a finite bound covering every provider turn, serialises admission, and persists
-the next ledger before dispatch. Every applicable budget reserves atomically. Reusing a request
+the next ledger before dispatch. `Price::ceiling` gives that bound for the estimate of a
+[reservation](call-report.md) and a number of provider requests. Every applicable budget reserves atomically. Reusing a request
 identity is a conflict, including after settlement. Settlement is idempotent. Unknown cost retains
 the reservation; only explicit reconciliation releases it. Actual provider overruns are charged
 in full and prevent further admission. Restoring a ledger checks its version and reconstructs

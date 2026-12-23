@@ -52,8 +52,9 @@ schema is `true`.
 A text that names no subject is a query: its `subject` and the `assignment` of its batch are
 absent. A vector carries the `subject` and the `extension` of the item it was made from.
 
-Port records that are not tokens: `Stored<X>` (`subject`, `model`, `vector`, `extension`),
-`SpendEstimate` (`texts`, `tokens`) and `Reservation` (`id`, `node`, `estimate`).
+Port records that are not tokens: `Stored<X>` (`subject`, `model`, `vector`, `extension`). A
+reservation is the `battersea_model::Reservation` that [the call report](call-report.md)
+states.
 
 `distance(a, b)` is the cosine distance of two vectors: 0 where they point the same way, 1
 where they are orthogonal and 2 where they are opposed. A vector with no length has no
@@ -72,8 +73,8 @@ pub trait Port: ExecutionHost {
 
     // Calls
     fn embedder(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EmbeddingAdapter>, Error>;
-    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Error>;
-    async fn settle(&self, state: &mut Self::State, reservation: Reservation, tokens: u64) -> Result<(), Error>;
+    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: Usage) -> Result<Reservation, Error>;
+    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: Usage) -> Result<(), Error>;
 
     // Vectors
     async fn stage(&self, state: &mut Self::State, vector: Stored<Self::Extension>) -> Result<(), Error>;
@@ -89,12 +90,11 @@ no text for is `embedding.unknown_subject`. `embedder` is the
 [embedding adapter](embeddings.md) the node calls. `work` is the coordinator that holds the
 kit's pass, over the application's `Store`.
 
-`reserve` sets spend aside for one call to the adapter, estimated as the number of texts and
-the tokens the adapter's `count_tokens` gives for them; a refusal is
-`embedding.spend_refused` and the call is not made. `settle` closes the reservation with the
-tokens the call read: those the call's [report](call-report.md) states, the estimate's where
-the report states none, or none where the call failed. The application prices a call from
-those counts.
+`reserve` sets spend aside for one call to the adapter, estimated as the input tokens the
+adapter's `count_tokens` gives for the call's texts; a refusal is `embedding.spend_refused`
+and the call is not made. `settle` closes the reservation with the usage the call's
+[report](call-report.md) states. A figure the report leaves out is the estimate's, and a call
+that failed settles with no usage. The application prices a call from that usage.
 
 `stage` holds a vector in the run. A scope holds one vector for each subject: a committed
 vector replaces the subject's earlier vector, whatever model made the earlier one. `nearest`
@@ -186,7 +186,7 @@ port's coordinator.
 
 | Case | Proves |
 |---|---|
-| `map` | The leased subjects are read, embedded in one call, staged against the assignment and committed on completion; the reservation is settled with the tokens the call's report states |
+| `map` | The leased subjects are read, embedded in one call, staged against the assignment and committed on completion; the reservation is settled with the usage the call's report states |
 | `replace` | A committed vector replaces the subject's vector made under another model |
 | `unknown-subject` | A leased subject without text fails the run with `embedding.unknown_subject`; nothing is reserved |
 | `unknown-assignment` | An assignment that is not open fails the run with `embedding.unknown_assignment` |
@@ -209,7 +209,7 @@ and durable commits.
 |---|---|
 | Names | `KIT.check` passes; a handler id outside `embedding` is refused |
 | Map pass | A run embeds the subjects its assignment leases; their entries are done only after the application reports the run committed |
-| Failure | A run whose adapter fails commits no vector and settles its reservation with no tokens; abandoning the assignment yields the same subjects again |
+| Failure | A run whose adapter fails commits no vector and settles its reservation with no usage; abandoning the assignment yields the same subjects again |
 | Token count | A run whose adapter cannot count its tokens fails with `embedding.provider_failed`; nothing is reserved, embedded or staged |
 | Change | A subject whose text is unchanged is not assigned again; one whose text changed is |
 | Batching | Five texts through an adapter with a limit of two make calls of two, two and one, each reserved and settled with its own token count; the vectors keep the items' order |

@@ -4,7 +4,7 @@
 //! application's host, reached through [`Port`] and [`Probe`] alone.
 use crate::{
     compaction, reference, register_handlers, register_token_types, CallRecord, Options, Port,
-    Reservation, Summary, ToolPlan, TranscriptId, Turn, KIT, MANIFEST,
+    Summary, ToolPlan, TranscriptId, Turn, KIT, MANIFEST,
 };
 use async_trait::async_trait;
 use battersea_flow::{registry::Registry, FlowExecutionLimits, FlowQueueLimits};
@@ -15,7 +15,7 @@ use battersea_kit::{
 };
 use battersea_model::{
     EngineLocalToolCall, EngineLocalToolDefinition, EngineLocalToolExecutor, EngineLocalToolResult,
-    Failure, Role,
+    Failure, Reservation, Role,
 };
 use battersea_runtime::Run;
 use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};

@@ -3,14 +3,12 @@
 //! The port on the kit's reference host: texts and vectors in memory, a deterministic
 //! embedder, a spend ledger and a work coordinator over an in-memory store. A run's staged
 //! vectors commit when its activation completes, without durability.
-use crate::{
-    codes, distance, pass, Item, Neighbour, Port, Reservation, RunState, SpendEstimate, Stored,
-};
+use crate::{codes, distance, pass, Item, Neighbour, Port, RunState, Stored};
 use async_trait::async_trait;
 use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{
-    report, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure, TimingRecorder,
-    Usage,
+    report, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure, Reservation,
+    TimingRecorder, Usage,
 };
 use battersea_runtime::Run;
 use battersea_runtime::{Error, HandlerRegistry};
@@ -39,7 +37,7 @@ pub struct Store {
     /// The coordinator of the kit's pass.
     pub work: Arc<Coordinator<MemoryStore>>,
     /// Settled reservations with the tokens each call read.
-    pub ledger: Vec<(Reservation, u64)>,
+    pub ledger: Vec<(Reservation, Usage)>,
     /// Tokens the host still lets runs reserve; `None` is unbounded.
     pub budget: Option<u64>,
     /// The embedder every call on this store reaches.
@@ -182,20 +180,21 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         node: &str,
-        estimate: SpendEstimate,
+        estimate: Usage,
     ) -> Result<Reservation, Error> {
+        let tokens = estimate.input_tokens.unwrap_or(0);
         let id = {
             let mut store = state.state.store();
             if let Some(budget) = store.budget {
-                if estimate.tokens > budget {
+                if tokens > budget {
                     return Err(refuse(
                         codes::SPEND_REFUSED,
                         Failure::from("Tokens exceed the budget the host allows.")
-                            .with_context("tokens", estimate.tokens)
+                            .with_context("tokens", tokens)
                             .with_context("budget", budget),
                     ));
                 }
-                store.budget = Some(budget - estimate.tokens);
+                store.budget = Some(budget - tokens);
             }
             store.next += 1;
             format!("reservation-{}", store.next)
@@ -212,7 +211,7 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         reservation: Reservation,
-        tokens: u64,
+        usage: Usage,
     ) -> Result<(), Error> {
         let open = &mut state.state.run.reservations;
         let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
@@ -222,7 +221,7 @@ impl Port for ReferenceHost<State> {
             ));
         };
         open.remove(position);
-        state.state.store().ledger.push((reservation, tokens));
+        state.state.store().ledger.push((reservation, usage));
         Ok(())
     }
     async fn stage(&self, state: &mut Self::State, vector: Stored<Extension>) -> Result<(), Error> {

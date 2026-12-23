@@ -2,11 +2,10 @@
 //!
 //! The port: what an application supplies for the kit's handlers, in the kit's terms.
 use crate::{
-    CallRecord, Memory, Reservation, Revision, RunState, SpendEstimate, Summary, ToolPlan,
-    TranscriptId, Turn, TurnId,
+    CallRecord, Memory, Revision, RunState, Summary, ToolPlan, TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
-use battersea_model::{Clock, EngineAdapter, Usage};
+use battersea_model::{Clock, EngineAdapter, Reservation, Usage};
 use battersea_runtime::Error;
 use battersea_runtime::ExecutionHost;
 use battersea_work::Coordinator;
@@ -65,14 +64,15 @@ pub trait Port: ExecutionHost {
     fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
     /// The tools `node` offers the model.
     fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
-    /// Sets spend aside for a call; a refusal is `conversation.spend_refused`.
+    /// Sets spend aside for a call, estimated as the input tokens counted for it and the
+    /// output tokens it may write; a refusal is `conversation.spend_refused`.
     async fn reserve(
         &self,
         state: &mut Self::State,
         node: &str,
-        estimate: SpendEstimate,
+        estimate: Usage,
     ) -> Result<Reservation, Error>;
-    /// Settles a reservation with what the call used.
+    /// Settles a reservation with the usage the call's reports state together.
     async fn settle(
         &self,
         state: &mut Self::State,

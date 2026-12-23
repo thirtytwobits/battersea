@@ -3,8 +3,8 @@
 //! The kit's records and token types. Each record carries the application's extension at
 //! `extension`; timestamps are milliseconds since the Unix epoch on the port's clock.
 use battersea_model::{
-    CallReport, ContentBlock, EngineLocalToolDefinition, EngineLocalToolExecutor, Role,
-    ToolCallEvidence, Usage,
+    CallReport, ContentBlock, EngineLocalToolDefinition, EngineLocalToolExecutor, Reservation,
+    Role, ToolCallEvidence, Usage,
 };
 use battersea_work::AssignmentId;
 use schemars::JsonSchema;
@@ -185,22 +185,6 @@ pub struct ToolRound {
     pub calls: Vec<ToolCall>,
 }
 
-/// What a chat call expects to spend.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct SpendEstimate {
-    pub input_tokens: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_output_tokens: Option<u64>,
-}
-
-/// Spend the port set aside for one call, settled with the call's usage.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Reservation {
-    pub id: String,
-    pub node: String,
-    pub estimate: SpendEstimate,
-}
-
 /// One chat call the port records.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct CallRecord {
@@ -260,7 +244,7 @@ pub struct RunState<X> {
 }
 impl<X> RunState<X> {
     /// The version of a run's serialised form: this state and the kit's tokens the run holds.
-    pub const STATE_VERSION: u32 = 2;
+    pub const STATE_VERSION: u32 = 3;
     /// A run on `transcript` that has done nothing.
     pub fn new(transcript: TranscriptId) -> Self {
         Self {

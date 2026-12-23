@@ -242,15 +242,27 @@ impl Price {
         })?;
         self.amount(numerator).map(Some)
     }
-    /// Host supplies a bound covering every provider turn, including tool rounds.
-    pub fn ceiling(&self, input_tokens: u64, output_tokens: u64, requests: u32) -> Result<Money> {
+    /// The most a call may cost. `estimate` states the input tokens the call reads and the
+    /// output tokens it may write, as a reservation's estimate does, and `requests` bounds
+    /// the call's provider requests, tool rounds included. An estimate that leaves out a
+    /// figure this price charges for has no ceiling.
+    pub fn ceiling(&self, estimate: &Usage, requests: u32) -> Result<Money> {
         if requests == 0 {
             return Err(Error::Invalid("Request bound must be positive".into()));
         }
+        let bound = |figure: Option<u64>, rate: u64| match figure {
+            Some(tokens) => Ok(tokens),
+            None if rate == 0 => Ok(0),
+            None => Err(Error::Invalid(
+                "Estimate leaves out a figure the price charges for".into(),
+            )),
+        };
         let rate = self
             .input_micros_per_million
             .max(self.cached_input_micros_per_million.unwrap_or(0))
             .max(self.cache_write_input_micros_per_million.unwrap_or(0));
+        let input_tokens = bound(estimate.input_tokens, rate)?;
+        let output_tokens = bound(estimate.output_tokens, self.output_micros_per_million)?;
         let numerator = (u128::from(input_tokens) * u128::from(rate))
             .checked_add(u128::from(output_tokens) * u128::from(self.output_micros_per_million))
             .ok_or(Error::Overflow)?;

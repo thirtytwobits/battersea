@@ -11,11 +11,11 @@ use battersea_kit_embedding::conformance::{LetterEmbedder, SCOPE};
 use battersea_kit_embedding::{
     codes,
     conformance::{register_for_suite, Probe, Snapshot, MAP, SEARCH},
-    pass, reference, register_handlers, Item, Neighbour, Port, Reservation, RunState,
-    SpendEstimate, Stored, MANIFEST, NAME,
+    pass, reference, register_handlers, Item, Neighbour, Port, RunState, Stored, MANIFEST, NAME,
 };
 use battersea_model::{
     EmbeddingAdapter, EmbeddingBackendConfig, EmbeddingModel, Failure, ProviderRegistry,
+    Reservation, Usage,
 };
 use battersea_providers::embedding::MockEmbeddingAdapter;
 use battersea_runtime::*;
@@ -54,7 +54,7 @@ struct FileHost {
     embedder: Arc<dyn EmbeddingAdapter>,
     work: Arc<Coordinator<MemoryStore>>,
     texts: Mutex<BTreeMap<(ScopeId, SubjectId), Item<Value>>>,
-    ledger: Mutex<Vec<(Reservation, u64)>>,
+    ledger: Mutex<Vec<(Reservation, Usage)>>,
     /// Compares the query with vectors of every model: the deliberately wrong port of the
     /// tests.
     compares_every_model: bool,
@@ -235,7 +235,7 @@ impl Port for FileHost {
         &self,
         run: &mut Run,
         node: &str,
-        estimate: SpendEstimate,
+        estimate: Usage,
     ) -> Result<Reservation, Error> {
         let reservation = Reservation {
             id: format!(
@@ -252,12 +252,12 @@ impl Port for FileHost {
         &self,
         run: &mut Run,
         reservation: Reservation,
-        tokens: u64,
+        usage: Usage,
     ) -> Result<(), Error> {
         run.state
             .reservations
             .retain(|held| held.id != reservation.id);
-        self.ledger.lock().unwrap().push((reservation, tokens));
+        self.ledger.lock().unwrap().push((reservation, usage));
         Ok(())
     }
     async fn stage(&self, run: &mut Run, vector: Stored<Value>) -> Result<(), Error> {
