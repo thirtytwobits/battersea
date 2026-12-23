@@ -1,7 +1,7 @@
 //! Copyright (c) Scott A Dixon
 //!
 //! The inline nodes beside the chat: the buffer, the signal tap and the two parsers.
-use super::{fragment, record, refuse, text_of, token, unsigned};
+use super::{fragment, record, text_of, token, unsigned};
 use crate::{codes, Port, Revision, Summary, Turn};
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
@@ -97,7 +97,7 @@ fn response(text: &Token) -> Result<String, Error> {
     let text = text_of(text)?;
     let text = text.trim();
     if text.is_empty() {
-        return Err(refuse(
+        return Err(Error::recoverable(
             codes::UNPARSABLE_RESPONSE,
             "The model's response holds no text.",
         ));
@@ -134,7 +134,7 @@ impl<H: Port> NodeHandler<H> for CompactionParserHandler {
             .last()
             .and_then(|turn| turn.id.clone())
             .ok_or_else(|| {
-                refuse(
+                Error::recoverable(
                     codes::UNKNOWN_TURN,
                     "A summary covers committed turns; the last turn given has no id.",
                 )
@@ -174,7 +174,7 @@ impl<H: Port> NodeHandler<H> for RefinementParserHandler {
             record(&*host.take_flow_input_token(runtime, &node.id, "turn")?)?;
         let text = response(&*host.take_flow_input_token(runtime, &node.id, "text")?)?;
         let id = turn.id.ok_or_else(|| {
-            refuse(
+            Error::recoverable(
                 codes::UNKNOWN_TURN,
                 "A revision applies to a committed turn; the turn given has no id.",
             )

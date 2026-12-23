@@ -1,7 +1,7 @@
 //! Distinguishing cases from contracts/kits.md for the generic kit, on the reference host.
 use battersea_kit::conformance::{Divergence, Fixture};
 use battersea_kit::{ManualClock, ReferenceHost};
-use battersea_nodes::conformance::{self, register_probe_handlers, ReferenceFixture};
+use battersea_nodes::conformance::{self, register_probe_handlers, REFERENCE};
 use battersea_runtime::Run;
 use battersea_runtime::{ExecutionEvent, RegistryBuilder, SchedulerState};
 use std::sync::Arc;
@@ -30,7 +30,7 @@ fn model_facing_text_is_keyed_by_formatter_block() {
 
 #[tokio::test]
 async fn the_suite_passes_on_the_reference_host() {
-    conformance::run(&ReferenceFixture).await.unwrap();
+    conformance::run(&REFERENCE).await.unwrap();
 }
 
 /// A host that registers the generic handlers but no logic evaluator.

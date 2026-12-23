@@ -100,43 +100,9 @@ pub fn battersea_nodes::conformance::ProbeSource::from(T) -> T
 impl<T> typenum::type_operators::Same for battersea_nodes::conformance::ProbeSource
 pub type battersea_nodes::conformance::ProbeSource::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_nodes::conformance::ProbeSource where T: ?core::marker::Sized
-pub struct battersea_nodes::conformance::ReferenceFixture
-impl battersea_kit::conformance::Fixture for battersea_nodes::conformance::ReferenceFixture
-pub type battersea_nodes::conformance::ReferenceFixture::Host = battersea_kit::reference::ReferenceHost<()>
-pub fn battersea_nodes::conformance::ReferenceFixture::events(&self, &Self::Host, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
-pub fn battersea_nodes::conformance::ReferenceFixture::host(&self, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self::Host
-pub fn battersea_nodes::conformance::ReferenceFixture::state(&self, &Self::Host, battersea_runtime::state::SchedulerState) -> battersea_runtime::state::Run<()>
-impl core::marker::Freeze for battersea_nodes::conformance::ReferenceFixture
-impl core::marker::Send for battersea_nodes::conformance::ReferenceFixture
-impl core::marker::Sync for battersea_nodes::conformance::ReferenceFixture
-impl core::marker::Unpin for battersea_nodes::conformance::ReferenceFixture
-impl core::marker::UnsafeUnpin for battersea_nodes::conformance::ReferenceFixture
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_nodes::conformance::ReferenceFixture
-impl core::panic::unwind_safe::UnwindSafe for battersea_nodes::conformance::ReferenceFixture
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_nodes::conformance::ReferenceFixture where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_nodes::conformance::ReferenceFixture where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_nodes::conformance::ReferenceFixture where U: core::convert::From<T>
-pub fn battersea_nodes::conformance::ReferenceFixture::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_nodes::conformance::ReferenceFixture where U: core::convert::Into<T>
-pub type battersea_nodes::conformance::ReferenceFixture::Error = never
-pub fn battersea_nodes::conformance::ReferenceFixture::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_nodes::conformance::ReferenceFixture where U: core::convert::TryFrom<T>
-pub type battersea_nodes::conformance::ReferenceFixture::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_nodes::conformance::ReferenceFixture::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_nodes::conformance::ReferenceFixture where T: 'static + ?core::marker::Sized
-pub fn battersea_nodes::conformance::ReferenceFixture::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_nodes::conformance::ReferenceFixture where T: ?core::marker::Sized
-pub fn battersea_nodes::conformance::ReferenceFixture::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_nodes::conformance::ReferenceFixture where T: ?core::marker::Sized
-pub fn battersea_nodes::conformance::ReferenceFixture::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_nodes::conformance::ReferenceFixture
-pub fn battersea_nodes::conformance::ReferenceFixture::from(T) -> T
-impl<T> typenum::type_operators::Same for battersea_nodes::conformance::ReferenceFixture
-pub type battersea_nodes::conformance::ReferenceFixture::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_nodes::conformance::ReferenceFixture where T: ?core::marker::Sized
 pub const battersea_nodes::conformance::PROBE_MANIFEST: &str
+pub const battersea_nodes::conformance::REFERENCE: battersea_kit::conformance::Reference<()>
 pub fn battersea_nodes::conformance::cases() -> alloc::vec::Vec<battersea_kit::conformance::Case>
-pub fn battersea_nodes::conformance::reference_host(alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<()>
 pub fn battersea_nodes::conformance::register_probe_handlers<H: battersea_runtime::host::ExecutionHost>(&mut battersea_runtime::registry::RegistryBuilder<H>) -> core::result::Result<(), alloc::string::String>
 pub async fn battersea_nodes::conformance::run<F: battersea_kit::conformance::Fixture>(&F) -> core::result::Result<(), battersea_kit::conformance::CaseFailure>
 pub fn battersea_nodes::conformance::suite() -> battersea_kit::conformance::Suite

@@ -108,10 +108,6 @@ pub fn host(
     ReferenceHost::new(handlers, clock).with_completion(commit)
 }
 
-fn refuse(reason: &'static str, failure: Failure) -> Error {
-    Error::recoverable(reason, failure)
-}
-
 /// The committed vectors among `held` that `model` made, each with its distance from
 /// `vector`: at most `limit`, the nearest first and subjects in order at one distance.
 pub fn nearest<'a, X: Clone + 'a>(
@@ -159,7 +155,7 @@ impl Port for ReferenceHost<State> {
                 held.and_then(|held| held.get(subject))
                     .cloned()
                     .ok_or_else(|| {
-                        refuse(
+                        Error::recoverable(
                             codes::UNKNOWN_SUBJECT,
                             Failure::from("Subject has no text.")
                                 .with_context("scope", scope.to_string())
@@ -187,7 +183,7 @@ impl Port for ReferenceHost<State> {
             let mut store = state.state.store();
             if let Some(budget) = store.budget {
                 if tokens > budget {
-                    return Err(refuse(
+                    return Err(Error::recoverable(
                         codes::SPEND_REFUSED,
                         Failure::from("Tokens exceed the budget the host allows.")
                             .with_context("tokens", tokens)
@@ -199,13 +195,8 @@ impl Port for ReferenceHost<State> {
             store.next += 1;
             format!("reservation-{}", store.next)
         };
-        let reservation = Reservation {
-            id,
-            node: node.into(),
-            estimate,
-        };
-        state.state.run.reservations.push(reservation.clone());
-        Ok(reservation)
+        let open = &mut state.state.run.reservations;
+        Ok(battersea_kit::spend::open(open, id, node, estimate))
     }
     async fn settle(
         &self,
@@ -213,14 +204,7 @@ impl Port for ReferenceHost<State> {
         reservation: Reservation,
         usage: Usage,
     ) -> Result<(), Error> {
-        let open = &mut state.state.run.reservations;
-        let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
-            return Err(Error::internal(
-                Failure::from("Reservation is not open.")
-                    .with_context("reservation", reservation.id.to_string()),
-            ));
-        };
-        open.remove(position);
+        battersea_kit::spend::close(&mut state.state.run.reservations, &reservation)?;
         state.state.store().ledger.push((reservation, usage));
         Ok(())
     }

@@ -4,16 +4,12 @@
 //! cases, the reference fixture and [`run`]. An application registers the probes beside the
 //! generic handlers in its test host and runs the suite against it.
 use async_trait::async_trait;
-use battersea_flow::{FlowExecutionLimits, FlowNode, FlowNodeDefinition};
-use battersea_kit::conformance::{self, Case, CaseFailure, Fixture, NoPort, Suite};
-use battersea_kit::{ManualClock, ReferenceHost};
-use battersea_runtime::Error;
-use battersea_runtime::Run;
-use battersea_runtime::{
-    ExecutionEvent, ExecutionHost, NodeHandler, RegistryBuilder, Retained, SchedulerState, Token,
-};
+use battersea_flow::{FlowNode, FlowNodeDefinition};
+use battersea_kit::conformance::{self, Case, CaseFailure, Fixture, NoPort, Reference, Suite};
+use battersea_kit::ReferenceHost;
+use battersea_runtime::{Error, ExecutionHost, NodeHandler, RegistryBuilder, Retained, Token};
 use serde_json::{json, Value};
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 use tokio_util::sync::CancellationToken;
 
 /// The probe definitions the suite composes after the generic manifest.
@@ -97,32 +93,17 @@ pub fn register_probe_handlers<H: ExecutionHost>(
     Ok(())
 }
 
-fn flow(key: &str, body: &str) -> String {
-    let limits = serde_json::to_string(&FlowExecutionLimits::default()).expect("limits");
-    format!(
-        r#"flow 1 "{key}" {{
-    version = 3;
-    title = "{key}";
-    output_encoding = "xml";
-    plain_fragment_delimiter = "blank_line";
-    whitespace_mode = "trim";
-    execution = {{"source_order": ["source"], "limits": {limits}}};
-    node "source" "ConformanceSource" {{"instance_name": "Source"}}
-{body}
-}}"#
-    )
-}
-
+/// A case activating the probe source of a flow whose other nodes and edges are `body`.
 fn case(name: &str, body: &str, values: Value) -> Case {
-    Case {
-        name: name.into(),
-        flow: flow(name, body),
-        node: "source".into(),
-        values: serde_json::from_value(values).expect("activation values"),
-        steps: vec![],
-        cancel: false,
-        before: vec![],
-    }
+    let body = format!(
+        "    node \"source\" \"ConformanceSource\" {{\"instance_name\": \"Source\"}}\n{body}"
+    );
+    Case::new(
+        name,
+        conformance::flow(name, &["source"], &body),
+        "source",
+        values,
+    )
 }
 
 /// The cases: one per generic handler family.
@@ -191,42 +172,34 @@ pub fn suite() -> Suite {
             (crate::KIT.name, crate::MANIFEST),
             ("battersea.conformance", PROBE_MANIFEST),
         ],
-        register_token_types: crate::register_token_types,
+        register_token_types: |registry, _| crate::register_token_types(registry),
         comparable_events: conformance::same_events,
         cases: cases(),
     }
 }
 
-/// The reference host with the generic handlers, the probes and the logic evaluator.
-pub fn reference_host(clock: Arc<ManualClock>) -> ReferenceHost<()> {
-    let mut builder = RegistryBuilder::default();
-    crate::register_handlers(&mut builder).expect("generic handlers");
-    register_probe_handlers(&mut builder).expect("probe handlers");
-    ReferenceHost::new(builder.build(), clock).with_logic(
-        |node, definition, actions, signals, fired, enabled| {
-            crate::logic::prepare_logic_outputs(node, definition, actions, signals, fired, enabled)
+/// The suite's oracle: the reference host with the generic handlers, the probes and the logic
+/// evaluator, and no kit state.
+pub const REFERENCE: Reference<()> = Reference {
+    handlers: |builder| {
+        crate::register_handlers(builder)?;
+        register_probe_handlers(builder)
+    },
+    host: |handlers, clock| {
+        ReferenceHost::new(handlers, clock).with_logic(
+            |node, definition, actions, signals, fired, enabled| {
+                crate::logic::prepare_logic_outputs(
+                    node, definition, actions, signals, fired, enabled,
+                )
                 .map_err(|error| error.to_string())
-        },
-    )
-}
-
-/// The kit's own fixture: [`reference_host`] with no kit state.
-pub struct ReferenceFixture;
-impl Fixture for ReferenceFixture {
-    type Host = ReferenceHost<()>;
-    fn host(&self, clock: Arc<ManualClock>) -> Self::Host {
-        reference_host(clock)
-    }
-    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<()> {
-        host.state(scheduler, ())
-    }
-    fn events(&self, host: &Self::Host, run_id: &str) -> Vec<ExecutionEvent> {
-        host.run_events(run_id)
-    }
-}
+            },
+        )
+    },
+    state: |_| (),
+};
 
 /// Plays every case on the reference host and on the fixture's host and reports the first
 /// divergence.
 pub async fn run<F: Fixture>(fixture: &F) -> Result<(), CaseFailure> {
-    conformance::run(&suite(), &ReferenceFixture, fixture, &NoPort).await
+    conformance::run(&suite(), &REFERENCE, fixture, &NoPort).await
 }

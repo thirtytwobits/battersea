@@ -151,10 +151,5 @@ pub async fn idle<H: Port>(
 /// A coordinator's refusal as the host's error: an assignment that is not open, or that does
 /// not lease the entry, is `conversation.unknown_assignment`; any other is an internal error.
 pub(crate) fn refused(error: battersea_work::Error) -> Error {
-    match error.code {
-        battersea_work::codes::UNKNOWN_ASSIGNMENT | battersea_work::codes::NOT_ASSIGNED => {
-            Error::recoverable(codes::UNKNOWN_ASSIGNMENT, error.failure)
-        }
-        _ => Error::internal(error.failure),
-    }
+    battersea_kit::node::refused(codes::UNKNOWN_ASSIGNMENT, error)
 }

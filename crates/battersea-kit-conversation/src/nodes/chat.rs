@@ -6,8 +6,7 @@
 //! publishes the reply, the status and the tool rounds, settles the reservation and records
 //! the call.
 use super::{
-    messages as messages_of, now, provider_failed, refuse, request, text_of, token, turns_of,
-    unsigned,
+    messages as messages_of, now, provider_failed, request, text_of, token, turns_of, unsigned,
 };
 use crate::{codes, CallOutcome, CallRecord, CallStatus, Port, ToolCall, ToolRound, Turn};
 use async_trait::async_trait;
@@ -332,7 +331,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
             )
             .await?;
             host.emit_flow_signal(runtime, node, "over_budget").await?;
-            return Err(refuse(
+            return Err(Error::recoverable(
                 codes::OVER_BUDGET,
                 battersea_model::Failure::from("Input tokens exceed the budget.")
                     .with_context("inputTokens", input_tokens)
@@ -450,7 +449,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         )
         .await?;
         match (failure, completion.failure) {
-            (Some(code), Some(error)) => Err(refuse(code, error)),
+            (Some(code), Some(error)) => Err(Error::recoverable(code, error)),
             _ => host.emit_flow_signal(runtime, node, "completed").await,
         }
     }

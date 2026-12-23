@@ -1,26 +1,17 @@
 //! Copyright (c) Scott A Dixon
 //!
-//! The kit's conformance suite: plays its cases on the reference host and on an
+//! The embedding kit's conformance suite: plays its cases on the reference host and on an
 //! application's host, reached through [`Port`] and [`Probe`] alone.
-use crate::{
-    pass, reference, register_handlers, register_token_types, Item, Options, Port, Stored, KIT,
-    MANIFEST,
-};
+use crate::{pass, reference, register_handlers, register_token_types, Item, Port, Stored, KIT};
 use async_trait::async_trait;
-use battersea_flow::{registry::Registry, FlowExecutionLimits};
-pub use battersea_kit::conformance::{CaseFailure, Divergence, Fixture, Outcome, Played, Side};
-use battersea_kit::{
-    conformance::{Case, PortAccess, Suite},
-    ManualClock, ReferenceHost,
-};
-use battersea_model::{EmbeddingModel, Failure, Reservation, Usage};
-use battersea_runtime::Run;
-use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};
-use battersea_work::{PassName, ScopeId, Store, SubjectId};
+use battersea_kit::conformance::{self, Case, CaseFailure, Fixture, PortAccess, Reference, Suite};
+use battersea_model::{EmbeddingModel, Reservation, Usage};
+use battersea_runtime::Error;
+use battersea_work::{ScopeId, SubjectId};
 pub use reference::LetterEmbedder;
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, sync::Arc};
+use std::collections::BTreeMap;
 
 /// What the suite needs of a host beside its port: seeding and observation. The host embeds
 /// through [`LetterEmbedder::new`] of four components, as the reference host does, and its
@@ -58,19 +49,6 @@ pub struct Snapshot<X> {
     pub settled: Vec<(Reservation, Usage)>,
 }
 
-/// Reservation ids, each replaced by its order of appearance.
-#[derive(Default)]
-struct Aliases(BTreeMap<String, String>);
-impl Aliases {
-    fn alias(&mut self, id: &str) -> String {
-        let next = self.0.len();
-        self.0
-            .entry(id.to_string())
-            .or_insert_with(|| format!("reservation#{next}"))
-            .clone()
-    }
-}
-
 /// `distance` as the suite compares it: to four decimal places, since each vector store
 /// sums in its own order.
 fn rounded(distance: f64) -> f64 {
@@ -93,24 +71,12 @@ pub fn comparable_events(events: &[Value]) -> Vec<Value> {
             }
         }
     }
-    events
-        .iter()
-        .map(|event| {
-            let mut event = event.clone();
-            let token_type = event["detail"]["tokenType"].as_str().map(str::to_owned);
-            if let (Some(token_type), Some(value)) =
-                (token_type, event.pointer_mut("/detail/value"))
-            {
-                match token_type.as_str() {
-                    "embedding.items" => strip(value.get_mut("items")),
-                    "embedding.vectors" => strip(value.get_mut("embeddings")),
-                    "embedding.neighbours" => strip(Some(value)),
-                    _ => {}
-                }
-            }
-            event
-        })
-        .collect()
+    conformance::with_tokens(events, |token_type, value| match token_type {
+        "embedding.items" => strip(value.get_mut("items")),
+        "embedding.vectors" => strip(value.get_mut("embeddings")),
+        "embedding.neighbours" => strip(Some(value)),
+        _ => {}
+    })
 }
 
 impl<X> Snapshot<X> {
@@ -118,7 +84,7 @@ impl<X> Snapshot<X> {
     /// reservation id replaced by its order of appearance, since each host names them, and a
     /// scope without vectors left out.
     pub fn comparable(&self) -> Value {
-        let mut reservations = Aliases::default();
+        let mut reservations = conformance::Aliases::default();
         let stored = |stored: &Stored<X>| {
             json!({
                 "subject": stored.subject,
@@ -126,19 +92,14 @@ impl<X> Snapshot<X> {
                 "vector": stored.vector,
             })
         };
-        let mut reservation = |reservation: &Reservation| {
-            json!({
-                "id": reservations.alias(&reservation.id),
-                "node": reservation.node,
-                "estimate": reservation.estimate,
-            })
-        };
         let settled: Vec<Value> = self
             .settled
             .iter()
-            .map(|(settled, usage)| json!({"reservation": reservation(settled), "usage": usage}))
+            .map(|(settled, usage)| {
+                json!({"reservation": reservations.reservation(settled), "usage": usage})
+            })
             .collect();
-        let open: Vec<Value> = self.reservations.iter().map(&mut reservation).collect();
+        let open = reservations.reservations(&self.reservations);
         json!({
             "vectors": self
                 .vectors
@@ -158,7 +119,7 @@ impl<X> Snapshot<X> {
     }
 }
 
-/// A port operation a case performs before its activation.
+/// A port operation a case of the embedding kit performs before its activation.
 #[derive(Debug, Clone)]
 pub enum Op {
     /// Holds each text as its subject's in the case's scope.
@@ -170,11 +131,11 @@ pub enum Op {
     Lease { subjects: Vec<SubjectId> },
 }
 
-/// The kit's port access: applies [`Op`]s through [`Probe`] and observes its snapshot.
+/// The embedding kit's port access: applies each [`Op`] through [`Probe`] and observes the
+/// port's snapshot with the coordinator's entries.
 pub struct Access;
 impl<H: Probe> PortAccess<H, Op> for Access {
     async fn prepare(&self, host: &H, state: &mut H::State, operation: &Op) -> Result<(), String> {
-        let message = |error: Error| error.message().to_string();
         let scope = ScopeId::from(SCOPE);
         match operation {
             Op::Items { items } => {
@@ -189,7 +150,9 @@ impl<H: Probe> PortAccess<H, Op> for Access {
                         (subject.clone(), item)
                     })
                     .collect();
-                host.seed_items(state, scope, items).await.map_err(message)
+                host.seed_items(state, scope, items)
+                    .await
+                    .map_err(conformance::message)
             }
             Op::Vectors { vectors } => {
                 let vectors = vectors
@@ -203,103 +166,33 @@ impl<H: Probe> PortAccess<H, Op> for Access {
                     .collect();
                 host.seed_vectors(state, scope, vectors)
                     .await
-                    .map_err(message)
+                    .map_err(conformance::message)
             }
             Op::Lease { subjects } => {
-                let work = host.work(state);
                 let keys: Vec<_> = subjects
                     .iter()
                     .map(|subject| pass::entry(&scope, subject))
                     .collect();
-                for key in &keys {
-                    work.make_due(key.clone(), None)
-                        .await
-                        .map_err(|error| error.to_string())?;
-                }
-                match work.next().await.map_err(|error| error.to_string())? {
-                    Some(assignment) if assignment.entries == keys => Ok(()),
-                    other => Err(format!("the coordinator leased {other:?}")),
-                }
+                conformance::lease(&host.work(state), &keys).await
             }
         }
     }
     async fn observe(&self, host: &H, state: &H::State) -> Result<Value, String> {
-        let mut observed = host
-            .snapshot(state)
-            .await
-            .map_err(|error| error.message().to_string())?
-            .comparable();
-        // The kit's entries, and what is staged against each open assignment of its pass.
-        let work = host.work(state);
-        let store = work.store();
-        let text = |failure: Failure| failure.to_string();
-        let entries = store
-            .entries(&PassName::from(pass::PASS))
-            .await
-            .map_err(text)?;
-        let mut assignments = vec![];
-        for assignment in store.assignments().await.map_err(text)? {
-            if assignment.pass.as_str() == pass::PASS {
-                let staged = store.staged(&assignment.id).await.map_err(text)?;
-                assignments.push(json!({
-                    "id": assignment.id,
-                    "entries": assignment.entries,
-                    "staged": staged,
-                }));
-            }
-        }
-        observed["entries"] = json!(entries);
-        observed["assignments"] = json!(assignments);
-        Ok(observed)
+        let snapshot = host.snapshot(state).await;
+        let comparable = snapshot.map(|snapshot| snapshot.comparable());
+        conformance::observed(comparable, &host.work(state), &[pass::PASS]).await
     }
 }
 
 /// The scope every case's run is on.
 pub const SCOPE: &str = "conformance";
 
-/// Registers the kit's token types with the extension schema `true`, and the shared
-/// vocabulary the kit references, as the generic kit registers it.
-pub fn register_for_suite(registry: &mut Registry) -> Result<(), String> {
-    for name in battersea_kit::SHARED_TOKEN_TYPES {
-        registry
-            .register_token_type(name, json!(true))
-            .map_err(|error| error.to_string())?;
-    }
-    register_token_types(
-        registry,
-        &Options {
-            extension_schema: json!(true),
-        },
-    )
-}
-
-/// A flow of the kit's nodes: `sources` in materialisation order, `body` its nodes and edges.
-fn flow(key: &str, sources: &[&str], body: &str) -> String {
-    let limits = serde_json::to_string(&FlowExecutionLimits::default()).expect("limits");
-    let sources = serde_json::to_string(sources).expect("sources");
-    format!(
-        r#"flow 1 "{key}" {{
-    version = 3;
-    title = "{key}";
-    output_encoding = "xml";
-    plain_fragment_delimiter = "blank_line";
-    whitespace_mode = "trim";
-    execution = {{"source_order": {sources}, "limits": {limits}}};
-{body}
-}}"#
-    )
-}
-
-/// A case activating `node` with `values`.
+/// A case that performs `before` and then activates `node`, the one source of a flow of the
+/// kit's nodes whose nodes and edges are `body`, with `values`.
 fn case(name: &str, body: &str, node: &str, values: Value, before: Vec<Op>) -> Case<Op> {
     Case {
-        name: name.into(),
-        flow: flow(name, &[node], body),
-        node: node.into(),
-        values: serde_json::from_value(values).expect("activation values"),
-        steps: vec![],
-        cancel: false,
         before,
+        ..Case::new(name, conformance::flow(name, &[node], body), node, values)
     }
 }
 
@@ -429,47 +322,20 @@ pub fn cases() -> Vec<Case<Op>> {
     ]
 }
 
-/// The suite: the kit, its manifest and its cases.
+/// The embedding kit's suite: its manifest and its cases.
 pub fn suite() -> Suite<Op> {
-    Suite {
-        kit: &KIT,
-        manifests: vec![(crate::NAME, MANIFEST)],
-        register_token_types: register_for_suite,
-        comparable_events,
-        cases: cases(),
-    }
+    Suite::new(&KIT, register_token_types, comparable_events, cases())
 }
 
-/// The reference host with the kit's handlers, as the suite's oracle.
-pub fn reference_host(clock: Arc<ManualClock>) -> ReferenceHost<reference::State> {
-    let mut builder = RegistryBuilder::default();
-    register_handlers(&mut builder).expect("the kit's handlers");
-    reference::host(builder.build(), clock)
-}
+/// The suite's oracle: the reference host with the kit's handlers, each run on [`SCOPE`].
+pub const REFERENCE: Reference<reference::State> = Reference {
+    handlers: register_handlers,
+    host: reference::host,
+    state: |host| reference::State::new(SCOPE, host.clock().clone()),
+};
 
-/// The reference host as the suite's oracle.
-pub struct ReferenceFixture;
-impl Fixture for ReferenceFixture {
-    type Host = ReferenceHost<reference::State>;
-    fn host(&self, clock: Arc<ManualClock>) -> Self::Host {
-        reference_host(clock)
-    }
-    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<reference::State> {
-        host.state(
-            scheduler,
-            reference::State::new(SCOPE, host.clock().clone()),
-        )
-    }
-    fn events(&self, host: &Self::Host, run_id: &str) -> Vec<ExecutionEvent> {
-        host.run_events(run_id)
-    }
-}
-
-/// Plays every case on the reference host and on `fixture`'s host and reports the first
-/// divergence.
-pub async fn run<F: Fixture>(fixture: &F) -> Result<(), CaseFailure>
-where
-    F::Host: Probe,
-{
-    battersea_kit::conformance::run(&suite(), &ReferenceFixture, fixture, &Access).await
+/// Plays every case of the embedding kit on [`REFERENCE`] and on `fixture`'s host and reports
+/// the first divergence.
+pub async fn run<F: Fixture<Host: Probe>>(fixture: &F) -> Result<(), CaseFailure> {
+    conformance::run(&suite(), &REFERENCE, fixture, &Access).await
 }

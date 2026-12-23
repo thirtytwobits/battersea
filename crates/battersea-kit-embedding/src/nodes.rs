@@ -6,14 +6,14 @@ use async_trait::async_trait;
 use battersea_flow::{
     ports::effective_parameter_value,
     prompt_markdown::{prompt_fragment_text, prompt_fragment_value, PromptFragmentEncoding},
-    template_engine::render_port_formatter,
     FlowNode, FlowNodeDefinition,
 };
+use battersea_kit::node::{record, token};
 use battersea_kit::text::activation_text;
 use battersea_model::{check_embeddings, Failure, Usage};
 use battersea_runtime::{error_codes, Error, NodeHandler, RegistryBuilder, Retained, Token};
 use battersea_work::{AssignmentId, Cost, Staged, SubjectId, Unit};
-use serde::{de::DeserializeOwned, Serialize};
+use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use tokio_util::sync::CancellationToken;
@@ -40,56 +40,10 @@ pub fn register_handlers<H: Port>(builder: &mut RegistryBuilder<H>) -> Result<()
     Ok(())
 }
 
-/// `record` as a token of `token_type`.
-fn token(token_type: &str, record: &impl Serialize) -> Result<Token, Error> {
-    Ok(Token {
-        token_type: token_type.into(),
-        value: serde_json::to_value(record).map_err(|error| {
-            Error::internal(Failure::from("The record cannot be serialised.").caused_by(&error))
-        })?,
-    })
-}
-
-/// The record a token of the kit's type carries.
-fn record<T: DeserializeOwned>(token: &Token) -> Result<T, Error> {
-    serde_json::from_value(token.value.clone()).map_err(|error| {
-        Error::invalid_request(
-            error_codes::INCOMPATIBLE_TOKEN_TYPE,
-            Failure::from("The token is malformed.")
-                .with_context("tokenType", token.token_type.as_str())
-                .caused_by(&error),
-        )
-    })
-}
-
 /// `text` as the node's output `port` renders it for the embedding model.
 fn render(definition: &FlowNodeDefinition, port: &str, text: &str) -> Result<String, Error> {
-    let port = definition
-        .output_ports
-        .iter()
-        .find(|candidate| candidate.name == port)
-        .ok_or_else(|| {
-            Error::internal(
-                Failure::from("The definition declares no such output port.")
-                    .with_context("definition", definition.class_name.as_str())
-                    .with_context("port", port),
-            )
-        })?;
-    let mut bindings = Map::new();
-    bindings.insert("text".into(), json!(text));
-    render_port_formatter(port, None, &bindings).map_err(|error| {
-        Error::internal(
-            Failure::from("Rendering the output port failed.")
-                .with_context("definition", definition.class_name.as_str())
-                .with_context("port", port.name.as_str())
-                .caused_by_text(error.to_string()),
-        )
-    })
-}
-
-/// A refusal with one of the kit's codes.
-fn refuse(code: &'static str, failure: impl Into<Failure>) -> Error {
-    Error::recoverable(code, failure)
+    let bindings = Map::from_iter([("text".to_string(), json!(text))]);
+    battersea_kit::node::render(definition, port, None, bindings)
 }
 
 #[async_trait]
@@ -114,7 +68,7 @@ impl<H: Port> NodeHandler<H> for SourceHandler {
             .map_err(pass::refused)?;
         let scope = H::run_state(runtime).scope.clone();
         if assignment.pass.as_str() != pass::PASS || assignment.scope != scope {
-            return Err(refuse(
+            return Err(Error::recoverable(
                 codes::UNKNOWN_ASSIGNMENT,
                 Failure::from("Assignment is not of the embedding pass in the run's scope.")
                     .with_context("assignment", id.to_string())
@@ -242,8 +196,9 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
                 }),
                 Err(failure) => Err(failure),
             };
-            let estimate =
-                Usage::input(counted.map_err(|failure| refuse(codes::PROVIDER_FAILED, failure))?);
+            let estimate = Usage::input(
+                counted.map_err(|failure| Error::recoverable(codes::PROVIDER_FAILED, failure))?,
+            );
             let reservation = host.reserve(runtime, &node.id, estimate.clone()).await?;
             let embedded = match embedder.embed(&texts).await {
                 Ok(embedded) => {
@@ -262,7 +217,7 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
                 }
                 Err(failure) => {
                     host.settle(runtime, reservation, Usage::default()).await?;
-                    return Err(refuse(codes::PROVIDER_FAILED, failure));
+                    return Err(Error::recoverable(codes::PROVIDER_FAILED, failure));
                 }
             };
             embeddings.extend(items.iter().zip(vectors).map(|(item, vector)| Embedding {
@@ -305,20 +260,21 @@ impl<H: Port> NodeHandler<H> for OutputHandler {
             assignment,
             embeddings,
         }: Vectors<H::Extension> = record(&value)?;
-        let id = assignment
-            .ok_or_else(|| refuse(codes::UNKNOWN_ASSIGNMENT, "The vectors name no assignment."))?;
+        let id = assignment.ok_or_else(|| {
+            Error::recoverable(codes::UNKNOWN_ASSIGNMENT, "The vectors name no assignment.")
+        })?;
         let work = host.work(runtime);
         let assignment = work.assignment(&id).await.map_err(pass::refused)?;
         let scope = H::run_state(runtime).scope.clone();
         // Every vector is checked before any is staged, so a refusal stages nothing.
         let mut vectors = Vec::with_capacity(embeddings.len());
         for embedding in embeddings {
-            let subject = embedding
-                .subject
-                .ok_or_else(|| refuse(codes::UNKNOWN_SUBJECT, "A vector names no subject."))?;
+            let subject = embedding.subject.ok_or_else(|| {
+                Error::recoverable(codes::UNKNOWN_SUBJECT, "A vector names no subject.")
+            })?;
             let key = pass::entry(&scope, &subject);
             if !assignment.entries.contains(&key) {
-                return Err(refuse(
+                return Err(Error::recoverable(
                     codes::UNKNOWN_ASSIGNMENT,
                     Failure::from("Assignment does not lease the subject.")
                         .with_context("assignment", id.to_string())
@@ -363,7 +319,7 @@ impl<H: Port> NodeHandler<H> for NearestHandler {
         let query: Vectors<H::Extension> =
             record(&*host.take_flow_input_token(runtime, &node.id, "query")?)?;
         let [embedding] = query.embeddings.as_slice() else {
-            return Err(refuse(
+            return Err(Error::recoverable(
                 codes::INVALID_QUERY,
                 Failure::from("A query is one vector.")
                     .with_context("vectors", query.embeddings.len()),

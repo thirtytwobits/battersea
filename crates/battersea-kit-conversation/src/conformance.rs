@@ -1,25 +1,19 @@
 //! Copyright (c) Scott A Dixon
 //!
-//! The kit's conformance suite: plays its cases on the reference host and on an
+//! The conversation kit's conformance suite: plays its cases on the reference host and on an
 //! application's host, reached through [`Port`] and [`Probe`] alone.
 use crate::{
-    compaction, reference, register_handlers, register_token_types, CallRecord, Options, Port,
-    Summary, ToolPlan, TranscriptId, Turn, KIT, MANIFEST,
+    compaction, reference, register_handlers, register_token_types, CallRecord, Port, Summary,
+    ToolPlan, TranscriptId, Turn, KIT,
 };
 use async_trait::async_trait;
-use battersea_flow::{registry::Registry, FlowExecutionLimits, FlowQueueLimits};
-pub use battersea_kit::conformance::{CaseFailure, Divergence, Fixture, Outcome, Played, Side};
-use battersea_kit::{
-    conformance::{Case, PortAccess, Suite},
-    ManualClock, ReferenceHost,
-};
+use battersea_kit::conformance::{self, Case, CaseFailure, Fixture, PortAccess, Reference, Suite};
 use battersea_model::{
     EngineLocalToolCall, EngineLocalToolDefinition, EngineLocalToolExecutor, EngineLocalToolResult,
     Failure, Reservation, Role,
 };
-use battersea_runtime::Run;
-use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};
-use battersea_work::{EntryKey, PassName, Store};
+use battersea_runtime::Error;
+use battersea_work::EntryKey;
 pub use reference::ScriptedResponse;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -68,33 +62,12 @@ pub struct Snapshot<X> {
     pub reservations: Vec<Reservation>,
     pub deliveries: Vec<String>,
 }
-/// Ids of one kind, each replaced by its order of appearance.
-#[derive(Default)]
-struct Aliases(BTreeMap<String, String>);
-impl Aliases {
-    /// Numbers `id` if it is new.
-    fn number(&mut self, kind: &str, id: &str) {
-        let next = self.0.len();
-        self.0
-            .entry(id.to_string())
-            .or_insert_with(|| format!("{kind}#{next}"));
-    }
-    /// The alias of `id`, or `id` itself where it was never numbered.
-    fn alias(&self, id: &str) -> String {
-        self.0.get(id).cloned().unwrap_or_else(|| id.to_string())
-    }
-    /// Numbers `id` if it is new and returns its alias.
-    fn next(&mut self, kind: &str, id: &str) -> String {
-        self.number(kind, id);
-        self.alias(id)
-    }
-}
 
 /// The run's events as the suite compares them: in every kit record a token carries, the
 /// extension is removed and each turn id replaced by its order of appearance.
 pub fn comparable_events(events: &[Value]) -> Vec<Value> {
-    let mut turns = Aliases::default();
-    let mut record = |value: &mut Value, token_type: &str| {
+    let mut turns = conformance::Aliases::default();
+    conformance::with_tokens(events, |token_type, value| {
         let mut turn = |turn: &mut Value| {
             if let Some(record) = turn.as_object_mut() {
                 record.remove("extension");
@@ -124,20 +97,7 @@ pub fn comparable_events(events: &[Value]) -> Vec<Value> {
             }
             _ => {}
         }
-    };
-    events
-        .iter()
-        .map(|event| {
-            let mut event = event.clone();
-            let token_type = event["detail"]["tokenType"].as_str().map(str::to_owned);
-            if let (Some(token_type), Some(value)) =
-                (token_type, event.pointer_mut("/detail/value"))
-            {
-                record(value, &token_type);
-            }
-            event
-        })
-        .collect()
+    })
 }
 
 impl<X> Snapshot<X> {
@@ -145,8 +105,8 @@ impl<X> Snapshot<X> {
     /// every turn and reservation id replaced by its order of appearance, since each host
     /// names them. Content and payloads are left as they are.
     pub fn comparable(&self) -> Value {
-        let mut turns = Aliases::default();
-        let mut reservations = Aliases::default();
+        let mut turns = conformance::Aliases::default();
+        let mut reservations = conformance::Aliases::default();
         for turn in self
             .transcripts
             .values()
@@ -180,13 +140,24 @@ impl<X> Snapshot<X> {
                 "assignment": summary.assignment,
             })
         };
-        let reservation = |reservation: &Reservation| {
-            json!({
-                "id": reservations.alias(&reservation.id),
-                "node": reservation.node,
-                "estimate": reservation.estimate,
+        let calls: Vec<Value> = self
+            .calls
+            .iter()
+            .map(|call| {
+                json!({
+                    "node": call.node,
+                    "status": call.status,
+                    "reports": call.reports,
+                    "reservation": call
+                        .reservation
+                        .as_ref()
+                        .map(|held| reservations.reservation(held)),
+                    "started_at": call.started_at,
+                    "finished_at": call.finished_at,
+                })
             })
-        };
+            .collect();
+        let open = reservations.reservations(&self.reservations);
         json!({
             "transcripts": self
                 .transcripts
@@ -202,27 +173,14 @@ impl<X> Snapshot<X> {
                 })
                 .collect::<serde_json::Map<_, _>>(),
             "staged": self.staged.iter().map(turn).collect::<Vec<_>>(),
-            "calls": self
-                .calls
-                .iter()
-                .map(|call| {
-                    json!({
-                        "node": call.node,
-                        "status": call.status,
-                        "reports": call.reports,
-                        "reservation": call.reservation.as_ref().map(reservation),
-                        "started_at": call.started_at,
-                        "finished_at": call.finished_at,
-                    })
-                })
-                .collect::<Vec<_>>(),
-            "reservations": self.reservations.iter().map(reservation).collect::<Vec<_>>(),
+            "calls": calls,
+            "reservations": open,
             "deliveries": self.deliveries,
         })
     }
 }
 
-/// A port operation a case performs before its activation.
+/// A port operation a case of the conversation kit performs before its activation.
 #[derive(Debug, Clone)]
 pub enum Op {
     /// Creates a transcript with committed turns and a summary.
@@ -249,11 +207,11 @@ impl EngineLocalToolExecutor for Echo {
     }
 }
 
-/// The kit's port access: applies [`Op`]s through [`Probe`] and observes its snapshot.
+/// The conversation kit's port access: applies each [`Op`] through [`Probe`] and observes the
+/// port's snapshot with the coordinator's entries.
 pub struct Access;
 impl<H: Probe> PortAccess<H, Op> for Access {
     async fn prepare(&self, host: &H, state: &mut H::State, operation: &Op) -> Result<(), String> {
-        let message = |error: Error| error.message().to_string();
         match operation {
             Op::Seed {
                 transcript,
@@ -279,106 +237,40 @@ impl<H: Probe> PortAccess<H, Op> for Access {
                 });
                 host.seed(state, transcript.clone(), turns, summary)
                     .await
-                    .map_err(message)
+                    .map_err(conformance::message)
             }
             Op::Lease { key } => {
-                let work = host.work(state);
-                work.make_due(key.clone(), None)
-                    .await
-                    .map_err(|error| error.to_string())?;
-                match work.next().await.map_err(|error| error.to_string())? {
-                    Some(assignment) if assignment.entries == [key.clone()] => Ok(()),
-                    other => Err(format!("the coordinator leased {other:?}")),
-                }
+                conformance::lease(&host.work(state), std::slice::from_ref(key)).await
             }
-            Op::Script { responses } => {
-                host.script(state, responses.clone()).await.map_err(message)
-            }
-            Op::Tools { plan } => host.offer_tools(state, plan.clone()).await.map_err(message),
+            Op::Script { responses } => host
+                .script(state, responses.clone())
+                .await
+                .map_err(conformance::message),
+            Op::Tools { plan } => host
+                .offer_tools(state, plan.clone())
+                .await
+                .map_err(conformance::message),
         }
     }
     async fn observe(&self, host: &H, state: &H::State) -> Result<Value, String> {
-        let mut observed = host
-            .snapshot(state)
-            .await
-            .map_err(|error| error.message().to_string())?
-            .comparable();
-        // The kit's entries, and what is staged against each open assignment of its passes.
-        let work = host.work(state);
-        let store = work.store();
-        let text = |failure: Failure| failure.to_string();
+        let snapshot = host.snapshot(state).await;
         let passes = [compaction::PASS, compaction::REFINEMENT_PASS];
-        let mut entries = vec![];
-        for pass in passes {
-            entries.extend(store.entries(&PassName::from(pass)).await.map_err(text)?);
-        }
-        let mut assignments = vec![];
-        for assignment in store.assignments().await.map_err(text)? {
-            if passes.contains(&assignment.pass.as_str()) {
-                let staged = store.staged(&assignment.id).await.map_err(text)?;
-                assignments.push(json!({
-                    "id": assignment.id,
-                    "entries": assignment.entries,
-                    "staged": staged,
-                }));
-            }
-        }
-        observed["entries"] = json!(entries);
-        observed["assignments"] = json!(assignments);
-        Ok(observed)
+        conformance::observed(
+            snapshot.map(|snapshot| snapshot.comparable()),
+            &host.work(state),
+            &passes,
+        )
+        .await
     }
 }
 
 /// The transcript every case's run is on.
 pub const TRANSCRIPT: &str = "conformance";
 
-/// Registers the kit's token types with the extension schema `true`, and the shared
-/// vocabulary the kit references, as the generic kit registers it.
-pub fn register_for_suite(registry: &mut Registry) -> Result<(), String> {
-    for name in battersea_kit::SHARED_TOKEN_TYPES {
-        registry
-            .register_token_type(name, json!(true))
-            .map_err(|error| error.to_string())?;
-    }
-    register_token_types(
-        registry,
-        &Options {
-            extension_schema: json!(true),
-        },
-    )
-}
-
-/// A flow of the kit's nodes: `sources` in materialisation order, `body` its nodes and edges.
-/// `{queue}` in `body` is the queue a streaming edge declares.
-fn flow(key: &str, sources: &[&str], body: &str) -> String {
-    let limits = serde_json::to_string(&FlowExecutionLimits::default()).expect("limits");
-    let sources = serde_json::to_string(sources).expect("sources");
-    let queue = serde_json::to_string(&FlowQueueLimits::default()).expect("queue");
-    let body = body.replace("{queue}", &queue);
-    format!(
-        r#"flow 1 "{key}" {{
-    version = 3;
-    title = "{key}";
-    output_encoding = "xml";
-    plain_fragment_delimiter = "blank_line";
-    whitespace_mode = "trim";
-    execution = {{"source_order": {sources}, "limits": {limits}}};
-{body}
-}}"#
-    )
-}
-
-/// A case activating `node` with `values`.
+/// A case activating `node` of a flow of the kit's nodes with `values`: `sources` in
+/// materialisation order, `body` the flow's nodes and edges.
 fn case(name: &str, sources: &[&str], body: &str, node: &str, values: Value) -> Case<Op> {
-    Case {
-        name: name.into(),
-        flow: flow(name, sources, body),
-        node: node.into(),
-        values: serde_json::from_value(values).expect("activation values"),
-        steps: vec![],
-        cancel: false,
-        before: vec![],
-    }
+    Case::new(name, conformance::flow(name, sources, body), node, values)
 }
 
 fn turn(id: Option<&str>, role: Role, text: &str) -> Turn<()> {
@@ -687,47 +579,20 @@ pub fn cases() -> Vec<Case<Op>> {
     ]
 }
 
-/// The suite: the kit, its manifest and its cases.
+/// The conversation kit's suite: its manifest and its cases.
 pub fn suite() -> Suite<Op> {
-    Suite {
-        kit: &KIT,
-        manifests: vec![(crate::NAME, MANIFEST)],
-        register_token_types: register_for_suite,
-        comparable_events,
-        cases: cases(),
-    }
+    Suite::new(&KIT, register_token_types, comparable_events, cases())
 }
 
-/// The reference host with the kit's handlers, as the suite's oracle.
-pub fn reference_host(clock: Arc<ManualClock>) -> ReferenceHost<reference::State> {
-    let mut builder = RegistryBuilder::default();
-    register_handlers(&mut builder).expect("the kit's handlers");
-    reference::host(builder.build(), clock)
-}
+/// The suite's oracle: the reference host with the kit's handlers, each run on [`TRANSCRIPT`].
+pub const REFERENCE: Reference<reference::State> = Reference {
+    handlers: register_handlers,
+    host: reference::host,
+    state: |host| reference::State::new(TRANSCRIPT, host.clock().clone()),
+};
 
-/// The reference host as the suite's oracle.
-pub struct ReferenceFixture;
-impl Fixture for ReferenceFixture {
-    type Host = ReferenceHost<reference::State>;
-    fn host(&self, clock: Arc<ManualClock>) -> Self::Host {
-        reference_host(clock)
-    }
-    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<reference::State> {
-        host.state(
-            scheduler,
-            reference::State::new(TRANSCRIPT, host.clock().clone()),
-        )
-    }
-    fn events(&self, host: &Self::Host, run_id: &str) -> Vec<ExecutionEvent> {
-        host.run_events(run_id)
-    }
-}
-
-/// Plays every case on the reference host and on `fixture`'s host and reports the first
-/// divergence.
-pub async fn run<F: Fixture>(fixture: &F) -> Result<(), CaseFailure>
-where
-    F::Host: Probe,
-{
-    battersea_kit::conformance::run(&suite(), &ReferenceFixture, fixture, &Access).await
+/// Plays every case of the conversation kit on [`REFERENCE`] and on `fixture`'s host and reports
+/// the first divergence.
+pub async fn run<F: Fixture<Host: Probe>>(fixture: &F) -> Result<(), CaseFailure> {
+    conformance::run(&suite(), &REFERENCE, fixture, &Access).await
 }

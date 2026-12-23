@@ -8,10 +8,10 @@ use battersea_kit::{
 use battersea_kit_conversation::{
     codes,
     compaction::{self, Policy},
-    conformance::{suite, Access, Op, Probe, ReferenceFixture, ScriptedResponse},
+    conformance::{suite, Access, Op, Probe, ScriptedResponse, REFERENCE},
     reference::{self, ScriptedEngine, State},
     CallOutcome, CallRecord, CallStatus, Options, Port, Revision, RunState, Summary, TranscriptId,
-    Turn, KIT, MANIFEST,
+    Turn, Versioned, KIT, MANIFEST,
 };
 use battersea_model::{
     EngineAdapter, EngineAdapterRequest, EngineLocalToolCall, EngineLocalToolExecutor,
@@ -30,7 +30,7 @@ use tokio_util::sync::CancellationToken;
 
 fn registry() -> Registry {
     let mut registry = Registry::default();
-    battersea_kit_conversation::conformance::register_for_suite(&mut registry).unwrap();
+    suite().register(&mut registry).unwrap();
     registry
 }
 
@@ -892,7 +892,7 @@ async fn a_scripted_wait_sleeps_on_the_clock() {
 
 #[tokio::test]
 async fn the_suite_passes_on_the_reference_host() {
-    battersea_kit_conversation::conformance::run(&ReferenceFixture)
+    battersea_kit_conversation::conformance::run(&REFERENCE)
         .await
         .unwrap();
 }
@@ -905,9 +905,7 @@ async fn played(name: &str) -> Played {
         .iter()
         .find(|case| case.name == name)
         .unwrap_or_else(|| panic!("case {name}"));
-    play(&suite, &ReferenceFixture, case, &Access)
-        .await
-        .unwrap()
+    play(&suite, &REFERENCE, case, &Access).await.unwrap()
 }
 
 /// Plays the named case on the reference host after `change` alters it.
@@ -920,9 +918,7 @@ async fn played_with(name: &str, change: impl FnOnce(&mut Case<Op>)) -> Played {
         .unwrap_or_else(|| panic!("case {name}"))
         .clone();
     change(&mut case);
-    play(&suite, &ReferenceFixture, &case, &Access)
-        .await
-        .unwrap()
+    play(&suite, &REFERENCE, &case, &Access).await.unwrap()
 }
 
 /// Sets the chat node's parameter `name` in the case's flow from `from` to `to`.
@@ -1236,9 +1232,7 @@ async fn a_sink_refuses_an_assignment_that_is_not_open_and_writes_nothing() {
         let position = suite.cases.iter().position(|case| case.name == name);
         let mut case = suite.cases.remove(position.unwrap());
         case.before.retain(|op| !matches!(op, Op::Lease { .. }));
-        let played = play(&suite, &ReferenceFixture, &case, &Access)
-            .await
-            .unwrap();
+        let played = play(&suite, &REFERENCE, &case, &Access).await.unwrap();
         assert!(
             failed_with(
                 &played.outcome,

@@ -154,7 +154,9 @@ impl FileHost {
 /// The datatypes and token types the host's catalogue registers.
 fn datatypes() -> Registry {
     let mut registry = Registry::default();
-    battersea_kit_conversation::conformance::register_for_suite(&mut registry).unwrap();
+    battersea_kit_conversation::conformance::suite()
+        .register(&mut registry)
+        .unwrap();
     registry
 }
 impl Drop for FileHost {
@@ -279,13 +281,9 @@ impl Port for FileHost {
         node: &str,
         estimate: Usage,
     ) -> Result<Reservation, Error> {
-        let reservation = Reservation {
-            id: self.next("reservation"),
-            node: node.into(),
-            estimate,
-        };
-        run.state.reservations.push(reservation.clone());
-        Ok(reservation)
+        let open = &mut run.state.reservations;
+        let id = self.next("reservation");
+        Ok(battersea_kit::spend::open(open, id, node, estimate))
     }
     async fn settle(
         &self,
@@ -293,14 +291,7 @@ impl Port for FileHost {
         reservation: Reservation,
         usage: Usage,
     ) -> Result<(), Error> {
-        let open = &mut run.state.reservations;
-        let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
-            return Err(Error::internal(
-                battersea_runtime::Failure::from("Reservation is not open.")
-                    .with_context("reservation", reservation.id.to_string()),
-            ));
-        };
-        open.remove(position);
+        battersea_kit::spend::close(&mut run.state.reservations, &reservation)?;
         self.ledger.lock().unwrap().push((reservation, usage));
         Ok(())
     }
@@ -496,7 +487,7 @@ mod tests {
         assert_eq!(failure.case, "stage");
         assert!(matches!(
             *failure.divergence,
-            battersea_kit_conversation::conformance::Divergence::State { .. }
+            battersea_kit::conformance::Divergence::State { .. }
         ));
     }
 
