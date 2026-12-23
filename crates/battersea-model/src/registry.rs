@@ -403,12 +403,9 @@ impl AdmittedAdapter {
         self.validated_output(request, turn)
             .await
             .map_err(|failure| observed.identify(failure))?;
+        let exchange = observed.accepted();
         let report = EngineTextStreamEvent::Report {
-            report: Box::new(timer.report(
-                self.origin(operation),
-                observed.accepted(),
-                observed.usage,
-            )),
+            report: Box::new(Request { observed, timer }.report(self.origin(operation), exchange)),
         };
         // A turn's events end with its `MessageStop`; the report precedes it.
         let stop = turn
@@ -790,18 +787,29 @@ impl AdmittedAdapter {
             unfinished: Option<crate::UnfinishedBlocks>,
             /// The provider request in progress.
             request: Option<Request>,
+            /// The identifiers of the request last reported. A failure raised before the
+            /// next request begins, as a tool's is, carries them.
+            issued: (Option<String>, Option<String>),
             /// What the stream yields next, ahead of the adapter's next event.
             pending: std::collections::VecDeque<Result<EngineTextStreamEvent, Failure>>,
             ended: bool,
         }
         impl Open {
             fn request(&mut self) -> &mut Request {
+                if self.request.is_none() {
+                    // Another request's identifiers do not describe this request's failures.
+                    self.issued = Default::default();
+                }
                 let clock = &self.clock;
                 self.request.get_or_insert_with(|| Request::start(clock))
             }
             /// Ends the provider request in progress and queues its report.
             fn report(&mut self) {
                 if let Some(request) = self.request.take() {
+                    self.issued = (
+                        request.observed.request_id.clone(),
+                        request.observed.response_id.clone(),
+                    );
                     let exchange = request.observed.accepted();
                     self.pending.push_back(Ok(EngineTextStreamEvent::Report {
                         report: Box::new(request.report(self.stamp.origin(STREAM_TEXT), exchange)),
@@ -820,6 +828,7 @@ impl AdmittedAdapter {
                     observed: Observed::default(),
                     timer,
                 }),
+                issued: Default::default(),
                 pending: Default::default(),
                 ended: false,
             }),
@@ -892,8 +901,21 @@ impl AdmittedAdapter {
                                 }
                             }
                             let request = open.request.take();
-                            if let Some(request) = &request {
-                                failure = request.observed.identify(failure);
+                            match &request {
+                                Some(request) => failure = request.observed.identify(failure),
+                                // The request has reported; its identifiers stand until the
+                                // next request begins.
+                                None => {
+                                    let (request_id, response_id) =
+                                        std::mem::take(&mut open.issued);
+                                    let exchange = &mut failure.exchange;
+                                    if exchange.request_id.is_none() {
+                                        exchange.request_id = request_id;
+                                    }
+                                    if exchange.response_id.is_none() {
+                                        exchange.response_id = response_id;
+                                    }
+                                }
                             }
                             let failure = open.stamp.failure(STREAM_TEXT, failure).await;
                             // The request that failed reports what it used, under the origin

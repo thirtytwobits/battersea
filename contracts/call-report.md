@@ -82,7 +82,15 @@ provider answers or fails, so the timing excludes the tools that run afterwards 
 the consumer takes to read. An adapter whose events the consumer's reads draw from the
 provider announces no timing, and the registry times the request to the read that ends it.
 
-A durable conversation turn holds its request's report before its `MessageStop`.
+A durable conversation turn holds its request's report before its `MessageStop`. A turn that
+a background response completes is timed from the step that created the response to the step
+that retrieved it complete. Those steps may run in different processes, so the timing is the
+difference of their wall times on the adapter's clock, and the pending checkpoint carries the
+start. The adapter sees such a response only by polling, so the whole time is one phase
+outside model processing.
+
+A failure raised after a request has reported and before the next request begins, as a
+tool's is, carries that request's identifiers and adds no report.
 
 ## Media and embedding
 
@@ -120,6 +128,8 @@ is unknown where any request's cost is.
 | Timing | Poll and retry waits recorded as phases outside model processing leave `model_processing_ms` absent; a call without phases counts its whole time |
 | Usage sum | A sum holds the figures any call reports and no cost across two currencies |
 | Count | The mock chat, mock embedding and local embedding adapters return their counts as `Usage` |
+| Background turn | A turn retrieved complete 60s after its response was created reports those 60s, with no model processing time |
+| Failure between requests | A tool's failure after its request reported carries the request's identifiers, and the request reports once |
 | Media job | A remote job's timing ends before its outputs are retrieved, and repeated retrieval returns the same report |
 | Cost | One catalogue prices a chat report, an embedding report and a media report; a provider's charge precedes the catalogue; tool rounds total with each request's charge and rounding |
 | Embedding spend | The embedding kit settles a call with the tokens its report states, and with the count where the report states none |

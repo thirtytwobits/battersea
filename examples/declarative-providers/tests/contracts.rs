@@ -1024,6 +1024,91 @@ async fn a_background_step_failure_after_the_response_carries_the_issued_identif
     task.abort();
 }
 
+/// contracts/call-report.md, Chat: a durable turn that a background response completes is
+/// timed from the step that created the response to the step that retrieved it complete.
+#[tokio::test]
+async fn a_background_turn_is_timed_from_its_creation_to_the_poll_that_completes_it() {
+    let response = |status: &str, output: Value| {
+        reply(
+            json!({"id":"response-fixture", "created_at":1, "model":"fixture",
+            "object":"response", "background":true, "status":status, "output":output}),
+        )
+    };
+    let (url, _, task) = server(vec![
+        response("queued", json!([])),
+        response(
+            "completed",
+            json!([{"type":"message", "id":"message-fixture", "status":"completed",
+                "role":"assistant",
+                "content":[{"type":"output_text", "text":"done", "annotations":[]}]}]),
+        ),
+    ])
+    .await;
+    let mut config = configuration("openai-responses", &url);
+    let backend = config.backends.get_mut("office-chat").unwrap();
+    backend.properties.as_mut().unwrap().stream = Some(false);
+    let options = backend.options.as_mut().unwrap();
+    options.background = Some(true);
+    options.background_mode = Some("poll".into());
+    options.background_poll_interval_ms = Some(200);
+    options.background_max_wait_ms = Some(3000);
+    let clock = battersea_model::ManualClock::new(0);
+    let configured =
+        config
+            .validate(&protocols())
+            .unwrap()
+            .bind(&Secrets::new(), None, Arc::new(clock.clone()));
+    let adapter = configured.chat("office-chat").unwrap();
+    let request = ConversationRequest {
+        shared: request(&config).shared,
+        tools: vec![],
+        max_turns: 2,
+    };
+    let step = |command| adapter.conversation_step(request.clone(), None, vec![], command);
+
+    let ConversationStep::Pending { state } = step(ConversationCommand::Start).await.unwrap()
+    else {
+        panic!("the queued response is pending")
+    };
+    // The application polls 59.8s after it created the response, and the poll waits one
+    // 200ms interval before it retrieves the response complete.
+    clock.advance(std::time::Duration::from_millis(59_800));
+    let interval = std::time::Duration::from_millis(200);
+    let (polled, remaining) = tokio::join!(
+        step(ConversationCommand::Poll { state }),
+        clock.advance_to_timer_within(interval)
+    );
+    assert_eq!(remaining, interval);
+    let ConversationStep::Completed { turn } = polled.unwrap() else {
+        panic!("the completed response is a turn")
+    };
+    let reports: Vec<_> = turn
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            EngineTextStreamEvent::Report { report } => Some(report),
+            _ => None,
+        })
+        .collect();
+    let [report] = &reports[..] else {
+        panic!("the turn holds one report: {:?}", turn.events);
+    };
+    assert_eq!(report.timing.started_at, "1970-01-01T00:00:00+00:00");
+    assert_eq!(report.timing.finished_at, "1970-01-01T00:01:00+00:00");
+    assert_eq!(report.timing.elapsed_ms, 60_000);
+    // The adapter saw the response only by polling, so it claims no model processing time.
+    assert_eq!(report.timing.model_processing_ms, None);
+    assert_eq!(
+        report.exchange.response_id.as_deref(),
+        Some("response-fixture")
+    );
+    assert!(!turn
+        .events
+        .iter()
+        .any(|event| matches!(event, EngineTextStreamEvent::RequestFinished { .. })));
+    task.abort();
+}
+
 #[tokio::test]
 async fn completions_retries_immutable_turns_and_executes_tools_once() {
     let first = json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"call-1","type":"function","function":{"name":"echo","arguments":"{\"value\":3}"}}]}}]});

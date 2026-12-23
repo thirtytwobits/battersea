@@ -17,6 +17,9 @@
   emits no empty usage event at a turn's start. The tool loop and the OpenAI background
   streams announce each request's timing with `RequestFinished`, which the registry reports.
 - `EngineAdapter::count_text_stream_input_tokens` is `count_tokens` and returns `Usage`.
+- The Responses checkpoint codec is version 2: the checkpoint of a pending background response
+  states when it was created, and the turn that completes it is timed from then. A version 1
+  checkpoint is refused.
 - `MediaRenderResult::provider_job_id` and `timing` are removed: the job is the report's
   exchange request identifier and the timing is the report's. `MediaProvenanceTiming`, its
   source and confidence enums and `MediaRenderResult::without_envelopes` are removed.

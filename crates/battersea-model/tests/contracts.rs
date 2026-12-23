@@ -1030,6 +1030,61 @@ async fn a_request_reports_what_its_adapter_announced_whether_it_completes_or_fa
     assert_eq!(report.exchange.attempts, error.exchange.attempts);
 }
 
+/// contracts/failures.md, Identity: a failure raised between provider requests, as a tool's
+/// is, carries the identifiers of the request that has already reported, and that request
+/// does not report again.
+#[tokio::test]
+async fn a_failure_after_a_request_reported_carries_that_requests_identifiers() {
+    let events = vec![
+        Ok(EngineTextStreamEvent::ResponseOpened {
+            request_id: Some("request-1".into()),
+            response_id: Some("response-1".into()),
+            attempts: Some(1),
+            status: Some(200),
+        }),
+        Ok(EngineTextStreamEvent::MessageStart { turn_index: 0 }),
+        Ok(EngineTextStreamEvent::ToolCallStarted {
+            id: "call-1".into(),
+            name: "lookup".into(),
+            arguments: json!({}),
+            started_at: String::new(),
+        }),
+        Err(Failure::new(
+            "engine",
+            "The tool failed.",
+            ErrorKind::Other("tool".into()),
+        )),
+    ];
+    let mut registry = ProviderRegistry::default();
+    registry
+        .register_chat(
+            "external",
+            ChatProvider {
+                content: ContentCapabilities::text(),
+                background_modes: vec![],
+                parameters: backend().capabilities.supported_chat_parameters,
+                factory: Arc::new(move |_, _, _| Ok(Arc::new(Announcing(events.clone())))),
+            },
+        )
+        .unwrap();
+    let collected = registry
+        .create_chat(backend(), None, clock())
+        .unwrap()
+        .stream_text(request(&backend()))
+        .await
+        .unwrap()
+        .collect::<Vec<_>>()
+        .await;
+    let [Ok(EngineTextStreamEvent::MessageStart { .. }), Ok(EngineTextStreamEvent::Report { report }), Ok(EngineTextStreamEvent::ToolCallStarted { .. }), Err(failure)] =
+        &collected[..]
+    else {
+        panic!("the request reports once, before its tool call: {collected:?}");
+    };
+    assert_eq!(report.exchange.request_id.as_deref(), Some("request-1"));
+    assert_eq!(failure.exchange.request_id.as_deref(), Some("request-1"));
+    assert_eq!(failure.exchange.response_id.as_deref(), Some("response-1"));
+}
+
 /// A provider request that takes this long and gives this answer.
 type TimedTurn = (Duration, Result<Vec<EngineLocalToolCall>, Failure>);
 /// A tool conversation whose provider requests each take the time its script states.

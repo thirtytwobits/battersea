@@ -151,7 +151,8 @@ Final output receives the same modality and structured-output validation as an o
 A final turn with a requested response format retains exactly one matching `StructuredOutput` event.
 Completed conversations return their retained checkpoint, including after expiry.
 
-Responses checkpoint codec version 1 retains the exact input and native response.
+Responses checkpoint codec version 2 retains the exact input and native response, and for a
+pending background response the time the step that created it began.
 Continuation appends every output item, including opaque reasoning and function-call fields,
 then the ordered `function_call_output` projections. Requests include encrypted reasoning for
 host-owned history. Durable text, reasoning, native content and usage events are derived from the
