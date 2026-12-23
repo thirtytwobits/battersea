@@ -1,4 +1,5 @@
-use crate::{accounting::Money, view::Retention, Error, Result};
+use crate::{view::Retention, Error, Result};
+use battersea_model::Money;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -86,7 +87,7 @@ impl TelemetryConfig {
             ));
         }
         for rule in self.budgets.values() {
-            rule.limit.validate()?;
+            crate::accounting::exact(&rule.limit)?;
         }
         if !self.budgets.is_empty() && self.price_catalogue.is_none() {
             return Err(Error::Invalid("Budgets require a price catalogue".into()));

@@ -1,6 +1,10 @@
 //! The mock embedding provider: a vector derived from the text alone.
 use async_trait::async_trait;
-use battersea_model::{check_embeddings, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure};
+use battersea_model::{
+    check_embeddings, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure,
+    TimingRecorder, Usage,
+};
+use std::sync::Arc;
 
 const PROVIDER: &str = "mock";
 
@@ -9,10 +13,12 @@ const PROVIDER: &str = "mock";
 /// nothing of what a text means.
 pub struct MockEmbeddingAdapter {
     model: EmbeddingModel,
+    clock: Arc<dyn Clock>,
 }
 impl MockEmbeddingAdapter {
-    /// A mock whose vectors have `dimension` components. A dimension of zero is refused.
-    pub fn new(dimension: usize) -> Result<Self, Failure> {
+    /// A mock whose vectors have `dimension` components and whose reports are timed by
+    /// `clock`. A dimension of zero is refused.
+    pub fn new(dimension: usize, clock: Arc<dyn Clock>) -> Result<Self, Failure> {
         if dimension == 0 {
             return Err(Failure::new(
                 PROVIDER,
@@ -26,7 +32,14 @@ impl MockEmbeddingAdapter {
                 id: "mock-hash-1".into(),
                 dimension,
             },
+            clock,
         })
+    }
+    fn estimate(texts: &[String]) -> u64 {
+        texts
+            .iter()
+            .map(|text| crate::estimate_mock_token_count(text))
+            .sum()
     }
 }
 
@@ -68,18 +81,24 @@ impl EmbeddingAdapter for MockEmbeddingAdapter {
         &self.model
     }
     /// An estimate: a quarter of each text's characters, rounded up.
-    async fn count_tokens(&self, texts: &[String]) -> Result<u64, Failure> {
-        Ok(texts
-            .iter()
-            .map(|text| crate::estimate_mock_token_count(text))
-            .sum())
+    async fn count_tokens(&self, texts: &[String]) -> Result<Usage, Failure> {
+        Ok(Usage::input(Self::estimate(texts)))
     }
-    async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, Failure> {
+    /// The report's usage is the estimate [`count_tokens`](Self::count_tokens) gives.
+    async fn embed(&self, texts: &[String]) -> Result<Embedded, Failure> {
+        let timer = TimingRecorder::start(self.clock.clone());
         let vectors: Vec<Vec<f32>> = texts
             .iter()
             .map(|text| vector(text, self.model.dimension))
             .collect();
         check_embeddings(&self.model, texts.len(), &vectors)?;
-        Ok(vectors)
+        Ok(Embedded {
+            vectors,
+            report: timer.report(
+                self.model.origin(),
+                battersea_model::report::accepted(1),
+                super::read(Self::estimate(texts)),
+            ),
+        })
     }
 }

@@ -1,0 +1,117 @@
+# Call report
+
+Status: implemented; designed in [#150](https://github.com/thirtytwobits/battersea/issues/150).
+
+Every model call returns one `CallReport` beside its payload, whatever the payload is: the
+call's origin, its exchange with the provider, its usage and its timing.
+
+## Parts
+
+| Part | Form |
+|---|---|
+| Record | `battersea_model::CallReport`, with `Origin`, `Exchange`, `Usage` and `Timing` |
+| Chat | `EngineTextStreamEvent::Report`, one for each provider request |
+| Media | `MediaRenderResult::report` |
+| Embedding | `Embedded::report` |
+| Count | `count_tokens` on `EngineAdapter` and on `EmbeddingAdapter` |
+| Timing | `battersea_model::TimingRecorder` |
+| Cost | `battersea_telemetry::accounting::PriceCatalogue::cost` and `total` |
+
+## Record
+
+```rust
+pub struct CallReport {
+    pub origin: Origin,
+    pub exchange: Exchange,
+    pub usage: Usage,
+    pub timing: Timing,
+}
+
+pub struct Usage {
+    pub input_tokens: Option<u64>,
+    pub output_tokens: Option<u64>,
+    pub cached_input_tokens: Option<u64>,
+    pub cache_write_input_tokens: Option<u64>,
+    pub reasoning_output_tokens: Option<u64>,
+    pub cost: Option<Money>,
+}
+
+pub struct Timing {
+    pub started_at: String,
+    pub finished_at: String,
+    pub elapsed_ms: u64,
+    pub model_processing_ms: Option<u64>,
+    pub phases: Vec<TimingPhase>,
+}
+```
+
+`origin` and `exchange` are the records a [failure](failures.md) carries. A report's exchange
+has the dispatch state `accepted` and at least one attempt, with the HTTP status and the
+identifiers the provider issued where the adapter knows them. A failure of a call carries the
+origin a report of that call carries and the identifiers of the same exchange.
+
+`usage` states what the provider reported. A figure the provider does not report is absent.
+`input_tokens` includes cache reads and writes, and `output_tokens` includes billed reasoning
+tokens. `cost` is the provider's own charge. `Usage::sum` is the usage of several calls
+together: each figure is the sum over the calls that report it and is absent when none does,
+and charges in more than one currency have no sum.
+
+`timing` is measured on the adapter's `Clock`. `started_at` and `finished_at` are RFC 3339
+wall times and `elapsed_ms` is the monotonic time between them. An adapter may record named
+phases. `model_processing_ms` is the sum of the phases the adapter marks as model processing,
+the whole call where the adapter records no phase, and absent where it records phases and
+marks none.
+
+## Chat
+
+A chat stream carries one `Report` event for each provider request. A call with tool rounds
+makes one request for each round and one for its answer. The report follows the request's
+last output and precedes the tool calls it asked for, the next request's `MessageStart` and
+the stream's `MessageStop`. A request that fails after it began reports before its failure,
+with the failure's origin and exchange.
+
+An adapter announces what it learns of a request as it learns it: `ResponseOpened` carries the
+identifiers, attempts and status, and `TokenUsage` a cumulative snapshot of the request's
+usage. An adapter the model registry builds folds those announcements into the report and
+emits neither. A consumer reads usage and identifiers from `Report`.
+
+A durable conversation turn holds its request's report before its `MessageStop`.
+
+## Media and embedding
+
+`MediaRenderResult::report` is the report of the provider work that produced the assets. Its
+usage states the tokens and the charge the provider reports and is otherwise empty. A remote
+job's report names the job as the exchange's request identifier, and its timing ends when the
+job reaches a terminal state, before its outputs are downloaded.
+
+`EmbeddingAdapter::embed` returns `Embedded`: the vectors and the call's report. An embedding
+call writes no tokens, so an adapter that knows what it read reports `output_tokens` as zero.
+
+## Count
+
+`count_tokens` takes the request the call would send and returns the `Usage` the adapter can
+state before the call: the input tokens the provider's counting gives, or the adapter's
+estimate where the provider has none to ask.
+
+## Cost
+
+`PriceCatalogue::cost(report)` is the cost of one provider request. The provider's charge in
+`usage.cost` takes precedence. Otherwise the price keyed by the report's provider and model
+applies to its usage, as [observation and accounting](observability.md) states.
+`PriceCatalogue::total(reports)` prices each request on its own and adds the results. A total
+is unknown where any request's cost is.
+
+## Verification
+
+| Clause | Distinguishing proof |
+|---|---|
+| One report | The mock chat adapter, the mock embedding adapter and the mock media generator each return a report with their origin, an accepted exchange and timing on the adapter's clock |
+| Chat requests | A scripted call with one tool round carries two reports, one before the tool call and one before the stop; the conversation kit records both and sums their usage |
+| Announcements | A registry-built adapter's stream carries no `ResponseOpened` or `TokenUsage` event |
+| Success and failure | A request that fails after it began reports before its failure with the failure's origin and exchange; a successful request of the same adapter reports the same origin |
+| Timing | Poll and retry waits recorded as phases outside model processing leave `model_processing_ms` absent; a call without phases counts its whole time |
+| Usage sum | A sum holds the figures any call reports and no cost across two currencies |
+| Count | The mock chat, mock embedding and local embedding adapters return their counts as `Usage` |
+| Media job | A remote job's timing ends before its outputs are retrieved, and repeated retrieval returns the same report |
+| Cost | One catalogue prices a chat report, an embedding report and a media report; a provider's charge precedes the catalogue; tool rounds total with each request's charge and rounding |
+| Embedding spend | The embedding kit settles a call with the tokens its report states, and with the count where the report states none |

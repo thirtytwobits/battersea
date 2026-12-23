@@ -18,6 +18,7 @@ identity and reports uncertainty. Applications needing crash recovery must retai
 accepted-job records.
 
 `retrieve` downloads every output before returning a result, retaining it for subsequent calls.
+The result carries the job's [report](call-report.md).
 A failed retrieval can be repeated on the same job. It never submits generation. Outputs have
 an aggregate encoded-byte bound, optionally reduced with `maxOutputBytes`. Missing/expired
 outputs, mismatched MIME types and truncated downloads fail without partial success. Provider

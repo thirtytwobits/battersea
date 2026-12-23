@@ -377,10 +377,10 @@ impl EngineAdapter for Completions {
             max_retries: self.backend.options.max_retries,
         }
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         _request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         Err(Failure::new(
             &self.backend.provider,
             "Chat Completions does not implement preflight input counting.",
@@ -967,15 +967,14 @@ struct CompletionCheckpoint {
     messages: Vec<Value>,
     usage: Value,
 }
-fn completion_usage(usage: &Value) -> Option<EngineTokenUsage> {
-    usage.is_object().then(|| EngineTokenUsage {
-        turn_index: 0,
+fn completion_usage(usage: &Value) -> Option<battersea_model::Usage> {
+    usage.is_object().then(|| battersea_model::Usage {
         input_tokens: usage["prompt_tokens"].as_u64(),
         output_tokens: usage["completion_tokens"].as_u64(),
-        total_tokens: usage["total_tokens"].as_u64(),
         cached_input_tokens: usage["prompt_tokens_details"]["cached_tokens"].as_u64(),
         cache_write_input_tokens: usage["prompt_tokens_details"]["cache_write_tokens"].as_u64(),
         reasoning_output_tokens: usage["completion_tokens_details"]["reasoning_tokens"].as_u64(),
+        cost: None,
     })
 }
 fn validate_completion_events(
@@ -995,9 +994,11 @@ fn validate_completion_events(
             | EngineTextStreamEvent::MessageStop { .. } => (),
             EngineTextStreamEvent::TextDelta { text: part } => text.push_str(part),
             EngineTextStreamEvent::TokenUsage { usage: value } if usage.is_none() => {
-                let mut value = *value;
-                value.turn_index = 0;
-                usage = Some(value);
+                usage = Some(value.clone());
+            }
+            // A turn the registry reported states its usage in the report.
+            EngineTextStreamEvent::Report { report } if usage.is_none() => {
+                usage = Some(report.usage.clone());
             }
             EngineTextStreamEvent::StructuredOutput { value } if structured.is_none() => {
                 structured = Some(value)
@@ -1024,7 +1025,7 @@ fn validate_completion_events(
     }
     if native != 1
         || text != message["content"].as_str().unwrap_or("")
-        || usage != completion_usage(&checkpoint.usage)
+        || usage.unwrap_or_default() != completion_usage(&checkpoint.usage).unwrap_or_default()
     {
         return Err(invalid(
             provider,

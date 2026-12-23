@@ -132,11 +132,11 @@ impl EngineAdapter for Provider {
         }
         Ok(binding)
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         _: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
-        Ok(0)
+    ) -> Result<battersea_model::Usage, Failure> {
+        Ok(battersea_model::Usage::default())
     }
     async fn stream_text(&self, _: EngineTextStreamRequest) -> Result<EngineTextStream, Failure> {
         unreachable!()

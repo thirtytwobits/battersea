@@ -29,4 +29,4 @@ export type Status = "accepted" | "running" | "waiting" | "succeeded" | "failed"
 export type TelemetryConfig = { "budgets": { [key: string]: BudgetRule }; "capture"?: MaskConfig; "max_accounting_requests": number; "otlp"?: OtlpConfig; "price_catalogue"?: PriceSource; "retention": Retention };
 export type TimingSummary = { "count": number; "maximum_ms"?: number; "minimum_ms"?: number; "total_ms": number };
 export type Update = { "cursor": Cursor; "deltas": Array<Delta>; "kind": "deltas" } | { "kind": "resync"; "snapshot": Snapshot };
-export type Usage = { "cache_write_input_tokens"?: number; "cached_input_tokens"?: number; "input_tokens"?: number; "output_tokens"?: number };
+export type Usage = { "cache_write_input_tokens"?: number; "cached_input_tokens"?: number; "cost"?: Money; "input_tokens"?: number; "output_tokens"?: number; "reasoning_output_tokens"?: number };

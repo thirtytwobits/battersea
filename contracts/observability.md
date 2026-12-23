@@ -60,10 +60,13 @@ GenAI attribute/metric vocabulary is pinned to
 The exporter labels that revision. Trace and span IDs are deterministic digests of the host's
 unique activation/resource identities. The host exports each completed resource once.
 
-Prices are integer currency micros per million tokens plus a request charge. Input usage
-includes cache reads/writes; output includes billed reasoning. Distinct cache rates require
-known counts. Reported cost takes precedence. Incomplete usage or absent prices produces an
-unknown cost. Arithmetic is checked and rounds charges upwards.
+Prices are integer currency micros per million tokens plus a request charge. A catalogue
+prices a [call report](call-report.md) by its provider and model, whichever kind of call it
+reports. Input usage includes cache reads/writes; output includes billed reasoning. Distinct
+cache rates require known counts. Reported cost takes precedence. Incomplete usage or absent
+prices produces an unknown cost. Arithmetic is checked and rounds charges upwards. A call of
+several provider requests totals the cost of each request priced on its own. An imported
+catalogue holds chat and embedding prices.
 
 A host supplies a finite bound covering every provider turn, serialises admission, and persists
 the next ledger before dispatch. Every applicable budget reserves atomically. Reusing a request

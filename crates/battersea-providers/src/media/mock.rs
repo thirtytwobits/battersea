@@ -1,7 +1,7 @@
 use super::{
-    read_string_option, read_u64_option, MediaBackendConfig, MediaGenerationActivityReporter,
-    MediaGenerationActivityUpdate, MediaGenerationAdapter, MediaGenerationBatchReporter,
-    MediaRenderRequest, MediaRenderResult, MediaTimingRecorder,
+    read_string_option, read_u64_option, MediaBackendConfig, MediaBatch,
+    MediaGenerationActivityReporter, MediaGenerationActivityUpdate, MediaGenerationAdapter,
+    MediaGenerationBatchReporter, MediaRenderRequest, MediaRenderResult, TimingRecorder,
 };
 use crate::adapter::error::Failure;
 use ab_glyph::{point, Font, FontArc, PxScale, ScaleFont};
@@ -73,7 +73,7 @@ impl MediaGenerationAdapter for MockMediaGenerator {
     ) -> Result<super::MediaSubmission, Failure> {
         self.render(prepared, cancellation, activity_reporter, batch_reporter)
             .await
-            .map(super::MediaSubmission::Complete)
+            .map(|result| super::MediaSubmission::Complete(Box::new(result)))
     }
 }
 impl MockMediaGenerator {
@@ -110,7 +110,7 @@ impl MockMediaGenerator {
         // resolved render request plus the mock-specific knobs; the
         // response envelope is filled in just before we return.
         let provider_request = prepared.body;
-        let mut timing = MediaTimingRecorder::start(self.clock.clone());
+        let mut timing = TimingRecorder::start(self.clock.clone());
         let (phase_started_at, phase_started_instant) = timing.now();
         let sequence = self
             .backend
@@ -172,11 +172,17 @@ impl MockMediaGenerator {
                 phase_started_instant,
             );
             return Ok(MediaRenderResult {
-                provider_job_id: Some("mock-job".to_string()),
                 assets,
                 provider_request: Some(provider_request),
                 provider_response: Some(provider_response),
-                timing: Some(timing.finish_client_estimate()),
+                report: timing.report(
+                    self.backend.origin(),
+                    battersea_model::Exchange {
+                        request_id: Some("mock-job".to_string()),
+                        ..battersea_model::report::accepted(1)
+                    },
+                    battersea_model::Usage::default(),
+                ),
             });
         }
 
@@ -220,10 +226,10 @@ impl MockMediaGenerator {
             all_assets.extend(assets.clone());
             if let Some(reporter) = &batch_reporter {
                 reporter
-                    .report_batch(MediaRenderResult::without_envelopes(
-                        Some("mock-job".to_string()),
+                    .report_batch(MediaBatch {
+                        provider_job_id: Some("mock-job".to_string()),
                         assets,
-                    ))
+                    })
                     .await?;
             }
         }
@@ -234,10 +240,10 @@ impl MockMediaGenerator {
             all_assets.extend(assets.clone());
             if let Some(reporter) = &batch_reporter {
                 reporter
-                    .report_batch(MediaRenderResult::without_envelopes(
-                        Some("mock-job".to_string()),
+                    .report_batch(MediaBatch {
+                        provider_job_id: Some("mock-job".to_string()),
                         assets,
-                    ))
+                    })
                     .await?;
             }
         }
@@ -251,11 +257,17 @@ impl MockMediaGenerator {
             phase_started_instant,
         );
         Ok(MediaRenderResult {
-            provider_job_id: Some("mock-job".to_string()),
             assets: all_assets,
             provider_request: Some(provider_request),
             provider_response: Some(provider_response),
-            timing: Some(timing.finish_client_estimate()),
+            report: timing.report(
+                self.backend.origin(),
+                battersea_model::Exchange {
+                    request_id: Some("mock-job".to_string()),
+                    ..battersea_model::report::accepted(1)
+                },
+                battersea_model::Usage::default(),
+            ),
         })
     }
 }
@@ -808,7 +820,6 @@ mod tests {
     use base64::Engine as _;
     use battersea_model::media::{
         MediaBackendCapabilities, MediaCapability, MediaGenerationHints, MediaKind,
-        MediaProvenanceTimingSource,
     };
     use serde_json::json;
     use std::collections::BTreeMap;
@@ -1126,7 +1137,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn mock_render_with_delay_records_client_estimate_timing() {
+    async fn mock_render_with_delay_reports_its_timing() {
         let clock = battersea_model::ManualClock::new(0);
         let generator = create_mock_media_generator(
             mock_image_backend(BTreeMap::from([
@@ -1150,13 +1161,9 @@ mod tests {
         let rendered = rendered.expect("mock render");
 
         // The recorded timing is the configured delay, measured by the generator's clock.
-        let timing = rendered.timing.expect("timing");
+        let timing = rendered.report.timing;
         assert_eq!(timing.elapsed_ms, 5);
         assert_eq!(timing.model_processing_ms, Some(5));
-        assert_eq!(
-            timing.model_processing_source,
-            MediaProvenanceTimingSource::ClientEstimate
-        );
         assert!(timing
             .phases
             .iter()

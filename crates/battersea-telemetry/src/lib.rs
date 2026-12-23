@@ -8,7 +8,6 @@ pub mod execution;
 pub mod otlp;
 pub mod prices;
 pub mod schema;
-pub mod usage;
 pub mod view;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

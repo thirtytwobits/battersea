@@ -24,6 +24,7 @@
   - [Operations](contracts/operations.md)
   - [Media jobs](contracts/media-jobs.md)
   - [Embeddings](contracts/embeddings.md)
+  - [Call report](contracts/call-report.md)
   - [Observation and accounting](contracts/observability.md)
   - [Untrusted execution](contracts/isolation.md)
   - [Kits](contracts/kits.md)

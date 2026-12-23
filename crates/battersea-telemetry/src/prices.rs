@@ -58,9 +58,11 @@ impl PriceCatalogue {
             let Some(fields) = config.as_object() else {
                 continue;
             };
-            if fields.get("mode").and_then(Value::as_str) != Some("chat") {
-                continue;
-            }
+            let embedding = match fields.get("mode").and_then(Value::as_str) {
+                Some("chat") => false,
+                Some("embedding") => true,
+                _ => continue,
+            };
             // Tiered or modality-specific billing cannot be represented by this
             // tariff. Omit it so budget admission requires an explicit price.
             if fields.keys().any(|key| {
@@ -74,17 +76,22 @@ impl PriceCatalogue {
             }) {
                 continue;
             }
-            let (Some(provider), Some(input), Some(output)) = (
+            let (Some(provider), Some(input)) = (
                 fields.get("litellm_provider").and_then(Value::as_str),
                 fields.get("input_cost_per_token"),
-                fields.get("output_cost_per_token"),
             ) else {
                 continue;
+            };
+            // An embedding call writes no tokens, so its entry may state no output rate.
+            let output = match fields.get("output_cost_per_token") {
+                Some(output) => rate(output)?,
+                None if embedding => 0,
+                None => continue,
             };
             let price = Price {
                 currency: "USD".into(),
                 input_micros_per_million: rate(input)?,
-                output_micros_per_million: rate(output)?,
+                output_micros_per_million: output,
                 cached_input_micros_per_million: fields
                     .get("cache_read_input_token_cost")
                     .map(rate)

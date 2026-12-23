@@ -92,8 +92,9 @@ kit's pass, over the application's `Store`.
 `reserve` sets spend aside for one call to the adapter, estimated as the number of texts and
 the tokens the adapter's `count_tokens` gives for them; a refusal is
 `embedding.spend_refused` and the call is not made. `settle` closes the reservation with the
-tokens the call read: the estimate's, or none where the call failed. The application prices a
-call from those counts.
+tokens the call read: those the call's [report](call-report.md) states, the estimate's where
+the report states none, or none where the call failed. The application prices a call from
+those counts.
 
 `stage` holds a vector in the run. A scope holds one vector for each subject: a committed
 vector replaces the subject's earlier vector, whatever model made the earlier one. `nearest`
@@ -162,11 +163,12 @@ over `battersea_work::MemoryStore` with a batch of eight, a spend ledger with an
 budget in tokens, and a `reference::LetterEmbedder`. The reference host commits a run's
 staged vectors when its activation completes, without durability.
 
-`LetterEmbedder::new(dimension)` is a deterministic adapter whose vectors can be worked out by
-hand: component `i` counts the bytes of the text whose value modulo `dimension` is `i`, and
-each byte is one token. Its model is `reference`, `letters-N`. `with_limit` sets its
+`LetterEmbedder::new(dimension, clock)` is a deterministic adapter whose vectors can be worked
+out by hand: component `i` counts the bytes of the text whose value modulo `dimension` is `i`,
+and each byte is one token. Its model is `reference`, `letters-N`. `with_limit` sets its
 `batch_limit`, `fail` makes every call to `embed` fail and `fail_counts` makes every token
-count fail.
+count fail. Its reports state the tokens it counts; `report_overhead` adds tokens to that
+figure and `report_nothing` leaves the usage empty.
 
 ## Model-facing text
 
@@ -179,12 +181,12 @@ the block in a manifest it lists after the kit's.
 
 Cases seed the application's texts and vectors through `conformance::Probe`, a trait behind
 the `conformance` feature that a host implements for the suite beside `Port`. Both hosts
-embed through `LetterEmbedder::new(4)`. The suite leases entries and reads them through the
+embed through a `LetterEmbedder` of four components. The suite leases entries and reads them through the
 port's coordinator.
 
 | Case | Proves |
 |---|---|
-| `map` | The leased subjects are read, embedded in one call, staged against the assignment and committed on completion; the reservation is settled with the tokens the adapter counted |
+| `map` | The leased subjects are read, embedded in one call, staged against the assignment and committed on completion; the reservation is settled with the tokens the call's report states |
 | `replace` | A committed vector replaces the subject's vector made under another model |
 | `unknown-subject` | A leased subject without text fails the run with `embedding.unknown_subject`; nothing is reserved |
 | `unknown-assignment` | An assignment that is not open fails the run with `embedding.unknown_assignment` |
@@ -212,6 +214,7 @@ and durable commits.
 | Change | A subject whose text is unchanged is not assigned again; one whose text changed is |
 | Batching | Five texts through an adapter with a limit of two make calls of two, two and one, each reserved and settled with its own token count; the vectors keep the items' order |
 | Spend | A refused reservation makes no call and commits nothing |
+| Reported usage | A call whose report states more tokens than the count is settled with the report's; a call whose report states none is settled with the count |
 | Staging | A staged vector reaches the store on completion and not before |
 | Output | A token without an assignment, with one that is not open, or holding a subject the assignment does not lease stages nothing |
 | Scope | The source refuses an assignment of another scope than the run's |

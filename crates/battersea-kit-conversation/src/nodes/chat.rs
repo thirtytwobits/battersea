@@ -15,14 +15,14 @@ use crate::{
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 use battersea_model::{
-    engine::EngineChatParameters, EngineTextStream, EngineTextStreamEvent, EngineTokenUsage,
-    ErrorKind, Failure, Message, Role, ToolCallEvidence, ToolCode,
+    engine::EngineChatParameters, CallReport, EngineTextStream, EngineTextStreamEvent, ErrorKind,
+    Failure, Message, Role, ToolCallEvidence, ToolCode, Usage,
 };
 use battersea_runtime::{Error, NodeHandler, ProviderEvent, Token};
 use futures_util::{stream, Stream, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use tokio_util::sync::CancellationToken;
 
 pub struct ChatHandler;
@@ -33,7 +33,8 @@ pub struct ChatHandler;
 struct Completion {
     text: String,
     rounds: Vec<ToolRound>,
-    usage: EngineTokenUsage,
+    /// The report of each provider request the call made, in order.
+    reports: Vec<CallReport>,
     stop_reason: Option<String>,
     started_at: u64,
     failure: Option<Failure>,
@@ -46,8 +47,8 @@ struct Progress {
     rounds: Vec<ToolRound>,
     /// The tool calls of the round in progress.
     open: Vec<ToolCall>,
-    /// The latest usage each provider turn reported.
-    usage: BTreeMap<u32, EngineTokenUsage>,
+    /// The report of each provider request so far.
+    reports: Vec<CallReport>,
     stop_reason: Option<String>,
     started_at: u64,
     done: bool,
@@ -61,28 +62,6 @@ impl Progress {
                 round,
                 calls: std::mem::take(&mut self.open),
             });
-        }
-    }
-    /// Keeps the latest fields a turn reports; a provider's snapshots within a turn are
-    /// cumulative, not additive.
-    fn observe(&mut self, usage: EngineTokenUsage) {
-        let turn = self.usage.entry(usage.turn_index).or_default();
-        turn.turn_index = usage.turn_index;
-        for (held, next) in [
-            (&mut turn.cached_input_tokens, usage.cached_input_tokens),
-            (
-                &mut turn.cache_write_input_tokens,
-                usage.cache_write_input_tokens,
-            ),
-            (
-                &mut turn.reasoning_output_tokens,
-                usage.reasoning_output_tokens,
-            ),
-            (&mut turn.input_tokens, usage.input_tokens),
-            (&mut turn.output_tokens, usage.output_tokens),
-            (&mut turn.total_tokens, usage.total_tokens),
-        ] {
-            *held = next.or(*held);
         }
     }
     /// Attaches `evidence` to the call it names, in the round in progress or a closed one;
@@ -121,7 +100,7 @@ impl Progress {
         let completion = Completion {
             text: std::mem::take(&mut self.text),
             rounds: std::mem::take(&mut self.rounds),
-            usage: total(self.usage.values()),
+            reports: std::mem::take(&mut self.reports),
             stop_reason: self.stop_reason.take(),
             started_at: self.started_at,
             failure,
@@ -130,33 +109,6 @@ impl Progress {
             value: serde_json::to_value(completion).expect("a completion serialises"),
         }
     }
-}
-
-/// The usage of every turn summed, field by field; a field no turn reports stays unreported,
-/// and `turn_index` is the last turn's.
-fn total<'a>(turns: impl Iterator<Item = &'a EngineTokenUsage>) -> EngineTokenUsage {
-    fn sum(total: &mut Option<u64>, next: Option<u64>) {
-        if total.is_some() || next.is_some() {
-            *total = Some(total.unwrap_or(0) + next.unwrap_or(0));
-        }
-    }
-    let mut all = EngineTokenUsage::default();
-    for usage in turns {
-        all.turn_index = usage.turn_index;
-        sum(&mut all.cached_input_tokens, usage.cached_input_tokens);
-        sum(
-            &mut all.cache_write_input_tokens,
-            usage.cache_write_input_tokens,
-        );
-        sum(
-            &mut all.reasoning_output_tokens,
-            usage.reasoning_output_tokens,
-        );
-        sum(&mut all.input_tokens, usage.input_tokens);
-        sum(&mut all.output_tokens, usage.output_tokens);
-        sum(&mut all.total_tokens, usage.total_tokens);
-    }
-    all
 }
 
 fn raw(port: &str, text: String) -> ProviderEvent {
@@ -180,7 +132,7 @@ fn provider_events(
         text: String::new(),
         rounds: vec![],
         open: vec![],
-        usage: BTreeMap::new(),
+        reports: Vec::new(),
         stop_reason: None,
         started_at,
         done: false,
@@ -241,8 +193,10 @@ fn provider_events(
                             progress.stop_reason = Some(class.as_str().into());
                         }
                         EngineTextStreamEvent::MessageStart { .. } => progress.flush_round(),
-                        EngineTextStreamEvent::TokenUsage { usage } => progress.observe(usage),
-                        EngineTextStreamEvent::ContentBlock { .. }
+                        EngineTextStreamEvent::Report { report } => progress.reports.push(*report),
+                        // The engine's report states what its announcements announced.
+                        EngineTextStreamEvent::TokenUsage { .. }
+                        | EngineTextStreamEvent::ContentBlock { .. }
                         | EngineTextStreamEvent::ResponseOpened { .. }
                         | EngineTextStreamEvent::StructuredOutput { .. }
                         | EngineTextStreamEvent::TextDelta { .. }
@@ -262,6 +216,7 @@ async fn record_call<H: Port>(
     runtime: &mut H::State,
     node: &str,
     status: CallStatus,
+    reports: Vec<CallReport>,
     started_at: u64,
 ) -> Result<(), Error> {
     let reservation = H::run_state(runtime)
@@ -270,7 +225,7 @@ async fn record_call<H: Port>(
         .find(|reservation| reservation.node == node)
         .cloned();
     if let Some(reservation) = &reservation {
-        host.settle(runtime, reservation.clone(), status.usage)
+        host.settle(runtime, reservation.clone(), status.usage.clone())
             .await?;
     }
     let finished_at = now(host)?;
@@ -279,6 +234,7 @@ async fn record_call<H: Port>(
         CallRecord {
             node: node.into(),
             status,
+            reports,
             reservation,
             started_at,
             finished_at,
@@ -347,21 +303,27 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         let engine = host.engine(runtime, &node.id)?;
         let started_at = now(host)?;
 
-        let input_tokens = engine
-            .count_text_stream_input_tokens(request.clone())
-            .await
-            .map_err(|error| provider_failed(&error))?;
+        let input_tokens = match engine.count_tokens(request.clone()).await {
+            Ok(usage) => super::counted(usage),
+            Err(error) => Err(error),
+        }
+        .map_err(|error| provider_failed(&error))?;
         if input_tokens > budget {
             let status = CallStatus {
                 outcome: CallOutcome::OverBudget,
                 stop_reason: None,
-                usage: EngineTokenUsage {
-                    input_tokens: Some(input_tokens),
-                    ..EngineTokenUsage::default()
-                },
+                usage: Usage::input(input_tokens),
                 rounds: 0,
             };
-            record_call(host, runtime, &node.id, status.clone(), started_at).await?;
+            record_call(
+                host,
+                runtime,
+                &node.id,
+                status.clone(),
+                Vec::new(),
+                started_at,
+            )
+            .await?;
             host.emit_flow_token(
                 runtime,
                 &node.id,
@@ -396,10 +358,18 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
                 let status = CallStatus {
                     outcome: CallOutcome::Failed,
                     stop_reason: None,
-                    usage: EngineTokenUsage::default(),
+                    usage: Usage::default(),
                     rounds: 0,
                 };
-                record_call(host, runtime, &node.id, status.clone(), started_at).await?;
+                record_call(
+                    host,
+                    runtime,
+                    &node.id,
+                    status.clone(),
+                    Vec::new(),
+                    started_at,
+                )
+                .await?;
                 host.emit_flow_token(
                     runtime,
                     &node.id,
@@ -440,7 +410,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
         let status = CallStatus {
             outcome,
             stop_reason: completion.stop_reason.clone(),
-            usage: completion.usage,
+            usage: Usage::sum(completion.reports.iter().map(|report| &report.usage)),
             rounds: completion.rounds.len() as u32,
         };
         record_call(
@@ -448,6 +418,7 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
             runtime,
             &node.id,
             status.clone(),
+            completion.reports,
             completion.started_at,
         )
         .await?;
@@ -505,14 +476,18 @@ mod tests {
         (events, serde_json::from_value(value).expect("a completion"))
     }
 
-    fn usage(turn_index: u32, input: Option<u64>, output: Option<u64>) -> EngineTextStreamEvent {
-        EngineTextStreamEvent::TokenUsage {
-            usage: EngineTokenUsage {
-                turn_index,
-                input_tokens: input,
-                output_tokens: output,
-                ..EngineTokenUsage::default()
-            },
+    /// The report of a provider request that read `input` tokens and wrote `output`.
+    fn reported(input: u64, output: u64) -> EngineTextStreamEvent {
+        let clock = std::sync::Arc::new(battersea_model::ManualClock::new(0));
+        EngineTextStreamEvent::Report {
+            report: Box::new(battersea_model::TimingRecorder::start(clock).report(
+                battersea_model::Origin::default(),
+                battersea_model::report::accepted(1),
+                Usage {
+                    output_tokens: Some(output),
+                    ..Usage::input(input)
+                },
+            )),
         }
     }
 
@@ -536,15 +511,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn usage_keeps_a_turns_latest_snapshot_and_sums_across_turns() {
+    async fn the_completion_holds_the_report_of_each_provider_request() {
         let (deltas, completion) = completion_of(vec![
             Ok(EngineTextStreamEvent::MessageStart { turn_index: 0 }),
-            Ok(usage(0, Some(10), Some(1))),
+            // An announcement is the engine's to fold into its report.
+            Ok(EngineTextStreamEvent::TokenUsage {
+                usage: Usage::input(999),
+            }),
             Ok(EngineTextStreamEvent::TextDelta { text: "Hel".into() }),
             Ok(EngineTextStreamEvent::TextDelta { text: "lo".into() }),
-            Ok(usage(0, None, Some(5))),
+            Ok(reported(10, 5)),
             Ok(EngineTextStreamEvent::MessageStart { turn_index: 1 }),
-            Ok(usage(1, Some(4), Some(2))),
+            Ok(reported(4, 2)),
             Ok(EngineTextStreamEvent::MessageStop {
                 class: battersea_model::StopClass::Complete,
                 native: Value::Null,
@@ -553,10 +531,12 @@ mod tests {
         .await;
         assert_eq!(deltas.len(), 2);
         assert_eq!(completion.text, "Hello");
-        assert_eq!(completion.usage.input_tokens, Some(14));
-        assert_eq!(completion.usage.output_tokens, Some(7));
-        assert_eq!(completion.usage.total_tokens, None);
-        assert_eq!(completion.usage.turn_index, 1);
+        let usage: Vec<_> = completion
+            .reports
+            .iter()
+            .map(|report| (report.usage.input_tokens, report.usage.output_tokens))
+            .collect();
+        assert_eq!(usage, [(Some(10), Some(5)), (Some(4), Some(2))]);
         assert_eq!(completion.stop_reason.as_deref(), Some("complete"));
         assert!(completion.failure.is_none());
     }

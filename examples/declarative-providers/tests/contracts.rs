@@ -272,11 +272,8 @@ async fn builtins_count_and_stream_through_prefixed_service_bindings() {
         let adapter = configured.chat("office-chat").unwrap();
         assert_eq!(adapter.describe_debug_context().provider, "office");
         assert_eq!(
-            adapter
-                .count_text_stream_input_tokens(request(&config))
-                .await
-                .unwrap(),
-            3
+            adapter.count_tokens(request(&config)).await.unwrap(),
+            battersea_model::Usage::input(3)
         );
         let output = events(adapter, request(&config)).await.unwrap();
         assert!(output
@@ -420,10 +417,7 @@ async fn completions_streams_validated_structured_output_and_refuses_counting_wi
         .unwrap()
         .bind(&Secrets::new(), None, clock());
     let adapter = configured.chat("office-chat").unwrap();
-    assert!(adapter
-        .count_text_stream_input_tokens(request(&config))
-        .await
-        .is_err());
+    assert!(adapter.count_tokens(request(&config)).await.is_err());
     assert!(wire.requests.lock().unwrap().is_empty());
     events(adapter, request(&config)).await.unwrap();
     assert!(events(adapter, request(&config)).await.is_err());
@@ -2022,10 +2016,10 @@ async fn configured_google_service_accepts_protocol_owned_storage_references() {
         configured
             .chat("office-chat")
             .unwrap()
-            .count_text_stream_input_tokens(req)
+            .count_tokens(req)
             .await
             .unwrap(),
-        8
+        battersea_model::Usage::input(8)
     );
     assert!(wire.requests.lock().unwrap()[0]
         .2

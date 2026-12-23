@@ -299,7 +299,7 @@ impl MediaGenerationAdapter for Replicate {
         reporter: Option<Arc<dyn MediaGenerationActivityReporter>>,
         _batches: Option<Arc<dyn MediaGenerationBatchReporter>>,
     ) -> Result<MediaSubmission, Failure> {
-        let timing = MediaTimingRecorder::start(self.clock.clone());
+        let timing = TimingRecorder::start(self.clock.clone());
         let work = async {
             let raw = within_request_deadline(&self.backend, self.clock.as_ref(), async {
                 let response = self

@@ -20,7 +20,7 @@ use battersea_kit_embedding::{
     register_handlers, Item, Options, Port, Reservation, RunState, SpendEstimate, Stored, KIT,
     MANIFEST, NAME,
 };
-use battersea_model::{EmbeddingAdapter, EmbeddingModel, ErrorKind};
+use battersea_model::{Clock, DispatchState, EmbeddingAdapter, EmbeddingModel, ErrorKind, Usage};
 use battersea_runtime::Run;
 use battersea_runtime::{
     ActivationHost, Error, ExecutionHost, NodeHandler, RegistryBuilder, SchedulerState, Token,
@@ -95,6 +95,11 @@ fn host() -> ReferenceHost<State> {
     register_handlers(&mut builder).unwrap();
     builder.register(VectorsHandler).unwrap();
     reference::host(builder.build(), Arc::new(ManualClock::new(EPOCH_MS)))
+}
+
+/// A clock for an embedder whose timing a test does not read.
+fn clock() -> Arc<dyn Clock> {
+    Arc::new(ManualClock::new(EPOCH_MS))
 }
 
 /// A run on the suite's scope with a store of its own.
@@ -336,7 +341,7 @@ async fn the_text_the_model_embeds_is_the_manifests_rendering_of_the_item() {
         ran.emitted("source", "items")["items"][0]["text"],
         "passage: a"
     );
-    let embedder = LetterEmbedder::new(4);
+    let embedder = LetterEmbedder::new(4, clock());
     assert_eq!(
         ran.emitted("embed", "vectors")["embeddings"][0]["vector"],
         json!(embedder.vector("passage: a"))
@@ -423,7 +428,8 @@ fn distance_is_the_cosine_distance() {
 
 #[tokio::test]
 async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
-    let embedder = LetterEmbedder::new(4).with_limit(2);
+    let clock = Arc::new(ManualClock::new(EPOCH_MS));
+    let embedder = LetterEmbedder::new(4, clock.clone()).with_limit(2);
     assert_eq!(
         embedder.model(),
         &EmbeddingModel {
@@ -439,7 +445,7 @@ async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
             .count_tokens(&["a".into(), "abc".into(), String::new()])
             .await
             .unwrap(),
-        4
+        Usage::input(4)
     );
     let texts = |texts: &[&str]| texts.iter().map(ToString::to_string).collect::<Vec<_>>();
     assert_eq!(
@@ -450,16 +456,39 @@ async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
             .kind,
         ErrorKind::InvalidRequest
     );
+    let embedded = embedder.embed(&texts(&["ab", ""])).await.unwrap();
+    assert_eq!(embedded.vectors, [[0.0, 1.0, 1.0, 0.0], [0.0; 4]]);
+    // The call reports its origin, its exchange, the tokens it counts and its time.
+    let report = &embedded.report;
+    assert_eq!(report.origin, embedder.model().origin());
+    assert_eq!(report.origin.operation.as_deref(), Some("embed"));
+    assert_eq!(report.exchange.dispatch, DispatchState::Accepted);
     assert_eq!(
-        embedder.embed(&texts(&["ab", ""])).await.unwrap(),
-        [[0.0, 1.0, 1.0, 0.0], [0.0; 4]]
+        report.usage,
+        Usage {
+            output_tokens: Some(0),
+            ..Usage::input(2)
+        }
     );
+    assert_eq!(report.timing.started_at, "2023-11-14T22:13:20+00:00");
+    // A report can state more than the count, or nothing.
+    embedder.report_overhead(5);
+    let padded = embedder.embed(&texts(&["ab"])).await.unwrap().report;
+    assert_eq!(padded.usage.input_tokens, Some(7));
+    embedder.report_nothing(true);
+    let silent = embedder.embed(&texts(&["ab"])).await.unwrap().report;
+    assert_eq!(silent.usage, Usage::default());
+    embedder.report_nothing(false);
+    embedder.report_overhead(0);
     embedder.fail(true);
     assert_eq!(
         embedder.embed(&texts(&["a"])).await.unwrap_err().kind,
         ErrorKind::Mock
     );
-    assert_eq!(embedder.count_tokens(&texts(&["a"])).await.unwrap(), 1);
+    assert_eq!(
+        embedder.count_tokens(&texts(&["a"])).await.unwrap(),
+        Usage::input(1)
+    );
     embedder.fail_counts(true);
     assert_eq!(
         embedder
@@ -469,8 +498,8 @@ async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
             .kind,
         ErrorKind::Mock
     );
-    assert_eq!(embedder.calls(), [3, 2, 1]);
-    assert_eq!(LetterEmbedder::new(4).batch_limit(), None);
+    assert_eq!(embedder.calls(), [3, 2, 1, 1, 1]);
+    assert_eq!(LetterEmbedder::new(4, clock).batch_limit(), None);
 }
 
 #[tokio::test]
@@ -715,11 +744,42 @@ async fn an_unchanged_text_is_not_embedded_again_and_a_changed_one_is() {
     assert_eq!(ran.state.state.store().embedder.calls(), [2, 1]);
 }
 
+/// contracts/kit-embedding.md, Spend: a call is settled with the tokens its report states,
+/// and with the count where the report states none.
+#[tokio::test]
+async fn a_call_is_settled_with_the_tokens_its_report_states() {
+    for (overhead, silent, settled) in [(5, false, 9), (0, true, 4)] {
+        let host = host();
+        let kit = fresh(&host);
+        kit.store().embedder.report_overhead(overhead);
+        kit.store().embedder.report_nothing(silent);
+        hold(&kit, &[("a", "a"), ("b", "ab"), ("c", "b")]).await;
+        let work = kit.store().work.clone();
+        let leased = work.next().await.unwrap().unwrap();
+        let ran = run(
+            &host,
+            kit,
+            "reported",
+            &[],
+            MAP,
+            "source",
+            json!({"assignment": leased.id}),
+        )
+        .await;
+        ran.outcome.as_ref().unwrap();
+        let ledger = ran.state.state.store().ledger.clone();
+        // The call was reserved for the four tokens the embedder counted.
+        assert_eq!(ledger.len(), 1);
+        assert_eq!(ledger[0].0.estimate.tokens, 4);
+        assert_eq!(ledger[0].1, settled, "overhead {overhead}, silent {silent}");
+    }
+}
+
 #[tokio::test]
 async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch() {
     let host = host();
     let kit = fresh(&host);
-    kit.store().embedder = Arc::new(LetterEmbedder::new(4).with_limit(2));
+    kit.store().embedder = Arc::new(LetterEmbedder::new(4, clock()).with_limit(2));
     hold(
         &kit,
         &[

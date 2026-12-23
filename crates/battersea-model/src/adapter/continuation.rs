@@ -350,7 +350,6 @@ impl ConversationCheckpoint {
                 EngineTextStreamEvent::MessageStart { turn_index } => {
                     *turn_index != turn.attempt - 1
                 }
-                EngineTextStreamEvent::TokenUsage { usage } => usage.turn_index != turn.attempt - 1,
                 _ => false,
             }) {
                 return Err(invalid());
@@ -732,7 +731,6 @@ impl DurableConversation {
         for event in &mut turn.events {
             match event {
                 EngineTextStreamEvent::MessageStart { turn_index } => *turn_index = r.attempts - 1,
-                EngineTextStreamEvent::TokenUsage { usage } => usage.turn_index = r.attempts - 1,
                 EngineTextStreamEvent::ToolCallStarted { .. }
                 | EngineTextStreamEvent::ToolCallCompleted { .. } => return Err(invalid()),
                 _ => (),

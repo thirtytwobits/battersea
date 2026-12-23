@@ -13,7 +13,7 @@ use battersea_kit_conversation::{
     register_handlers, CallRecord, Memory, Port, Reservation, Revision, RunState, SpendEstimate,
     Summary, ToolPlan, TranscriptId, Turn, TurnId,
 };
-use battersea_model::{EngineAdapter, EngineTokenUsage};
+use battersea_model::{EngineAdapter, Usage};
 use battersea_runtime::*;
 use battersea_work::{Coordinator, Digest, MemoryStore};
 use serde_json::{json, Value};
@@ -57,7 +57,7 @@ struct FileHost {
     events: Mutex<Vec<ExecutionEvent>>,
     engine: Arc<ScriptedEngine>,
     work: Arc<Coordinator<MemoryStore>>,
-    ledger: Mutex<Vec<(Reservation, EngineTokenUsage)>>,
+    ledger: Mutex<Vec<(Reservation, Usage)>>,
     tools: Mutex<ToolPlan>,
     /// Drops every staged turn but the first: the deliberately wrong port of the tests.
     drops_staged_turns: bool,
@@ -291,7 +291,7 @@ impl Port for FileHost {
         &self,
         run: &mut Run,
         reservation: Reservation,
-        usage: EngineTokenUsage,
+        usage: Usage,
     ) -> Result<(), Error> {
         let open = &mut run.state.reservations;
         let Some(position) = open.iter().position(|held| held.id == reservation.id) else {

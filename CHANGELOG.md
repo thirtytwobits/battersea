@@ -4,6 +4,31 @@
 
 ### Breaking
 
+- Every model call returns a `battersea_model::CallReport`: its origin, exchange, usage and
+  timing. A chat stream carries one `EngineTextStreamEvent::Report` for each provider request
+  and `MediaRenderResult` holds `report`. See
+  [the call report contract](contracts/call-report.md).
+- `battersea_model::Usage` is the workspace's usage record. `EngineTokenUsage` and
+  `battersea_telemetry::accounting::Usage` are removed, with the `turn_index` and
+  `total_tokens` fields. `Money` moves to `battersea_model`, and `Money::validate` is
+  `Money::is_exact`.
+- A registry-built chat adapter emits no `TokenUsage` or `ResponseOpened` event: it folds them
+  into the request's report. `ResponseOpened` gains `attempts` and `status`, and the tool loop
+  emits no empty usage event at a turn's start.
+- `EngineAdapter::count_text_stream_input_tokens` is `count_tokens` and returns `Usage`.
+- `MediaRenderResult::provider_job_id` and `timing` are removed: the job is the report's
+  exchange request identifier and the timing is the report's. `MediaProvenanceTiming`, its
+  source and confidence enums and `MediaRenderResult::without_envelopes` are removed.
+  `MediaGenerationBatchReporter::report_batch` takes a `MediaBatch`, and
+  `MediaSubmission::Complete` holds its result boxed.
+- `battersea_providers::media::MediaTimingRecorder` is `battersea_model::TimingRecorder`, and
+  `finish_client_estimate` is `finish`.
+- `PriceCatalogue::cost` takes a `CallReport` and prices it by the report's provider and
+  model. `PriceCatalogue::total` totals several provider requests.
+  `battersea_telemetry::usage::UsageAccumulator` is removed.
+- The conversation kit's `Port::settle` takes `battersea_model::Usage`, `CallStatus::usage`
+  is that record and `CallRecord` gains `reports`. The kit reads usage from the stream's
+  `Report` events.
 - `battersea_runtime::Error` is the error the runtime, handlers and hosts raise. The
   `ExecutionError` trait, `ExecutionHost::Error`, `battersea_kit::NodeError`, `NodeResult`
   and `battersea_kit::reference::ReferenceError` are removed, and every signature that named
@@ -40,9 +65,11 @@
   the stored vectors nearest a query, over the application's texts, embedding model, spend
   and vector store. See [the embedding kit contract](contracts/kit-embedding.md).
 - `EmbeddingAdapter::batch_limit` is the most texts one call to `embed` takes, and
-  `EmbeddingAdapter::count_tokens` is the number of tokens the model reads for a batch. The
-  local provider counts with the model's tokeniser; the mock estimates a token for every four
-  characters.
+  `EmbeddingAdapter::count_tokens` states the tokens the model reads for a batch. The local
+  provider counts with the model's tokeniser; the mock estimates a token for every four
+  characters. `embed` returns the vectors with the call's report, and the embedding kit
+  settles a call with the tokens that report states.
+- `PriceCatalogue::from_litellm_json` imports embedding prices beside chat prices.
 - `battersea_kit::schema::embed_extension` places an application's extension schema in a
   kit record's schema.
 - `battersea_model::EmbeddingAdapter` turns a batch of texts into one vector for each, and

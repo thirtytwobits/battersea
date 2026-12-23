@@ -62,8 +62,14 @@ pub(crate) fn opened(response: &Response) -> battersea_model::EngineTextStreamEv
     battersea_model::EngineTextStreamEvent::ResponseOpened {
         request_id: request_id(response.headers()),
         response_id: None,
+        attempts: response.extensions().get::<Attempts>().map(|taken| taken.0),
+        status: Some(response.status().as_u16()),
     }
 }
+
+/// The attempts [`send`] took to open a response, kept in the response's extensions.
+#[derive(Clone, Copy)]
+struct Attempts(u32);
 
 /// The event that announces the response identifier a provider payload holds at `id`.
 pub(crate) fn identified(
@@ -73,15 +79,19 @@ pub(crate) fn identified(
     Some(battersea_model::EngineTextStreamEvent::ResponseOpened {
         request_id: None,
         response_id: Some(id.to_owned()),
+        attempts: None,
+        status: None,
     })
 }
 
-/// The identifiers a provider issued for one exchange, kept for the failures a durable turn or
-/// step raises after the response arrives.
+/// What a provider's response states of one exchange, kept for the failures a durable turn or
+/// step raises after the response arrives and for the turn's report.
 #[derive(Default)]
 pub(crate) struct Identifiers {
     request_id: Option<String>,
     response_id: Option<String>,
+    attempts: Option<u32>,
+    status: Option<u16>,
 }
 impl Identifiers {
     /// The identifiers the headers of `response` carry.
@@ -89,6 +99,8 @@ impl Identifiers {
         Self {
             request_id: request_id(response.headers()),
             response_id: None,
+            attempts: response.extensions().get::<Attempts>().map(|taken| taken.0),
+            status: Some(response.status().as_u16()),
         }
     }
     /// Records the response identifier a provider payload holds at `id`.
@@ -102,6 +114,8 @@ impl Identifiers {
         let battersea_model::EngineTextStreamEvent::ResponseOpened {
             request_id,
             response_id,
+            attempts,
+            status,
         } = event
         else {
             return false;
@@ -112,6 +126,8 @@ impl Identifiers {
         if response_id.is_some() {
             self.response_id.clone_from(response_id);
         }
+        self.attempts = attempts.or(self.attempts);
+        self.status = status.or(self.status);
         true
     }
     /// Carries the identifiers on `failure` where the failure names none of its own.
@@ -128,12 +144,18 @@ impl Identifiers {
     /// Announces the identifiers at the head of a completed turn's events, where the registry
     /// reads them for the failures of its own validation.
     pub(crate) fn announce(self, events: &mut Vec<battersea_model::EngineTextStreamEvent>) {
-        if self.request_id.is_some() || self.response_id.is_some() {
+        if self.request_id.is_some()
+            || self.response_id.is_some()
+            || self.attempts.is_some()
+            || self.status.is_some()
+        {
             events.insert(
                 0,
                 battersea_model::EngineTextStreamEvent::ResponseOpened {
                     request_id: self.request_id,
                     response_id: self.response_id,
+                    attempts: self.attempts,
+                    status: self.status,
                 },
             );
         }
@@ -172,7 +194,12 @@ pub(crate) async fn send(
             )
         })?;
         let mut failure = match client.execute(attempt).await {
-            Ok(response) if response.status().is_success() => return Ok(response),
+            Ok(mut response) if response.status().is_success() => {
+                response
+                    .extensions_mut()
+                    .insert(Attempts(retry.saturating_add(1)));
+                return Ok(response);
+            }
             Ok(response) => {
                 let status = response.status().as_u16();
                 let classification = match status {

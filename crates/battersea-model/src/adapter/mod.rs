@@ -455,22 +455,6 @@ pub struct EngineTextStreamRequest {
     pub max_tool_rounds: usize,
 }
 
-/// Provider-neutral token usage reported before, during, or after text generation.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-pub struct EngineTokenUsage {
-    #[serde(default)]
-    pub turn_index: u32,
-    #[serde(default)]
-    pub cached_input_tokens: Option<u64>,
-    #[serde(default)]
-    pub cache_write_input_tokens: Option<u64>,
-    #[serde(default)]
-    pub reasoning_output_tokens: Option<u64>,
-    pub input_tokens: Option<u64>,
-    pub output_tokens: Option<u64>,
-    pub total_tokens: Option<u64>,
-}
-
 /// Provider-neutral event emitted by streaming text backends.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -484,15 +468,22 @@ pub enum EngineTextStreamEvent {
         #[serde(default, skip_serializing_if = "Value::is_null")]
         native: Value,
     },
-    /// A provider response opened, or named an identifier. An adapter built by the registry
-    /// consumes this event, in a stream and in a completed turn's events, and carries the
-    /// identifiers on any later failure of that stream or turn. An absent identifier leaves the
-    /// one already known in place.
+    /// A provider response opened, or named a fact of its exchange. An adapter built by the
+    /// registry consumes this event, in a stream and in a completed turn's events. It carries
+    /// the identifiers on any later failure of that provider request, and every fact in the
+    /// request's [`CallReport`](crate::CallReport). An absent fact leaves the one already
+    /// known in place.
     ResponseOpened {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         request_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         response_id: Option<String>,
+        /// The attempts the request took to open the response.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attempts: Option<u32>,
+        /// The HTTP status of the response.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        status: Option<u16>,
     },
     ContentBlock {
         block: crate::ContentBlock,
@@ -541,9 +532,37 @@ pub enum EngineTextStreamEvent {
         tool_call: Option<error::ToolCallEvidence>,
         finished_at: String,
     },
+    /// The usage the provider request in progress has reported so far: each figure stands
+    /// until a later event of the request restates it. An adapter built by the registry
+    /// consumes this event, in a stream and in a completed turn's events, and reports the
+    /// request's usage in its [`CallReport`](crate::CallReport).
     TokenUsage {
-        usage: EngineTokenUsage,
+        usage: crate::Usage,
     },
+    /// One provider request ended. An adapter built by the registry emits the report after
+    /// the request's last output and before its tool calls run or its `MessageStop`. A
+    /// request that fails after it began reports before its failure, with the failure's
+    /// origin and exchange.
+    Report {
+        report: Box<crate::CallReport>,
+    },
+}
+
+/// The usage a completed turn's events state, and the events without it. An adapter compares
+/// a retained turn with the events its response implies through this split, so a turn the
+/// registry reported and the adapter's own events agree.
+pub fn split_usage(events: &[EngineTextStreamEvent]) -> (crate::Usage, Vec<EngineTextStreamEvent>) {
+    let mut usage = crate::Usage::default();
+    let mut rest = Vec::with_capacity(events.len());
+    for event in events {
+        match event {
+            EngineTextStreamEvent::TokenUsage { usage: stated } => usage.update(stated.clone()),
+            EngineTextStreamEvent::Report { report } => usage.update(report.usage.clone()),
+            EngineTextStreamEvent::ResponseOpened { .. } => {}
+            event => rest.push(event.clone()),
+        }
+    }
+    (usage, rest)
 }
 
 /// Streams text and usage events from a provider while surfacing transport and provider failures.
@@ -850,10 +869,12 @@ pub trait EngineAdapter: Send + Sync {
 
     fn describe_debug_context(&self) -> EngineAdapterDebugContext;
 
-    async fn count_text_stream_input_tokens(
-        &self,
-        request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure>;
+    /// What the model reads for `request` in one call to
+    /// [`stream_text`](Self::stream_text): the count the provider gives, or the adapter's
+    /// estimate where the provider has none to ask. A caller reads it to budget a call
+    /// before making it.
+    async fn count_tokens(&self, request: EngineTextStreamRequest)
+        -> Result<crate::Usage, Failure>;
 
     async fn stream_text(
         &self,

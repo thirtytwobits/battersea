@@ -120,14 +120,10 @@ fn after_provider_turn(error: Failure) -> Failure {
 async fn forward_turn_event(
     events: &ToolEventSender,
     event: Result<EngineTextStreamEvent, Failure>,
-    turn_index: u32,
 ) -> Result<(), Failure> {
-    let mut event = event?;
+    let event = event?;
     if matches!(event, EngineTextStreamEvent::MessageStop { .. }) {
         return Ok(());
-    }
-    if let EngineTextStreamEvent::TokenUsage { usage } = &mut event {
-        usage.turn_index = turn_index;
     }
     send_event(events, event).await
 }
@@ -165,16 +161,6 @@ async fn drive_tool_loop(
             EngineTextStreamEvent::MessageStart { turn_index: turn },
         )
         .await?;
-        send_event(
-            events,
-            EngineTextStreamEvent::TokenUsage {
-                usage: super::EngineTokenUsage {
-                    turn_index: turn,
-                    ..Default::default()
-                },
-            },
-        )
-        .await?;
         let (turn_tx, mut turn_rx) = mpsc::channel(1);
         let provider_turn = conversation.next_turn(request, results, &turn_tx);
         tokio::pin!(provider_turn);
@@ -182,10 +168,10 @@ async fn drive_tool_loop(
             tokio::select! {
                 result = &mut provider_turn => {
                     turn_rx.close();
-                    while let Some(event) = turn_rx.recv().await { forward_turn_event(events,event,turn).await?; }
+                    while let Some(event) = turn_rx.recv().await { forward_turn_event(events,event).await?; }
                     break result?;
                 }
-                Some(event) = turn_rx.recv() => { forward_turn_event(events,event,turn).await?; }
+                Some(event) = turn_rx.recv() => { forward_turn_event(events,event).await?; }
             }
         };
         // The provider turn has consumed the preceding results successfully.

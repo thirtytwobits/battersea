@@ -130,6 +130,8 @@ and output events match its retained provider response before publication, inclu
 and when reopening retained turns. Each transcript must extend the preceding durable transcript
 with the exact ordered provider projections of its recorded tool results and one completed provider response.
 Chat Completions checkpoint codec version 2 retains native token usage with that response.
+A turn's usage is compared as the figures its events state together, whether a
+[report](call-report.md) or the adapter's own usage events state them.
 Pending calls become visible after publication.
 Provider diagnostics can precede publication; checkpoint events carry the durable observations.
 Identify checkpoint events by run, provider attempt and event index when consuming them after reopen.

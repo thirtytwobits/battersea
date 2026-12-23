@@ -329,7 +329,7 @@ struct FileFixture;
 impl Fixture for FileFixture {
     type Host = FileHost;
     fn host(&self, clock: Arc<ManualClock>) -> FileHost {
-        FileHost::new(clock, Arc::new(LetterEmbedder::new(4)))
+        FileHost::new(clock.clone(), Arc::new(LetterEmbedder::new(4, clock)))
     }
     fn state(&self, _host: &FileHost, scheduler: SchedulerState) -> Run {
         Run::new(scheduler, RunState::new(SCOPE.into()))
@@ -434,7 +434,7 @@ fn neighbours(host: &FileHost, id: &str) -> Value {
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Error> {
     let clock = Arc::new(ManualClock::new(1_700_000_000_000));
-    let embedder = MockEmbeddingAdapter::new(8).map_err(Error::internal)?;
+    let embedder = MockEmbeddingAdapter::new(8, clock.clone()).map_err(Error::internal)?;
     let host = FileHost::new(clock, Arc::new(embedder));
     let scope = ScopeId::from("library");
     for (subject, text) in [
@@ -507,7 +507,8 @@ mod tests {
     #[tokio::test]
     async fn the_mock_provider_embeds_what_is_due_and_the_vectors_reach_the_file_once_committed() {
         let clock = Arc::new(ManualClock::new(1_700_000_000_000));
-        let host = FileHost::new(clock, Arc::new(MockEmbeddingAdapter::new(8).unwrap()));
+        let embedder = MockEmbeddingAdapter::new(8, clock.clone()).unwrap();
+        let host = FileHost::new(clock, Arc::new(embedder));
         let scope = ScopeId::from("library");
         host.hold(&scope, "cat", "The cat sat on the mat.")
             .await

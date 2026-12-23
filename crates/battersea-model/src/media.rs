@@ -136,44 +136,6 @@ impl MediaBackendCapabilities {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum MediaProvenanceTimingSource {
-    Provider,
-    ClientEstimate,
-    Unavailable,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum MediaProvenanceTimingConfidence {
-    Authoritative,
-    BestEffort,
-    NotAvailable,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, PartialEq, Eq)]
-pub struct MediaProvenanceTimingPhase {
-    pub name: String,
-    pub started_at: String,
-    pub completed_at: String,
-    pub duration_ms: u64,
-    pub category: String,
-    pub included_in_model_processing: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, PartialEq, Eq)]
-pub struct MediaProvenanceTiming {
-    pub started_at: String,
-    pub completed_at: String,
-    pub elapsed_ms: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_processing_ms: Option<u64>,
-    pub model_processing_source: MediaProvenanceTimingSource,
-    pub confidence: MediaProvenanceTimingConfidence,
-    #[serde(default)]
-    pub phases: Vec<MediaProvenanceTimingPhase>,
-}
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MediaAsset {
     pub url: String,
@@ -228,6 +190,18 @@ pub struct MediaBackendConfig {
     pub long_description: String,
 }
 
+impl MediaBackendConfig {
+    /// The origin of a call on the backend. The registry names the call's operation.
+    pub fn origin(&self) -> crate::Origin {
+        crate::Origin {
+            operation: None,
+            provider: Some(self.provider.clone()),
+            backend: Some(self.id.clone()),
+            model: Some(self.model.clone()),
+        }
+    }
+}
+
 use crate::Failure;
 use async_trait::async_trait;
 use serde_json::Value;
@@ -242,10 +216,9 @@ pub struct MediaRenderRequest {
     pub options: MediaGenerationHints,
 }
 
-/// Returns the provider job handle and the assets produced for a render request.
+/// The assets a render request produced, with the call's report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MediaRenderResult {
-    pub provider_job_id: Option<String>,
     pub assets: Vec<MediaAsset>,
     /// The literal request body the adapter sent to the provider, as
     /// JSON. For multi-step flows (submit + poll) this is the
@@ -256,28 +229,19 @@ pub struct MediaRenderResult {
     /// The literal response body the adapter received from the
     /// provider, as JSON. For multi-step flows this is the terminal
     /// (success) response. `None` when the adapter does not capture
-    /// it. Partial batch results never carry this — only the final
-    /// result of a `generate` call does.
+    /// it.
     pub provider_response: Option<Value>,
-    /// Provider-call timing captured by the adapter. This covers the
-    /// active render call only; staging, asset downloads, persistence,
-    /// and dossier-save work happen later and are intentionally excluded.
-    pub timing: Option<MediaProvenanceTiming>,
+    /// The call's origin, exchange, usage and timing. The exchange's request identifier is
+    /// the provider's job, where the provider ran one, as a failure of the job names it. The timing covers the render call:
+    /// staging, asset downloads and persistence happen later and are excluded.
+    pub report: crate::CallReport,
 }
 
-impl MediaRenderResult {
-    /// Builds a result with no captured provider envelopes — used by
-    /// partial batch reports and by adapters that don't (yet) capture
-    /// the raw bodies.
-    pub fn without_envelopes(provider_job_id: Option<String>, assets: Vec<MediaAsset>) -> Self {
-        Self {
-            provider_job_id,
-            assets,
-            provider_request: None,
-            provider_response: None,
-            timing: None,
-        }
-    }
+/// Some of a render request's assets, reported while the request runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MediaBatch {
+    pub provider_job_id: Option<String>,
+    pub assets: Vec<MediaAsset>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -320,7 +284,7 @@ pub trait MediaGenerationActivityReporter: Send + Sync {
 #[allow(clippy::double_must_use)] // async_trait marks its boxed Future must_use.
 #[async_trait]
 pub trait MediaGenerationBatchReporter: Send + Sync {
-    async fn report_batch(&self, result: MediaRenderResult) -> Result<(), Failure>;
+    async fn report_batch(&self, batch: MediaBatch) -> Result<(), Failure>;
 }
 
 /// Immutable inputs shared by capture and dispatch. Only preparation constructs this value.
@@ -415,7 +379,7 @@ pub trait MediaGenerationAdapter: Send + Sync {
 
 /// A synchronous provider returns its result directly. A remote provider returns an accepted job.
 pub enum MediaSubmission {
-    Complete(MediaRenderResult),
+    Complete(Box<MediaRenderResult>),
     Pending(Box<dyn MediaJob>),
 }
 // async-trait adds must_use to boxed futures, which already carry it.
@@ -526,7 +490,7 @@ impl MediaSubmission {
         deadline: Option<tokio::time::Instant>,
     ) -> Result<MediaRenderResult, Failure> {
         match self {
-            Self::Complete(result) => Ok(result),
+            Self::Complete(result) => Ok(*result),
             Self::Pending(mut job) => {
                 let clock = job.clock();
                 let result = tokio::select! {

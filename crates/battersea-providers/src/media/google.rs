@@ -7,7 +7,7 @@
 use super::{
     read_string_option_opt, with_estimated_generation_progress, MediaBackendConfig,
     MediaGenerationActivityReporter, MediaGenerationActivityUpdate, MediaGenerationAdapter,
-    MediaGenerationBatchReporter, MediaRenderRequest, MediaRenderResult, MediaTimingRecorder,
+    MediaGenerationBatchReporter, MediaRenderRequest, MediaRenderResult, TimingRecorder,
 };
 use crate::adapter::error::Failure;
 use crate::http_payload::BoundedResponse as _;
@@ -77,7 +77,7 @@ impl MediaGenerationAdapter for GoogleMediaGenerator {
     ) -> Result<super::MediaSubmission, Failure> {
         self.render(prepared, cancellation, activity_reporter, batch_reporter)
             .await
-            .map(super::MediaSubmission::Complete)
+            .map(|result| super::MediaSubmission::Complete(Box::new(result)))
     }
 }
 impl GoogleMediaGenerator {
@@ -124,7 +124,7 @@ impl GoogleMediaGenerator {
         let default_mime_type =
             read_string_option_opt(&self.backend.options.extra, "defaultMimeType")
                 .ok_or_else(|| missing_google_media("options.defaultMimeType"))?;
-        let mut timing = MediaTimingRecorder::start(self.clock.clone());
+        let mut timing = TimingRecorder::start(self.clock.clone());
         let (phase_started_at, phase_started_instant) = timing.now();
         let payload: GeminiInteractionResponse = with_estimated_generation_progress(
             &self.backend,
@@ -164,11 +164,17 @@ impl GoogleMediaGenerator {
         );
         let asset = interaction_to_asset(&payload, &default_mime_type)?;
         Ok(MediaRenderResult {
-            provider_job_id: payload.id.clone(),
             assets: vec![asset],
             provider_request: Some(body),
+            report: timing.report(
+                self.backend.origin(),
+                battersea_model::Exchange {
+                    request_id: payload.id.clone(),
+                    ..battersea_model::report::accepted(1)
+                },
+                battersea_model::Usage::default(),
+            ),
             provider_response: serde_json::to_value(payload).ok(),
-            timing: Some(timing.finish_client_estimate()),
         })
     }
 }

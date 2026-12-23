@@ -13,7 +13,7 @@ use battersea_kit::{
     conformance::{Case, PortAccess, Suite},
     ManualClock, ReferenceHost,
 };
-use battersea_model::{EmbeddingAdapter, EmbeddingModel, Failure};
+use battersea_model::{EmbeddingModel, Failure};
 use battersea_runtime::Run;
 use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};
 use battersea_work::{PassName, ScopeId, Store, SubjectId};
@@ -303,9 +303,9 @@ fn case(name: &str, body: &str, node: &str, values: Value, before: Vec<Op>) -> C
     }
 }
 
-/// The model of [`LetterEmbedder::new`] with four components.
+/// The model of a [`LetterEmbedder`] of four components.
 pub fn letters() -> EmbeddingModel {
-    LetterEmbedder::new(4).model().clone()
+    LetterEmbedder::model_of(4)
 }
 
 /// A committed vector of `subject` made by `model`.

@@ -250,8 +250,10 @@ async fn durable_responses_reject_unsupported_modes_before_dispatch() {
     server.abort();
 }
 
+/// contracts/call-report.md, One report: the mock chat adapter fills the origin, the exchange,
+/// the usage and the timing of its one provider request.
 #[tokio::test]
-async fn mock_stream_reports_cumulative_usage_as_text_arrives() {
+async fn mock_stream_reports_its_request_once_the_text_has_arrived() {
     let mut backend = backend("mock", "", "stream");
     backend.options.background_mode = None;
     backend.options.mock_stream_delay_multiplier = Some(0.0);
@@ -261,39 +263,53 @@ async fn mock_stream_reports_cumulative_usage_as_text_arrives() {
         battersea_model::Role::User,
         input.into(),
     )];
-    let adapter = adapter(backend);
-    let input_tokens = adapter
-        .count_text_stream_input_tokens(request.clone())
-        .await
-        .unwrap();
+    let adapter = clocked_adapter(backend.clone(), None, ManualClock::new(784_111_777_000));
+    let counted = adapter.count_tokens(request.clone()).await.unwrap();
     let mut stream = adapter.stream_text(request).await.unwrap();
     let mut output = String::new();
-    let mut last_output_tokens = 0;
-    let mut usage_updates = 0;
+    let mut reports = Vec::new();
     while let Some(event) = stream.next().await {
         match event.unwrap() {
-            EngineTextStreamEvent::TextDelta { text } => output.push_str(&text),
-            EngineTextStreamEvent::TokenUsage { usage } => {
-                let Some(output_tokens) = usage.output_tokens else {
-                    assert!(
-                        output.is_empty(),
-                        "turn admission precedes streamed content"
-                    );
-                    assert!(usage.input_tokens.is_none());
-                    continue;
-                };
-                assert!(output_tokens > last_output_tokens);
-                assert!(!output.is_empty());
-                assert_eq!(usage.input_tokens, Some(input_tokens));
-                assert_eq!(usage.total_tokens, Some(input_tokens + output_tokens));
-                last_output_tokens = output_tokens;
-                usage_updates += 1;
+            EngineTextStreamEvent::TextDelta { text } => {
+                assert!(
+                    reports.is_empty(),
+                    "the report follows the request's output"
+                );
+                output.push_str(&text);
+            }
+            EngineTextStreamEvent::Report { report } => reports.push(*report),
+            EngineTextStreamEvent::TokenUsage { .. }
+            | EngineTextStreamEvent::ResponseOpened { .. } => {
+                panic!("the registry consumes an adapter's announcements")
+            }
+            EngineTextStreamEvent::MessageStop { .. } => {
+                assert_eq!(reports.len(), 1, "the report precedes the stop");
             }
             _ => {}
         }
     }
     assert_eq!(output, input);
-    assert!(usage_updates > 1, "usage must update during the stream");
+    let [report] = &reports[..] else {
+        panic!("one provider request reports once: {reports:?}");
+    };
+    assert_eq!(
+        report.origin,
+        battersea_model::Origin {
+            operation: Some("stream_text".into()),
+            provider: Some("mock".into()),
+            backend: Some(backend.id.clone()),
+            model: Some(backend.model.clone()),
+        }
+    );
+    assert_eq!(
+        report.exchange.dispatch,
+        battersea_model::DispatchState::Accepted
+    );
+    assert_eq!(report.exchange.attempts, 1);
+    assert_eq!(report.usage.input_tokens, counted.input_tokens);
+    assert!(report.usage.output_tokens.unwrap() > 0);
+    assert_eq!(report.timing.started_at, "1994-11-06T08:49:37+00:00");
+    assert_eq!(report.timing.finished_at, report.timing.started_at);
 }
 /// Streams `response` with a keep-alive and an event type the SDK does not model before completion.
 fn sse(response: &Value, terminal: bool) -> String {
@@ -401,7 +417,8 @@ async fn round_trip_result(provider: &str, mode: &str, result: Option<EngineLoca
     if provider == "openai" {
         assert!(events.iter().any(|event| matches!(
             event,
-            EngineTextStreamEvent::TokenUsage { usage } if usage.total_tokens == Some(8)
+            EngineTextStreamEvent::Report { report }
+                if report.usage.input_tokens == Some(5) && report.usage.output_tokens == Some(3)
         )));
     }
     let calls = executor.0.lock().unwrap();
@@ -561,10 +578,7 @@ async fn configured_tool_choice_restrictions_fail_before_counting_or_generation(
             let mut request = request(&backend, Arc::new(RecordingExecutor::default()));
             request.shared.chat.tool_choice.mode = mode;
             request.shared.chat.tool_choice.tool_name = Some("session_get".into());
-            let count_error = adapter
-                .count_text_stream_input_tokens(request.clone())
-                .await
-                .unwrap_err();
+            let count_error = adapter.count_tokens(request.clone()).await.unwrap_err();
             let generation_error = match adapter.stream_text(request).await {
                 Err(error) => error,
                 Ok(_) => panic!("unsupported choice accepted"),
@@ -704,10 +718,7 @@ async fn unsupported_effort_fails_before_counting_or_generation_for_every_provid
         let mut request = request(&backend, Arc::new(RecordingExecutor::default()));
         request.shared.chat.reasoning_effort = Some(EngineReasoningEffort::Minimal);
         let adapter = adapter(backend);
-        let error = adapter
-            .count_text_stream_input_tokens(request.clone())
-            .await
-            .unwrap_err();
+        let error = adapter.count_tokens(request.clone()).await.unwrap_err();
         assert_eq!(error.kind.as_str(), "invalid_request");
         assert!(
             format!("{:?}", error.cause).contains("reasoning effort"),
@@ -869,8 +880,10 @@ async fn multimodal_counting_and_generation_share_ordered_content_and_validate_s
         let adapter = adapter(backend);
         assert!(
             adapter
-                .count_text_stream_input_tokens(request.clone())
+                .count_tokens(request.clone())
                 .await
+                .unwrap()
+                .input_tokens
                 .unwrap()
                 > 0
         );
@@ -882,7 +895,8 @@ async fn multimodal_counting_and_generation_share_ordered_content_and_validate_s
             .await;
         let events = events.into_iter().collect::<Result<Vec<_>, _>>().unwrap();
         assert!(
-            matches!(events.iter().rev().nth(1), Some(EngineTextStreamEvent::StructuredOutput {value}) if value == &expected)
+            matches!(// The request's report stands between its last output and its stop.
+            events.iter().rev().nth(2), Some(EngineTextStreamEvent::StructuredOutput {value}) if value == &expected)
         );
         let calls = state.requests.lock().unwrap();
         let key = match provider {
@@ -1422,7 +1436,7 @@ async fn unmodelled_stream_events_are_observed_and_skipped() {
         assert!(
             events.iter().any(|event| matches!(
                 event,
-                EngineTextStreamEvent::TokenUsage { usage } if usage.output_tokens == Some(3)
+                EngineTextStreamEvent::Report { report } if report.usage.output_tokens == Some(3)
             )),
             "{provider}"
         );
@@ -1585,10 +1599,7 @@ async fn invalid_media_and_unsupported_native_output_are_rejected_before_io() {
                 content: vec![block],
             }];
             let adapter = adapter(backend);
-            assert!(adapter
-                .count_text_stream_input_tokens(request.clone())
-                .await
-                .is_err());
+            assert!(adapter.count_tokens(request.clone()).await.is_err());
             assert!(adapter.stream_text(request).await.is_err());
         }
     }

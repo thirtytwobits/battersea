@@ -2,15 +2,15 @@ pub mod battersea_telemetry
 pub mod battersea_telemetry::accounting
 pub enum battersea_telemetry::accounting::Cost
 pub battersea_telemetry::accounting::Cost::Calculated
-pub battersea_telemetry::accounting::Cost::Calculated::amount: battersea_telemetry::accounting::Money
+pub battersea_telemetry::accounting::Cost::Calculated::amount: battersea_model::report::Money
 pub battersea_telemetry::accounting::Cost::Calculated::catalogue_version: alloc::string::String
 pub battersea_telemetry::accounting::Cost::Calculated::effective_date: alloc::string::String
 pub battersea_telemetry::accounting::Cost::ProviderReported
-pub battersea_telemetry::accounting::Cost::ProviderReported::amount: battersea_telemetry::accounting::Money
+pub battersea_telemetry::accounting::Cost::ProviderReported::amount: battersea_model::report::Money
 pub battersea_telemetry::accounting::Cost::Unknown
 pub battersea_telemetry::accounting::Cost::Unknown::reason: alloc::string::String
 impl battersea_telemetry::accounting::Cost
-pub fn battersea_telemetry::accounting::Cost::amount(&self) -> core::option::Option<&battersea_telemetry::accounting::Money>
+pub fn battersea_telemetry::accounting::Cost::amount(&self) -> core::option::Option<&battersea_model::report::Money>
 impl core::clone::Clone for battersea_telemetry::accounting::Cost
 pub fn battersea_telemetry::accounting::Cost::clone(&self) -> Self
 impl core::cmp::Eq for battersea_telemetry::accounting::Cost
@@ -143,7 +143,7 @@ impl<T> typenum::type_operators::Same for battersea_telemetry::accounting::Reser
 pub type battersea_telemetry::accounting::ReservationState::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::accounting::ReservationState where T: ?core::marker::Sized
 pub struct battersea_telemetry::accounting::Budget
-pub battersea_telemetry::accounting::Budget::limit: battersea_telemetry::accounting::Money
+pub battersea_telemetry::accounting::Budget::limit: battersea_model::report::Money
 pub battersea_telemetry::accounting::Budget::reserved_micros: u64
 pub battersea_telemetry::accounting::Budget::spent_micros: u64
 impl core::clone::Clone for battersea_telemetry::accounting::Budget
@@ -213,10 +213,10 @@ pub battersea_telemetry::accounting::Ledger::max_requests: usize
 pub battersea_telemetry::accounting::Ledger::requests: alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_telemetry::accounting::Reservation>
 pub battersea_telemetry::accounting::Ledger::version: u32
 impl battersea_telemetry::accounting::Ledger
-pub fn battersea_telemetry::accounting::Ledger::new(alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_telemetry::accounting::Money>, usize) -> battersea_telemetry::Result<Self>
-pub fn battersea_telemetry::accounting::Ledger::reconcile(&mut self, &str, core::option::Option<battersea_telemetry::accounting::Money>, alloc::string::String, impl core::ops::function::FnOnce(&Self) -> battersea_telemetry::Result<()>) -> battersea_telemetry::Result<()>
+pub fn battersea_telemetry::accounting::Ledger::new(alloc::collections::btree::map::BTreeMap<alloc::string::String, battersea_model::report::Money>, usize) -> battersea_telemetry::Result<Self>
+pub fn battersea_telemetry::accounting::Ledger::reconcile(&mut self, &str, core::option::Option<battersea_model::report::Money>, alloc::string::String, impl core::ops::function::FnOnce(&Self) -> battersea_telemetry::Result<()>) -> battersea_telemetry::Result<()>
 pub fn battersea_telemetry::accounting::Ledger::release(&mut self, &str, alloc::string::String, impl core::ops::function::FnOnce(&Self) -> battersea_telemetry::Result<()>) -> battersea_telemetry::Result<()>
-pub fn battersea_telemetry::accounting::Ledger::reserve(&mut self, &str, alloc::vec::Vec<alloc::string::String>, battersea_telemetry::accounting::Money, impl core::ops::function::FnOnce(&Self) -> battersea_telemetry::Result<()>) -> battersea_telemetry::Result<()>
+pub fn battersea_telemetry::accounting::Ledger::reserve(&mut self, &str, alloc::vec::Vec<alloc::string::String>, battersea_model::report::Money, impl core::ops::function::FnOnce(&Self) -> battersea_telemetry::Result<()>) -> battersea_telemetry::Result<()>
 pub fn battersea_telemetry::accounting::Ledger::restore(&[u8]) -> battersea_telemetry::Result<Self>
 pub fn battersea_telemetry::accounting::Ledger::settle(&mut self, &str, battersea_telemetry::accounting::Cost, impl core::ops::function::FnOnce(&Self) -> battersea_telemetry::Result<()>) -> battersea_telemetry::Result<()>
 impl core::clone::Clone for battersea_telemetry::accounting::Ledger
@@ -280,72 +280,6 @@ impl<T> tracing::instrument::WithSubscriber for battersea_telemetry::accounting:
 impl<T> typenum::type_operators::Same for battersea_telemetry::accounting::Ledger
 pub type battersea_telemetry::accounting::Ledger::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::accounting::Ledger where T: ?core::marker::Sized
-pub struct battersea_telemetry::accounting::Money
-pub battersea_telemetry::accounting::Money::currency: alloc::string::String
-pub battersea_telemetry::accounting::Money::micros: u64
-impl battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::validate(&self) -> battersea_telemetry::Result<()>
-impl core::clone::Clone for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::clone(&self) -> Self
-impl core::cmp::Eq for battersea_telemetry::accounting::Money
-impl core::cmp::PartialEq for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_telemetry::accounting::Money
-impl schemars::JsonSchema for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::inline_schema() -> bool
-pub fn battersea_telemetry::accounting::Money::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_telemetry::accounting::Money::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_telemetry::accounting::Money::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_telemetry::accounting::Money
-impl core::marker::Send for battersea_telemetry::accounting::Money
-impl core::marker::Sync for battersea_telemetry::accounting::Money
-impl core::marker::Unpin for battersea_telemetry::accounting::Money
-impl core::marker::UnsafeUnpin for battersea_telemetry::accounting::Money
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_telemetry::accounting::Money
-impl core::panic::unwind_safe::UnwindSafe for battersea_telemetry::accounting::Money
-impl<Q, K> equivalent::Equivalent<K> for battersea_telemetry::accounting::Money where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Money::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_telemetry::accounting::Money where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_telemetry::accounting::Money where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_telemetry::accounting::Money where U: core::convert::From<T>
-pub fn battersea_telemetry::accounting::Money::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_telemetry::accounting::Money where U: core::convert::Into<T>
-pub type battersea_telemetry::accounting::Money::Error = never
-pub fn battersea_telemetry::accounting::Money::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_telemetry::accounting::Money where U: core::convert::TryFrom<T>
-pub type battersea_telemetry::accounting::Money::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_telemetry::accounting::Money::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_telemetry::accounting::Money where T: core::clone::Clone
-pub type battersea_telemetry::accounting::Money::Owned = T
-pub fn battersea_telemetry::accounting::Money::clone_into(&self, &mut T)
-pub fn battersea_telemetry::accounting::Money::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_telemetry::accounting::Money where T: 'static + ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Money::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_telemetry::accounting::Money where T: ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Money::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_telemetry::accounting::Money where T: ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Money::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_telemetry::accounting::Money where T: core::clone::Clone
-pub unsafe fn battersea_telemetry::accounting::Money::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_telemetry::accounting::Money
-pub fn battersea_telemetry::accounting::Money::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_telemetry::accounting::Money where T: core::clone::Clone
-pub fn battersea_telemetry::accounting::Money::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_telemetry::accounting::Money where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> tower_http::follow_redirect::policy::PolicyExt for battersea_telemetry::accounting::Money where T: ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Money::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-pub fn battersea_telemetry::accounting::Money::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-impl<T> tracing::instrument::Instrument for battersea_telemetry::accounting::Money
-impl<T> tracing::instrument::WithSubscriber for battersea_telemetry::accounting::Money
-impl<T> typenum::type_operators::Same for battersea_telemetry::accounting::Money
-pub type battersea_telemetry::accounting::Money::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::accounting::Money where T: ?core::marker::Sized
 pub struct battersea_telemetry::accounting::Price
 pub battersea_telemetry::accounting::Price::cache_write_input_micros_per_million: core::option::Option<u64>
 pub battersea_telemetry::accounting::Price::cached_input_micros_per_million: core::option::Option<u64>
@@ -354,8 +288,8 @@ pub battersea_telemetry::accounting::Price::input_micros_per_million: u64
 pub battersea_telemetry::accounting::Price::output_micros_per_million: u64
 pub battersea_telemetry::accounting::Price::request_micros: u64
 impl battersea_telemetry::accounting::Price
-pub fn battersea_telemetry::accounting::Price::calculate(&self, &battersea_telemetry::accounting::Usage) -> battersea_telemetry::Result<core::option::Option<battersea_telemetry::accounting::Money>>
-pub fn battersea_telemetry::accounting::Price::ceiling(&self, u64, u64, u32) -> battersea_telemetry::Result<battersea_telemetry::accounting::Money>
+pub fn battersea_telemetry::accounting::Price::calculate(&self, &battersea_model::report::Usage) -> battersea_telemetry::Result<core::option::Option<battersea_model::report::Money>>
+pub fn battersea_telemetry::accounting::Price::ceiling(&self, u64, u64, u32) -> battersea_telemetry::Result<battersea_model::report::Money>
 impl core::clone::Clone for battersea_telemetry::accounting::Price
 pub fn battersea_telemetry::accounting::Price::clone(&self) -> Self
 impl core::cmp::Eq for battersea_telemetry::accounting::Price
@@ -423,7 +357,8 @@ pub battersea_telemetry::accounting::PriceCatalogue::prices: alloc::collections:
 pub battersea_telemetry::accounting::PriceCatalogue::source: alloc::string::String
 pub battersea_telemetry::accounting::PriceCatalogue::version: alloc::string::String
 impl battersea_telemetry::accounting::PriceCatalogue
-pub fn battersea_telemetry::accounting::PriceCatalogue::cost(&self, &str, &str, &battersea_telemetry::accounting::Usage, core::option::Option<battersea_telemetry::accounting::Money>) -> battersea_telemetry::Result<battersea_telemetry::accounting::Cost>
+pub fn battersea_telemetry::accounting::PriceCatalogue::cost(&self, &battersea_model::report::CallReport) -> battersea_telemetry::Result<battersea_telemetry::accounting::Cost>
+pub fn battersea_telemetry::accounting::PriceCatalogue::total<'a>(&self, impl core::iter::traits::collect::IntoIterator<Item = &'a battersea_model::report::CallReport>) -> battersea_telemetry::Result<battersea_telemetry::accounting::Cost>
 pub fn battersea_telemetry::accounting::PriceCatalogue::validate(&self) -> battersea_telemetry::Result<()>
 impl battersea_telemetry::accounting::PriceCatalogue
 pub fn battersea_telemetry::accounting::PriceCatalogue::from_litellm_json(&[u8], alloc::string::String) -> battersea_telemetry::Result<Self>
@@ -490,7 +425,7 @@ pub type battersea_telemetry::accounting::PriceCatalogue::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::accounting::PriceCatalogue where T: ?core::marker::Sized
 pub struct battersea_telemetry::accounting::Reservation
 pub battersea_telemetry::accounting::Reservation::budgets: alloc::vec::Vec<alloc::string::String>
-pub battersea_telemetry::accounting::Reservation::ceiling: battersea_telemetry::accounting::Money
+pub battersea_telemetry::accounting::Reservation::ceiling: battersea_model::report::Money
 pub battersea_telemetry::accounting::Reservation::reconciliation: core::option::Option<alloc::string::String>
 pub battersea_telemetry::accounting::Reservation::request_id: alloc::string::String
 pub battersea_telemetry::accounting::Reservation::state: battersea_telemetry::accounting::ReservationState
@@ -555,74 +490,6 @@ impl<T> tracing::instrument::WithSubscriber for battersea_telemetry::accounting:
 impl<T> typenum::type_operators::Same for battersea_telemetry::accounting::Reservation
 pub type battersea_telemetry::accounting::Reservation::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::accounting::Reservation where T: ?core::marker::Sized
-pub struct battersea_telemetry::accounting::Usage
-pub battersea_telemetry::accounting::Usage::cache_write_input_tokens: core::option::Option<u64>
-pub battersea_telemetry::accounting::Usage::cached_input_tokens: core::option::Option<u64>
-pub battersea_telemetry::accounting::Usage::input_tokens: core::option::Option<u64>
-pub battersea_telemetry::accounting::Usage::output_tokens: core::option::Option<u64>
-impl core::clone::Clone for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::clone(&self) -> Self
-impl core::cmp::Eq for battersea_telemetry::accounting::Usage
-impl core::cmp::PartialEq for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::eq(&self, &Self) -> bool
-impl core::default::Default for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::default() -> Self
-impl core::fmt::Debug for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for battersea_telemetry::accounting::Usage
-impl schemars::JsonSchema for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::inline_schema() -> bool
-pub fn battersea_telemetry::accounting::Usage::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_telemetry::accounting::Usage::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_telemetry::accounting::Usage::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_telemetry::accounting::Usage
-impl core::marker::Send for battersea_telemetry::accounting::Usage
-impl core::marker::Sync for battersea_telemetry::accounting::Usage
-impl core::marker::Unpin for battersea_telemetry::accounting::Usage
-impl core::marker::UnsafeUnpin for battersea_telemetry::accounting::Usage
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_telemetry::accounting::Usage
-impl core::panic::unwind_safe::UnwindSafe for battersea_telemetry::accounting::Usage
-impl<Q, K> equivalent::Equivalent<K> for battersea_telemetry::accounting::Usage where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Usage::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_telemetry::accounting::Usage where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_telemetry::accounting::Usage where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_telemetry::accounting::Usage where U: core::convert::From<T>
-pub fn battersea_telemetry::accounting::Usage::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_telemetry::accounting::Usage where U: core::convert::Into<T>
-pub type battersea_telemetry::accounting::Usage::Error = never
-pub fn battersea_telemetry::accounting::Usage::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_telemetry::accounting::Usage where U: core::convert::TryFrom<T>
-pub type battersea_telemetry::accounting::Usage::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_telemetry::accounting::Usage::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_telemetry::accounting::Usage where T: core::clone::Clone
-pub type battersea_telemetry::accounting::Usage::Owned = T
-pub fn battersea_telemetry::accounting::Usage::clone_into(&self, &mut T)
-pub fn battersea_telemetry::accounting::Usage::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_telemetry::accounting::Usage where T: 'static + ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Usage::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_telemetry::accounting::Usage where T: ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Usage::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_telemetry::accounting::Usage where T: ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Usage::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_telemetry::accounting::Usage where T: core::clone::Clone
-pub unsafe fn battersea_telemetry::accounting::Usage::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_telemetry::accounting::Usage
-pub fn battersea_telemetry::accounting::Usage::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_telemetry::accounting::Usage where T: core::clone::Clone
-pub fn battersea_telemetry::accounting::Usage::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> serde_core::de::DeserializeOwned for battersea_telemetry::accounting::Usage where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> tower_http::follow_redirect::policy::PolicyExt for battersea_telemetry::accounting::Usage where T: ?core::marker::Sized
-pub fn battersea_telemetry::accounting::Usage::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-pub fn battersea_telemetry::accounting::Usage::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-impl<T> tracing::instrument::Instrument for battersea_telemetry::accounting::Usage
-impl<T> tracing::instrument::WithSubscriber for battersea_telemetry::accounting::Usage
-impl<T> typenum::type_operators::Same for battersea_telemetry::accounting::Usage
-pub type battersea_telemetry::accounting::Usage::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::accounting::Usage where T: ?core::marker::Sized
 pub mod battersea_telemetry::capture
 pub struct battersea_telemetry::capture::Capture<W>
 impl<W: core::io::write::Write> battersea_telemetry::capture::Capture<W>
@@ -729,7 +596,7 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub struct battersea_telemetry::config::BudgetRule
 pub battersea_telemetry::config::BudgetRule::backends: alloc::vec::Vec<alloc::string::String>
 pub battersea_telemetry::config::BudgetRule::flows: alloc::vec::Vec<alloc::string::String>
-pub battersea_telemetry::config::BudgetRule::limit: battersea_telemetry::accounting::Money
+pub battersea_telemetry::config::BudgetRule::limit: battersea_model::report::Money
 impl battersea_telemetry::config::BudgetRule
 pub fn battersea_telemetry::config::BudgetRule::applies(&self, &str, &str) -> bool
 impl core::clone::Clone for battersea_telemetry::config::BudgetRule
@@ -1149,58 +1016,6 @@ pub mod battersea_telemetry::prices
 pub mod battersea_telemetry::schema
 pub fn battersea_telemetry::schema::compose_config_schema(serde_json::value::Value) -> battersea_telemetry::Result<serde_json::value::Value>
 pub fn battersea_telemetry::schema::contract_schema() -> serde_json::value::Value
-pub mod battersea_telemetry::usage
-pub struct battersea_telemetry::usage::UsageAccumulator
-impl battersea_telemetry::usage::UsageAccumulator
-pub fn battersea_telemetry::usage::UsageAccumulator::cost(&self, &battersea_telemetry::accounting::PriceCatalogue, &str, &str) -> battersea_telemetry::Result<battersea_telemetry::accounting::Cost>
-pub fn battersea_telemetry::usage::UsageAccumulator::new(u32) -> battersea_telemetry::Result<Self>
-pub fn battersea_telemetry::usage::UsageAccumulator::observe(&mut self, battersea_model::adapter::EngineTokenUsage) -> battersea_telemetry::Result<()>
-pub fn battersea_telemetry::usage::UsageAccumulator::totals(&self) -> battersea_telemetry::Result<battersea_telemetry::accounting::Usage>
-impl core::clone::Clone for battersea_telemetry::usage::UsageAccumulator
-pub fn battersea_telemetry::usage::UsageAccumulator::clone(&self) -> Self
-impl core::fmt::Debug for battersea_telemetry::usage::UsageAccumulator
-pub fn battersea_telemetry::usage::UsageAccumulator::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Freeze for battersea_telemetry::usage::UsageAccumulator
-impl core::marker::Send for battersea_telemetry::usage::UsageAccumulator
-impl core::marker::Sync for battersea_telemetry::usage::UsageAccumulator
-impl core::marker::Unpin for battersea_telemetry::usage::UsageAccumulator
-impl core::marker::UnsafeUnpin for battersea_telemetry::usage::UsageAccumulator
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_telemetry::usage::UsageAccumulator
-impl core::panic::unwind_safe::UnwindSafe for battersea_telemetry::usage::UsageAccumulator
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_telemetry::usage::UsageAccumulator where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_telemetry::usage::UsageAccumulator where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_telemetry::usage::UsageAccumulator where U: core::convert::From<T>
-pub fn battersea_telemetry::usage::UsageAccumulator::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_telemetry::usage::UsageAccumulator where U: core::convert::Into<T>
-pub type battersea_telemetry::usage::UsageAccumulator::Error = never
-pub fn battersea_telemetry::usage::UsageAccumulator::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_telemetry::usage::UsageAccumulator where U: core::convert::TryFrom<T>
-pub type battersea_telemetry::usage::UsageAccumulator::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_telemetry::usage::UsageAccumulator::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_telemetry::usage::UsageAccumulator where T: core::clone::Clone
-pub type battersea_telemetry::usage::UsageAccumulator::Owned = T
-pub fn battersea_telemetry::usage::UsageAccumulator::clone_into(&self, &mut T)
-pub fn battersea_telemetry::usage::UsageAccumulator::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_telemetry::usage::UsageAccumulator where T: 'static + ?core::marker::Sized
-pub fn battersea_telemetry::usage::UsageAccumulator::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_telemetry::usage::UsageAccumulator where T: ?core::marker::Sized
-pub fn battersea_telemetry::usage::UsageAccumulator::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_telemetry::usage::UsageAccumulator where T: ?core::marker::Sized
-pub fn battersea_telemetry::usage::UsageAccumulator::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_telemetry::usage::UsageAccumulator where T: core::clone::Clone
-pub unsafe fn battersea_telemetry::usage::UsageAccumulator::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_telemetry::usage::UsageAccumulator
-pub fn battersea_telemetry::usage::UsageAccumulator::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_telemetry::usage::UsageAccumulator where T: core::clone::Clone
-pub fn battersea_telemetry::usage::UsageAccumulator::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> tower_http::follow_redirect::policy::PolicyExt for battersea_telemetry::usage::UsageAccumulator where T: ?core::marker::Sized
-pub fn battersea_telemetry::usage::UsageAccumulator::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-pub fn battersea_telemetry::usage::UsageAccumulator::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
-impl<T> tracing::instrument::Instrument for battersea_telemetry::usage::UsageAccumulator
-impl<T> tracing::instrument::WithSubscriber for battersea_telemetry::usage::UsageAccumulator
-impl<T> typenum::type_operators::Same for battersea_telemetry::usage::UsageAccumulator
-pub type battersea_telemetry::usage::UsageAccumulator::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_telemetry::usage::UsageAccumulator where T: ?core::marker::Sized
 pub mod battersea_telemetry::view
 pub enum battersea_telemetry::view::Change
 pub battersea_telemetry::view::Change::Remove
@@ -1502,7 +1317,7 @@ pub battersea_telemetry::view::State::Request::provider: alloc::string::String
 pub battersea_telemetry::view::State::Request::request_id: alloc::string::String
 pub battersea_telemetry::view::State::Request::retry: battersea_telemetry::view::RetryState
 pub battersea_telemetry::view::State::Request::status: battersea_telemetry::view::Status
-pub battersea_telemetry::view::State::Request::usage: alloc::boxed::Box<battersea_telemetry::accounting::Usage>
+pub battersea_telemetry::view::State::Request::usage: alloc::boxed::Box<battersea_model::report::Usage>
 pub battersea_telemetry::view::State::Tool
 pub battersea_telemetry::view::State::Tool::call_id: alloc::string::String
 pub battersea_telemetry::view::State::Tool::name: alloc::string::String

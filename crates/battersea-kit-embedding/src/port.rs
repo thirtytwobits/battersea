@@ -42,8 +42,8 @@ pub trait Port: ExecutionHost {
         node: &str,
         estimate: SpendEstimate,
     ) -> Result<Reservation, Error>;
-    /// Settles a reservation with the tokens the call read: the estimate's, or none where
-    /// the call failed.
+    /// Settles a reservation with the tokens the call read: those its report states, the
+    /// estimate's where the report states none, or none where the call failed.
     async fn settle(
         &self,
         state: &mut Self::State,

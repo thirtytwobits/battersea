@@ -61,14 +61,16 @@ schema is `true`.
 | `conversation.turns` | `Vec<Turn<X>>` in transcript order |
 | `conversation.summary` | `Summary<X>`: `text`, `through` (the id of the last turn it covers), `assignment`, `extension` |
 | `conversation.revision` | `Revision<X>`: `turn`, `content`, `assignment`, `extension` |
-| `conversation.call_status` | `CallStatus`: `outcome` (`completed`, `failed`, `cancelled`, `over_budget`), `stop_reason`, `usage` as `EngineTokenUsage`, `rounds` |
+| `conversation.call_status` | `CallStatus`: `outcome` (`completed`, `failed`, `cancelled`, `over_budget`), `stop_reason`, `usage` as `battersea_model::Usage`, `rounds` |
 | `conversation.tool_rounds` | `Vec<ToolRound>`: each round's calls with `id`, `name`, `arguments`, `ok`, `result` and `ToolCallEvidence` |
 
 The port assigns `id` and `created_at` when it stages a turn; a turn the kit emits before
 staging has neither. `revision` counts the revisions applied to a committed turn, from zero.
 
-Port records that are not tokens: `CallRecord` (`node`, `status`, the reservation it settled,
-`started_at`, `finished_at`) and `SpendEstimate` (`input_tokens`, `max_output_tokens`).
+Port records that are not tokens: `CallRecord` (`node`, `status`, `reports`, the reservation
+it settled, `started_at`, `finished_at`) and `SpendEstimate` (`input_tokens`,
+`max_output_tokens`). `reports` holds the [report](call-report.md) of each provider request
+the call made, in order.
 
 ## Port
 
@@ -92,7 +94,7 @@ pub trait Port: ExecutionHost {
     fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
     fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
     async fn reserve(&self, state: &mut Self::State, node: &str, estimate: SpendEstimate) -> Result<Reservation, Error>;
-    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: EngineTokenUsage) -> Result<(), Error>;
+    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: Usage) -> Result<(), Error>;
     async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error>;
 
     // Work
@@ -127,15 +129,17 @@ cancelled activation leaves them uncommitted.
 `prompt`, with the run's tool plan and the node's `parameters` for `EngineChatParameters`. The
 round limit is `max_tool_rounds` capped by the plan and clamped to the range the adapters
 accept, as `EngineChatParameters::max_tool_rounds` clamps it. It counts the request's input
-tokens with `count_text_stream_input_tokens`; an empty request measures zero without a count.
-A count above `budget`
+tokens with `count_tokens`; an empty request measures zero without a count, and a count that
+states no input tokens is `conversation.provider_failed`. A count above `budget`
 refuses dispatch with the recoverable failure `conversation.over_budget`, fires `over_budget`,
 records the call and publishes a `status` with that outcome. It then reserves spend; a refused
 reservation is `conversation.spend_refused`. It streams through `start_provider`: each
 `TextDelta` is a `chat.raw` delta on `text`, each `ReasoningDelta` one on `reasoning`, tool
-events accumulate `tool_rounds`, and the stream's final text is the assistant `reply`. Token
-usage settles the reservation and the call is recorded with its status before the node's
-outputs close. The activation token cancels the stream; cancellation retains its control
+events accumulate `tool_rounds`, and the stream's final text is the assistant `reply`. Each
+`Report` event is the [report](call-report.md) of one provider request. The reports' usage
+together settles the reservation, and the call is recorded with its status and its reports
+before the node's outputs close. `engine` returns an adapter whose stream carries those
+reports, as an adapter the model registry builds does. The activation token cancels the stream; cancellation retains its control
 outcome, records no call and leaves the reservation open for the application to settle. A
 provider error ends the call with the failed status published and the reservation settled with
 the usage reported: `conversation.tool_rounds_exhausted` where the model crate names exhausted
@@ -214,7 +218,7 @@ otherwise.
 coordinator over `battersea_work::MemoryStore`, a spend ledger, call records, deliveries and a
 scripted `EngineAdapter`. `State::with_policy` sets the compaction pass's policy. The script is a list of
 responses, each a text or a tool-call batch, consumed in order; token counts are the request's
-text length in words. The reference host commits a run's staged turns when its activation
+text length in words. Each response is one provider request, which the engine reports. The reference host commits a run's staged turns when its activation
 completes, without durability, and refuses an unknown transcript or turn.
 
 ## Model-facing text
@@ -287,7 +291,8 @@ sessions, storage and durable commits, with the story memory and media the
 | Names | `KIT.check` passes; a handler id, token type or class name outside `conversation` is refused |
 | Turn identity | A turn emitted by the prompt source has no id; the staged turn has the id the port assigned |
 | Budget | A request one token over `budget` is not dispatched; one at the budget is |
-| Spend | Usage from the stream settles the reservation; a refused reservation dispatches nothing |
+| Spend | The usage of the stream's reports settles the reservation; a refused reservation dispatches nothing |
+| Reports | A call records the report of each provider request it made: one for a call without tools, one more for each tool round |
 | Cancellation | Cancelling mid-stream ends the activation cancelled with no call recorded, the reservation open and no reply staged |
 | Tool rounds | A scripted tool call runs through the plan's executor; the limit yields `conversation.tool_rounds_exhausted` |
 | Staging | A failed activation commits nothing on the reference host; a completed one commits in order |

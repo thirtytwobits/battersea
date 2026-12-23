@@ -6,7 +6,7 @@ use super::{
     emit_request, emit_response, emit_stream_event, missing_backend_option, EngineAdapter,
     EngineAdapterDebugContext, EngineAdapterLogger, EngineAdapterResponseDetail,
     EngineBackendConfig, EngineLocalToolCall, EngineTextStream, EngineTextStreamEvent,
-    EngineTextStreamRequest, EngineTokenUsage,
+    EngineTextStreamRequest,
 };
 use crate::http_payload::BoundedResponse as _;
 use async_trait::async_trait;
@@ -304,10 +304,10 @@ impl EngineAdapter for AnthropicEngineAdapter {
         })
     }
 
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         super::validate_chat_request(&self.backend, &request)?;
         let body = build_input_token_count_body(&self.backend, &request)?;
         let response = crate::retry::send(
@@ -333,6 +333,7 @@ impl EngineAdapter for AnthropicEngineAdapter {
                 )
                 .with_request_id(request_id)
             })
+            .map(battersea_model::Usage::input)
     }
 }
 
@@ -1080,7 +1081,7 @@ impl AnthropicStreamEvent {
         })
     }
 
-    fn token_usage(&self) -> Option<EngineTokenUsage> {
+    fn token_usage(&self) -> Option<battersea_model::Usage> {
         let value = match self {
             Self::MessageStart { message } => message.as_ref()?.usage.as_ref()?,
             Self::MessageDelta { usage, .. } => usage.as_ref()?,
@@ -1096,7 +1097,7 @@ struct AnthropicStreamMessage {
     usage: Option<Value>,
 }
 
-fn parse_anthropic_usage(value: &Value) -> Option<EngineTokenUsage> {
+fn parse_anthropic_usage(value: &Value) -> Option<battersea_model::Usage> {
     let input = value.get("input_tokens").and_then(Value::as_u64);
     let cache_creation = value
         .get("cache_creation_input_tokens")
@@ -1108,16 +1109,13 @@ fn parse_anthropic_usage(value: &Value) -> Option<EngineTokenUsage> {
         .unwrap_or(0);
     let input_tokens = input.map(|tokens| tokens + cache_creation + cache_read);
     let output_tokens = value.get("output_tokens").and_then(Value::as_u64);
-    (input_tokens.is_some() || output_tokens.is_some()).then_some(EngineTokenUsage {
+    (input_tokens.is_some() || output_tokens.is_some()).then_some(battersea_model::Usage {
         cached_input_tokens: input.map(|_| cache_read),
         cache_write_input_tokens: input.map(|_| cache_creation),
         reasoning_output_tokens: None,
-        turn_index: 0,
         input_tokens,
         output_tokens,
-        total_tokens: input_tokens
-            .zip(output_tokens)
-            .map(|(input, output)| input + output),
+        cost: None,
     })
 }
 
@@ -1896,11 +1894,10 @@ mod tests {
 
         assert_eq!(usage.input_tokens, Some(25));
         assert_eq!(usage.output_tokens, Some(7));
-        assert_eq!(usage.total_tokens, Some(32));
     }
 
     #[tokio::test(flavor = "current_thread")]
-    async fn count_text_stream_input_tokens_calls_messages_count_tokens_endpoint() {
+    async fn count_tokens_calls_messages_count_tokens_endpoint() {
         let (url, handle) = spawn_input_token_count_server();
         let mut backend = sample_backend();
         crate::test_binding::rebase(&mut backend.binding, &url);
@@ -1908,11 +1905,11 @@ mod tests {
             create_anthropic_adapter(backend, None, crate::test_clock()).expect("adapter");
 
         let count = adapter
-            .count_text_stream_input_tokens(sample_stream_request())
+            .count_tokens(sample_stream_request())
             .await
             .expect("token count");
 
-        assert_eq!(count, 37);
+        assert_eq!(count, battersea_model::Usage::input(37));
         handle.join().expect("join server");
     }
 
@@ -1952,7 +1949,7 @@ mod tests {
             create_anthropic_adapter(backend, None, crate::test_clock()).expect("adapter");
 
         let error = adapter
-            .count_text_stream_input_tokens(sample_stream_request())
+            .count_tokens(sample_stream_request())
             .await
             .expect_err("a refused key fails the request");
 

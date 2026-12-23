@@ -35,17 +35,19 @@ impl EngineAdapter for MockAdapter {
             max_retries: Some(0),
         }
     }
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         validate_chat_request(&self.backend, &request)?;
-        Ok(request
-            .shared
-            .messages
-            .iter()
-            .map(|message| estimate_mock_token_count(&message.text_content()))
-            .sum())
+        Ok(battersea_model::Usage::input(
+            request
+                .shared
+                .messages
+                .iter()
+                .map(|message| estimate_mock_token_count(&message.text_content()))
+                .sum(),
+        ))
     }
     async fn stream_text(
         &self,
@@ -214,10 +216,9 @@ impl ToolConversation for MockConversation {
             send_event(
                 events,
                 EngineTextStreamEvent::TokenUsage {
-                    usage: EngineTokenUsage {
+                    usage: battersea_model::Usage {
                         input_tokens: Some(input_tokens),
                         output_tokens: Some(output_tokens),
-                        total_tokens: Some(input_tokens + output_tokens),
                         cached_input_tokens: Some(0),
                         cache_write_input_tokens: Some(0),
                         ..Default::default()

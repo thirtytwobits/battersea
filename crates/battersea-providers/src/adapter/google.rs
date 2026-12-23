@@ -25,7 +25,7 @@ use super::{
     emit_request, emit_response, emit_stream_event, missing_backend_option, EngineAdapter,
     EngineAdapterDebugContext, EngineAdapterLogger, EngineAdapterResponseDetail,
     EngineBackendConfig, EngineLocalToolCall, EngineTextStream, EngineTextStreamEvent,
-    EngineTextStreamRequest, EngineTokenUsage,
+    EngineTextStreamRequest,
 };
 use crate::http_payload::BoundedResponse as _;
 use async_trait::async_trait;
@@ -147,10 +147,10 @@ impl EngineAdapter for GoogleEngineAdapter {
         self.context.clone()
     }
 
-    async fn count_text_stream_input_tokens(
+    async fn count_tokens(
         &self,
         request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
+    ) -> Result<battersea_model::Usage, Failure> {
         super::validate_chat_request(&self.backend, &request)?;
         if request
             .shared
@@ -184,6 +184,7 @@ impl EngineAdapter for GoogleEngineAdapter {
                     "Gemini countTokens response missing totalTokens.",
                 )
             })
+            .map(battersea_model::Usage::input)
     }
 
     async fn stream_text(
@@ -902,20 +903,21 @@ impl GeminiGenerateContentResponse {
             .and_then(|candidate| candidate.finish_reason.clone())
     }
 
-    fn token_usage(&self) -> Option<EngineTokenUsage> {
-        self.usage_metadata.as_ref().map(|usage| EngineTokenUsage {
-            input_tokens: usage.prompt_token_count,
-            output_tokens: usage
-                .candidates_token_count
-                .and_then(|n| n.checked_add(usage.thoughts_token_count.unwrap_or(0))),
-            total_tokens: usage.total_token_count,
-            cached_input_tokens: usage
-                .cached_content_token_count
-                .or(usage.prompt_token_count.map(|_| 0)),
-            cache_write_input_tokens: usage.prompt_token_count.map(|_| 0),
-            reasoning_output_tokens: usage.thoughts_token_count,
-            ..Default::default()
-        })
+    fn token_usage(&self) -> Option<battersea_model::Usage> {
+        self.usage_metadata
+            .as_ref()
+            .map(|usage| battersea_model::Usage {
+                input_tokens: usage.prompt_token_count,
+                output_tokens: usage
+                    .candidates_token_count
+                    .and_then(|n| n.checked_add(usage.thoughts_token_count.unwrap_or(0))),
+                cached_input_tokens: usage
+                    .cached_content_token_count
+                    .or(usage.prompt_token_count.map(|_| 0)),
+                cache_write_input_tokens: usage.prompt_token_count.map(|_| 0),
+                reasoning_output_tokens: usage.thoughts_token_count,
+                ..Default::default()
+            })
     }
 
     /// Translates one streaming chunk into provider-neutral engine
@@ -1430,7 +1432,6 @@ mod tests {
             EngineTextStreamEvent::TokenUsage { usage } => {
                 assert_eq!(usage.input_tokens, Some(12));
                 assert_eq!(usage.output_tokens, Some(3));
-                assert_eq!(usage.total_tokens, Some(15));
             }
             other => panic!("expected TokenUsage as final event, got {other:?}"),
         }

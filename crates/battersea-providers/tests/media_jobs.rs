@@ -650,11 +650,10 @@ async fn retrieval_failure_is_repeatable_without_regenerating_or_publishing_part
     );
     let result = job.retrieve(CancellationToken::new()).await.unwrap();
     assert_eq!(result.assets.len(), 2);
-    let timing = result
-        .timing
-        .expect("provider timing survives retrieval retries");
+    // The provider timing survives retrieval retries.
+    let timing = &result.report.timing;
     assert!(
-        timing.completed_at.parse::<Timestamp>().unwrap() <= retrieval_started,
+        timing.finished_at.parse::<Timestamp>().unwrap() <= retrieval_started,
         "provider timing excludes output download and retrieval retries"
     );
     assert_eq!(

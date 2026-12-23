@@ -158,9 +158,19 @@ pub(crate) async fn count(
     }
     let chat = EngineChatParameters::neutral();
     let rounds = chat.max_tool_rounds();
-    engine
-        .count_text_stream_input_tokens(request(messages, chat, &ToolPlan::default(), rounds))
-        .await
+    counted(
+        engine
+            .count_tokens(request(messages, chat, &ToolPlan::default(), rounds))
+            .await?,
+    )
+}
+
+/// The input tokens a count states. A count that states none measures nothing against a
+/// budget, so it is a failure of the engine.
+pub(crate) fn counted(usage: battersea_model::Usage) -> Result<u64, Failure> {
+    usage
+        .input_tokens
+        .ok_or_else(|| Failure::from("The engine counted no input tokens."))
 }
 
 /// A provider's refusal as the kit's `conversation.provider_failed`.
@@ -263,10 +273,10 @@ mod tests {
                 max_retries: None,
             }
         }
-        async fn count_text_stream_input_tokens(
+        async fn count_tokens(
             &self,
             request: EngineTextStreamRequest,
-        ) -> Result<u64, Failure> {
+        ) -> Result<battersea_model::Usage, Failure> {
             let backend = EngineBackendConfig {
                 binding: None,
                 id: "test".into(),
@@ -284,7 +294,9 @@ mod tests {
                 long_description: String::new(),
             };
             battersea_model::validate_chat_request(&backend, &request)?;
-            Ok(request.shared.messages.len() as u64)
+            Ok(battersea_model::Usage::input(
+                request.shared.messages.len() as u64
+            ))
         }
         async fn stream_text(
             &self,

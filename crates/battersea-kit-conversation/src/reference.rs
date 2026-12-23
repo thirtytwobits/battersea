@@ -12,9 +12,9 @@ use crate::{
 use async_trait::async_trait;
 use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{
-    sleep, utc_now, Clock, EngineAdapter, EngineAdapterDebugContext, EngineLocalToolCall,
-    EngineTextStream, EngineTextStreamEvent, EngineTextStreamRequest, EngineTokenUsage, ErrorKind,
-    Failure, StopClass, ToolCallEvidence, ToolCallOutcome, ToolCode,
+    report, sleep, utc_now, Clock, EngineAdapter, EngineAdapterDebugContext, EngineLocalToolCall,
+    EngineTextStream, EngineTextStreamEvent, EngineTextStreamRequest, ErrorKind, Failure, Origin,
+    StopClass, TimingRecorder, ToolCallEvidence, ToolCallOutcome, ToolCode, Usage,
 };
 use battersea_runtime::Run;
 use battersea_runtime::{Error, HandlerRegistry};
@@ -43,7 +43,7 @@ pub struct Store {
     /// The coordinator of the kit's passes.
     pub work: Arc<Coordinator<MemoryStore>>,
     /// Settled reservations with the usage that settled them.
-    pub ledger: Vec<(Reservation, EngineTokenUsage)>,
+    pub ledger: Vec<(Reservation, Usage)>,
     /// Tokens the host still lets runs reserve; `None` is unbounded.
     pub budget: Option<u64>,
     pub tools: ToolPlan,
@@ -302,7 +302,7 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         reservation: Reservation,
-        usage: EngineTokenUsage,
+        usage: Usage,
     ) -> Result<(), Error> {
         let open = &mut state.state.run.reservations;
         let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
@@ -344,13 +344,17 @@ pub enum ScriptedResponse {
 enum Item {
     Event(Box<Result<EngineTextStreamEvent, Failure>>),
     Wait(Duration),
+    /// The end of a scripted provider request, which read and wrote this usage.
+    Report(Usage),
 }
 fn event(event: Result<EngineTextStreamEvent, Failure>) -> Item {
     Item::Event(Box::new(event))
 }
 
 /// An [`EngineAdapter`] that returns scripted responses in order and counts a request's
-/// input tokens as the words of its messages.
+/// input tokens as the words of its messages. Each scripted text or batch of tool calls is
+/// one provider request, and the stream reports each as an engine the model registry
+/// builds does.
 pub struct ScriptedEngine {
     clock: Arc<dyn Clock>,
     script: Mutex<VecDeque<ScriptedResponse>>,
@@ -409,11 +413,8 @@ impl EngineAdapter for ScriptedEngine {
             max_retries: None,
         }
     }
-    async fn count_text_stream_input_tokens(
-        &self,
-        request: EngineTextStreamRequest,
-    ) -> Result<u64, Failure> {
-        Ok(Self::words(&request))
+    async fn count_tokens(&self, request: EngineTextStreamRequest) -> Result<Usage, Failure> {
+        Ok(Usage::input(Self::words(&request)))
     }
     async fn stream_text(
         &self,
@@ -458,18 +459,13 @@ impl EngineAdapter for ScriptedEngine {
                 ScriptedResponse::Text(text) => {
                     let output = text.split_whitespace().count() as u64;
                     items.push(event(Ok(EngineTextStreamEvent::TextDelta { text })));
+                    items.push(Item::Report(Usage {
+                        output_tokens: Some(output),
+                        ..Usage::input(input)
+                    }));
                     items.push(event(Ok(EngineTextStreamEvent::MessageStop {
                         class: StopClass::Complete,
                         native: Value::Null,
-                    })));
-                    items.push(event(Ok(EngineTextStreamEvent::TokenUsage {
-                        usage: EngineTokenUsage {
-                            turn_index: round,
-                            input_tokens: Some(input),
-                            output_tokens: Some(output),
-                            total_tokens: Some(input + output),
-                            ..EngineTokenUsage::default()
-                        },
                     })));
                     break;
                 }
@@ -488,6 +484,11 @@ impl EngineAdapter for ScriptedEngine {
                         break;
                     }
                     produced = true;
+                    // The request that asked for the calls ends before they run.
+                    items.push(Item::Report(Usage {
+                        output_tokens: Some(0),
+                        ..Usage::input(input)
+                    }));
                     for call in calls {
                         items.push(event(Ok(EngineTextStreamEvent::ToolCallStarted {
                             id: call.id.clone(),
@@ -560,13 +561,32 @@ impl EngineAdapter for ScriptedEngine {
             }
         }
         let clock = self.clock.clone();
+        let timer = TimingRecorder::start(clock.clone());
         Ok(Box::pin(stream::unfold(
-            (VecDeque::from(items), clock),
-            |(mut items, clock)| async move {
+            (VecDeque::from(items), clock, timer),
+            |(mut items, clock, timer)| async move {
                 loop {
                     match items.pop_front()? {
                         Item::Wait(duration) => sleep(clock.as_ref(), duration).await,
-                        Item::Event(event) => return Some((*event, (items, clock))),
+                        Item::Event(event) => return Some((*event, (items, clock, timer))),
+                        Item::Report(usage) => {
+                            let report = timer.report(
+                                Origin {
+                                    operation: Some("stream_text".into()),
+                                    provider: Some("reference".into()),
+                                    backend: Some("scripted".into()),
+                                    model: Some("scripted".into()),
+                                },
+                                report::accepted(1),
+                                usage,
+                            );
+                            // The next request's time starts where this one's ends.
+                            let timer = TimingRecorder::start(clock.clone());
+                            let event = EngineTextStreamEvent::Report {
+                                report: Box::new(report),
+                            };
+                            return Some((Ok(event), (items, clock, timer)));
+                        }
                     }
                 }
             },
