@@ -21,12 +21,12 @@ pub struct Host(pub App);
 /// An application refusal under the operations' declared codes. `missing` names what an unknown
 /// key refers to.
 fn refused(error: Error, missing: &str) -> Refusal {
-    let code = match error.reason.unwrap_or(error.code.as_str()) {
+    let code = match error.reason_code().unwrap_or(error.code()) {
         codes::INVALID_KEY | codes::UNKNOWN_ACTIVATION => missing,
         "internal" => ops::HOST_FAILURE,
         code => code,
     };
-    ops::refusal(code, error.failure.message.clone())
+    ops::refusal(code, error.message().to_owned())
 }
 
 fn flow(error: Error) -> Refusal {
@@ -101,14 +101,17 @@ impl Host {
 #[async_trait]
 impl FlowHost for Host {
     async fn list(&self) -> Result<Vec<FlowSummary>, Refusal> {
-        let summaries = list(State(self.0.clone())).await.map_err(flow)?.0;
+        let summaries = list(State(self.0.clone()))
+            .await
+            .map_err(|refused| flow(refused.0))?
+            .0;
         serde_json::from_value(summaries)
             .map_err(|error| ops::refusal(ops::HOST_FAILURE, error.to_string()))
     }
     async fn get(&self, flow_key: &str) -> Result<FlowDocument, Refusal> {
         self.exists(flow_key)?;
         read(&self.0, flow_key)
-            .map_err(|error| ops::refusal(ops::INVALID_FLOW, error.failure.message.clone()))
+            .map_err(|error| ops::refusal(ops::INVALID_FLOW, error.message().to_owned()))
     }
     async fn validate(&self, flow_key: &str) -> Result<FlowValidationResult, Refusal> {
         let document = self.get(flow_key).await?;

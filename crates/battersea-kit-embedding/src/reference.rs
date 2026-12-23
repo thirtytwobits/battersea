@@ -7,9 +7,10 @@ use crate::{
     codes, distance, pass, Item, Neighbour, Port, Reservation, RunState, SpendEstimate, Stored,
 };
 use async_trait::async_trait;
-use battersea_kit::{ManualClock, ReferenceError, ReferenceHost, ReferenceState};
+use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{Clock, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure};
-use battersea_runtime::{ExecutionError, HandlerRegistry};
+use battersea_runtime::Run;
+use battersea_runtime::{Error, HandlerRegistry};
 use battersea_work::{Coordinator, Digest, MemoryStore, ScopeId, SubjectId};
 use serde_json::Value;
 use std::{
@@ -83,13 +84,13 @@ impl State {
 
 /// Commits the run's staged vectors to its scope, each replacing its subject's earlier
 /// vector: the reference host's completion hook.
-pub fn commit(state: &mut ReferenceState<State>) -> Result<(), String> {
-    let staged = std::mem::take(&mut state.kit.run.staged);
+pub fn commit(state: &mut Run<State>) -> Result<(), String> {
+    let staged = std::mem::take(&mut state.state.run.staged);
     if staged.is_empty() {
         return Ok(());
     }
-    let scope = state.kit.run.scope.clone();
-    let mut store = state.kit.store();
+    let scope = state.state.run.scope.clone();
+    let mut store = state.state.store();
     let held = store.vectors.entry(scope).or_default();
     for vector in staged {
         held.insert(vector.subject.clone(), vector);
@@ -105,8 +106,8 @@ pub fn host(
     ReferenceHost::new(handlers, clock).with_completion(commit)
 }
 
-fn refuse(reason: &'static str, failure: Failure) -> ReferenceError {
-    ReferenceError::invalid_request(reason, failure)
+fn refuse(reason: &'static str, failure: Failure) -> Error {
+    Error::recoverable(reason, failure)
 }
 
 /// The committed vectors among `held` that `model` made, each with its distance from
@@ -140,15 +141,15 @@ impl Port for ReferenceHost<State> {
     type Extension = Extension;
     type Work = MemoryStore;
     fn run_state(state: &mut Self::State) -> &mut RunState<Extension> {
-        &mut state.kit.run
+        &mut state.state.run
     }
     async fn items(
         &self,
         state: &Self::State,
         scope: &ScopeId,
         subjects: &[SubjectId],
-    ) -> Result<Vec<Item<Extension>>, ReferenceError> {
-        let store = state.kit.store();
+    ) -> Result<Vec<Item<Extension>>, Error> {
+        let store = state.state.store();
         let held = store.items.get(scope);
         subjects
             .iter()
@@ -170,17 +171,17 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &Self::State,
         _node: &str,
-    ) -> Result<Arc<dyn EmbeddingAdapter>, ReferenceError> {
-        Ok(state.kit.store().embedder.clone())
+    ) -> Result<Arc<dyn EmbeddingAdapter>, Error> {
+        Ok(state.state.store().embedder.clone())
     }
     async fn reserve(
         &self,
         state: &mut Self::State,
         node: &str,
         estimate: SpendEstimate,
-    ) -> Result<Reservation, ReferenceError> {
+    ) -> Result<Reservation, Error> {
         let id = {
-            let mut store = state.kit.store();
+            let mut store = state.state.store();
             if let Some(budget) = store.budget {
                 if estimate.tokens > budget {
                     return Err(refuse(
@@ -200,7 +201,7 @@ impl Port for ReferenceHost<State> {
             node: node.into(),
             estimate,
         };
-        state.kit.run.reservations.push(reservation.clone());
+        state.state.run.reservations.push(reservation.clone());
         Ok(reservation)
     }
     async fn settle(
@@ -208,24 +209,20 @@ impl Port for ReferenceHost<State> {
         state: &mut Self::State,
         reservation: Reservation,
         tokens: u64,
-    ) -> Result<(), ReferenceError> {
-        let open = &mut state.kit.run.reservations;
+    ) -> Result<(), Error> {
+        let open = &mut state.state.run.reservations;
         let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
-            return Err(ReferenceError::internal(
+            return Err(Error::internal(
                 Failure::from("Reservation is not open.")
                     .with_context("reservation", reservation.id.to_string()),
             ));
         };
         open.remove(position);
-        state.kit.store().ledger.push((reservation, tokens));
+        state.state.store().ledger.push((reservation, tokens));
         Ok(())
     }
-    async fn stage(
-        &self,
-        state: &mut Self::State,
-        vector: Stored<Extension>,
-    ) -> Result<(), ReferenceError> {
-        state.kit.run.staged.push(vector);
+    async fn stage(&self, state: &mut Self::State, vector: Stored<Extension>) -> Result<(), Error> {
+        state.state.run.staged.push(vector);
         Ok(())
     }
     async fn nearest(
@@ -235,14 +232,14 @@ impl Port for ReferenceHost<State> {
         model: &EmbeddingModel,
         vector: &[f32],
         limit: usize,
-    ) -> Result<Vec<Neighbour<Extension>>, ReferenceError> {
-        let store = state.kit.store();
+    ) -> Result<Vec<Neighbour<Extension>>, Error> {
+        let store = state.state.store();
         Ok(store.vectors.get(scope).map_or_else(Vec::new, |held| {
             nearest(held.values(), model, vector, limit)
         }))
     }
     fn work(&self, state: &Self::State) -> Arc<Coordinator<MemoryStore>> {
-        state.kit.store().work.clone()
+        state.state.store().work.clone()
     }
 }
 
@@ -356,9 +353,9 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         state: &mut Self::State,
         scope: ScopeId,
         items: Vec<(SubjectId, Item<Extension>)>,
-    ) -> Result<(), ReferenceError> {
+    ) -> Result<(), Error> {
         state
-            .kit
+            .state
             .store()
             .items
             .entry(scope)
@@ -371,27 +368,33 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         state: &mut Self::State,
         scope: ScopeId,
         vectors: Vec<Stored<Extension>>,
-    ) -> Result<(), ReferenceError> {
-        state.kit.store().vectors.entry(scope).or_default().extend(
-            vectors
-                .into_iter()
-                .map(|vector| (vector.subject.clone(), vector)),
-        );
+    ) -> Result<(), Error> {
+        state
+            .state
+            .store()
+            .vectors
+            .entry(scope)
+            .or_default()
+            .extend(
+                vectors
+                    .into_iter()
+                    .map(|vector| (vector.subject.clone(), vector)),
+            );
         Ok(())
     }
     async fn snapshot(
         &self,
         state: &Self::State,
-    ) -> Result<crate::conformance::Snapshot<Extension>, ReferenceError> {
-        let store = state.kit.store();
+    ) -> Result<crate::conformance::Snapshot<Extension>, Error> {
+        let store = state.state.store();
         Ok(crate::conformance::Snapshot {
             vectors: store
                 .vectors
                 .iter()
                 .map(|(scope, held)| (scope.clone(), held.values().cloned().collect()))
                 .collect(),
-            staged: state.kit.run.staged.clone(),
-            reservations: state.kit.run.reservations.clone(),
+            staged: state.state.run.staged.clone(),
+            reservations: state.state.run.reservations.clone(),
             settled: store.ledger.clone(),
         })
     }

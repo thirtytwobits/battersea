@@ -8,7 +8,7 @@ use crate::{
     nodes::{count, messages, provider_failed},
     Port, Revision, Summary, TranscriptId, Turn, TurnId,
 };
-use battersea_runtime::ExecutionError;
+use battersea_runtime::Error;
 use battersea_work::{
     Any, Bounds, Digest, DuePolicy, EntryKey, Evidence, Idle, Observation, Pass, PassName, ScopeId,
     Threshold, Trigger,
@@ -102,11 +102,11 @@ pub async fn measure<H: Port>(
     state: &H::State,
     node: &str,
     turns: &[Turn<H::Extension>],
-) -> Result<Observation, H::Error> {
+) -> Result<Observation, Error> {
     let engine = host.engine(state, node)?;
     let tokens = count(engine.as_ref(), messages(turns))
         .await
-        .map_err(|error| provider_failed::<H::Error>(&error))?;
+        .map_err(|error| provider_failed(&error))?;
     Ok(Observation::default()
         .measure(TURNS, turns.len() as u64)
         .measure(TOKENS, tokens))
@@ -119,13 +119,13 @@ pub async fn after_run<H: Port>(
     host: &H,
     state: &H::State,
     transcript: &TranscriptId,
-) -> Result<Evidence, H::Error> {
+) -> Result<Evidence, Error> {
     let memory = host.memory(state, transcript).await?;
     let observation = measure(host, state, NODE, &memory.turns).await?;
     host.work(state)
         .run_ended(&PassName::from(PASS), &scope(transcript), &observation)
         .await
-        .map_err(refused::<H::Error>)
+        .map_err(refused)
 }
 
 /// Evaluates `transcript` with the idle trigger, once the coordinator's `idle_elapsed` names
@@ -134,7 +134,7 @@ pub async fn idle<H: Port>(
     host: &H,
     state: &H::State,
     transcript: &TranscriptId,
-) -> Result<Evidence, H::Error> {
+) -> Result<Evidence, Error> {
     let memory = host.memory(state, transcript).await?;
     let observation = measure(host, state, NODE, &memory.turns).await?;
     host.work(state)
@@ -145,16 +145,16 @@ pub async fn idle<H: Port>(
             &observation,
         )
         .await
-        .map_err(refused::<H::Error>)
+        .map_err(refused)
 }
 
 /// A coordinator's refusal as the host's error: an assignment that is not open, or that does
 /// not lease the entry, is `conversation.unknown_assignment`; any other is an internal error.
-pub(crate) fn refused<E: ExecutionError>(error: battersea_work::Error) -> E {
+pub(crate) fn refused(error: battersea_work::Error) -> Error {
     match error.code {
         battersea_work::codes::UNKNOWN_ASSIGNMENT | battersea_work::codes::NOT_ASSIGNED => {
-            E::invalid_request(codes::UNKNOWN_ASSIGNMENT, error.failure)
+            Error::recoverable(codes::UNKNOWN_ASSIGNMENT, error.failure)
         }
-        _ => E::internal(error.failure),
+        _ => Error::internal(error.failure),
     }
 }

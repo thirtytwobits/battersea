@@ -10,13 +10,14 @@ use crate::{
     TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
-use battersea_kit::{ManualClock, ReferenceError, ReferenceHost, ReferenceState};
+use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{
     sleep, utc_now, Clock, EngineAdapter, EngineAdapterDebugContext, EngineLocalToolCall,
     EngineTextStream, EngineTextStreamEvent, EngineTextStreamRequest, EngineTokenUsage, ErrorKind,
     Failure, StopClass, ToolCallEvidence, ToolCallOutcome, ToolCode,
 };
-use battersea_runtime::{ExecutionError, HandlerRegistry};
+use battersea_runtime::Run;
+use battersea_runtime::{Error, HandlerRegistry};
 use battersea_work::{Coordinator, Digest, MemoryStore};
 use futures_util::stream;
 use serde_json::Value;
@@ -124,11 +125,11 @@ impl State {
 }
 
 /// Commits the run's staged turns to its transcript: the reference host's completion hook.
-pub fn commit(state: &mut ReferenceState<State>) -> Result<(), String> {
-    let staged = std::mem::take(&mut state.kit.run.staged);
-    let transcript = state.kit.run.transcript.clone();
+pub fn commit(state: &mut Run<State>) -> Result<(), String> {
+    let staged = std::mem::take(&mut state.state.run.staged);
+    let transcript = state.state.run.transcript.clone();
     state
-        .kit
+        .state
         .store()
         .transcripts
         .entry(transcript)
@@ -146,8 +147,8 @@ pub fn host(
     ReferenceHost::new(handlers, clock).with_completion(commit)
 }
 
-fn refuse(reason: &'static str, failure: Failure) -> ReferenceError {
-    ReferenceError::invalid_request(reason, failure)
+fn refuse(reason: &'static str, failure: Failure) -> Error {
+    Error::recoverable(reason, failure)
 }
 
 #[async_trait]
@@ -155,7 +156,7 @@ impl Port for ReferenceHost<State> {
     type Extension = Extension;
     type Work = MemoryStore;
     fn run_state(state: &mut Self::State) -> &mut RunState<Extension> {
-        &mut state.kit.run
+        &mut state.state.run
     }
     fn clock(&self) -> Arc<dyn Clock> {
         self.clock().clone()
@@ -164,9 +165,9 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &Self::State,
         transcript: &TranscriptId,
-    ) -> Result<Vec<Turn<Extension>>, ReferenceError> {
+    ) -> Result<Vec<Turn<Extension>>, Error> {
         state
-            .kit
+            .state
             .store()
             .transcripts
             .get(transcript)
@@ -183,20 +184,20 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         mut turn: Turn<Extension>,
-    ) -> Result<TurnId, ReferenceError> {
-        let id = TurnId(format!("turn-{}", state.kit.store().next()));
+    ) -> Result<TurnId, Error> {
+        let id = TurnId(format!("turn-{}", state.state.store().next()));
         turn.id = Some(id.clone());
         turn.created_at = self.clock().unix_ms();
-        state.kit.run.staged.push(turn);
+        state.state.run.staged.push(turn);
         Ok(id)
     }
     async fn revise(
         &self,
         state: &mut Self::State,
         revision: Revision<Extension>,
-    ) -> Result<(), ReferenceError> {
-        let transcript = state.kit.run.transcript.clone();
-        let mut store = state.kit.store();
+    ) -> Result<(), Error> {
+        let transcript = state.state.run.transcript.clone();
+        let mut store = state.state.store();
         let held = store.transcripts.get_mut(&transcript).and_then(|held| {
             held.turns
                 .iter_mut()
@@ -220,8 +221,8 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &Self::State,
         transcript: &TranscriptId,
-    ) -> Result<Memory<Extension>, ReferenceError> {
-        let store = state.kit.store();
+    ) -> Result<Memory<Extension>, Error> {
+        let store = state.state.store();
         let held = store.transcripts.get(transcript).ok_or_else(|| {
             refuse(
                 codes::UNKNOWN_TRANSCRIPT,
@@ -248,9 +249,9 @@ impl Port for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         summary: Summary<Extension>,
-    ) -> Result<(), ReferenceError> {
-        let transcript = state.kit.run.transcript.clone();
-        let mut store = state.kit.store();
+    ) -> Result<(), Error> {
+        let transcript = state.state.run.transcript.clone();
+        let mut store = state.state.store();
         let held = store.transcripts.get_mut(&transcript).ok_or_else(|| {
             refuse(
                 codes::UNKNOWN_TRANSCRIPT,
@@ -261,25 +262,21 @@ impl Port for ReferenceHost<State> {
         held.summary = Some(summary);
         Ok(())
     }
-    fn engine(
-        &self,
-        state: &Self::State,
-        _node: &str,
-    ) -> Result<Arc<dyn EngineAdapter>, ReferenceError> {
-        Ok(state.kit.store().engine.clone())
+    fn engine(&self, state: &Self::State, _node: &str) -> Result<Arc<dyn EngineAdapter>, Error> {
+        Ok(state.state.store().engine.clone())
     }
-    fn tool_plan(&self, state: &Self::State, _node: &str) -> Result<ToolPlan, ReferenceError> {
-        Ok(state.kit.store().tools.clone())
+    fn tool_plan(&self, state: &Self::State, _node: &str) -> Result<ToolPlan, Error> {
+        Ok(state.state.store().tools.clone())
     }
     async fn reserve(
         &self,
         state: &mut Self::State,
         node: &str,
         estimate: SpendEstimate,
-    ) -> Result<Reservation, ReferenceError> {
+    ) -> Result<Reservation, Error> {
         let total = estimate.input_tokens + estimate.max_output_tokens.unwrap_or(0);
         let id = {
-            let mut store = state.kit.store();
+            let mut store = state.state.store();
             if let Some(budget) = store.budget {
                 if total > budget {
                     return Err(refuse(
@@ -298,7 +295,7 @@ impl Port for ReferenceHost<State> {
             node: node.into(),
             estimate,
         };
-        state.kit.run.reservations.push(reservation.clone());
+        state.state.run.reservations.push(reservation.clone());
         Ok(reservation)
     }
     async fn settle(
@@ -306,31 +303,27 @@ impl Port for ReferenceHost<State> {
         state: &mut Self::State,
         reservation: Reservation,
         usage: EngineTokenUsage,
-    ) -> Result<(), ReferenceError> {
-        let open = &mut state.kit.run.reservations;
+    ) -> Result<(), Error> {
+        let open = &mut state.state.run.reservations;
         let Some(position) = open.iter().position(|held| held.id == reservation.id) else {
-            return Err(ReferenceError::internal(
+            return Err(Error::internal(
                 Failure::from("Reservation is not open.")
                     .with_context("reservation", reservation.id.to_string()),
             ));
         };
         open.remove(position);
-        state.kit.store().ledger.push((reservation, usage));
+        state.state.store().ledger.push((reservation, usage));
         Ok(())
     }
-    async fn record_call(
-        &self,
-        state: &mut Self::State,
-        record: CallRecord,
-    ) -> Result<(), ReferenceError> {
-        state.kit.run.calls.push(record);
+    async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error> {
+        state.state.run.calls.push(record);
         Ok(())
     }
     fn work(&self, state: &Self::State) -> Arc<Coordinator<MemoryStore>> {
-        state.kit.store().work.clone()
+        state.state.store().work.clone()
     }
-    async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), ReferenceError> {
-        state.kit.run.deliveries.push(text);
+    async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Error> {
+        state.state.run.deliveries.push(text);
         Ok(())
     }
 }
@@ -593,8 +586,8 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         transcript: TranscriptId,
         turns: Vec<Turn<Extension>>,
         summary: Option<Summary<Extension>>,
-    ) -> Result<(), ReferenceError> {
-        let mut store = state.kit.store();
+    ) -> Result<(), Error> {
+        let mut store = state.state.store();
         for id in turns.iter().filter_map(|turn| turn.id.as_ref()) {
             store.reserve(id.as_str());
         }
@@ -616,23 +609,19 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         &self,
         state: &mut Self::State,
         responses: Vec<ScriptedResponse>,
-    ) -> Result<(), ReferenceError> {
-        state.kit.engine().extend(responses);
+    ) -> Result<(), Error> {
+        state.state.engine().extend(responses);
         Ok(())
     }
-    async fn offer_tools(
-        &self,
-        state: &mut Self::State,
-        plan: ToolPlan,
-    ) -> Result<(), ReferenceError> {
-        state.kit.store().tools = plan;
+    async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan) -> Result<(), Error> {
+        state.state.store().tools = plan;
         Ok(())
     }
     async fn snapshot(
         &self,
         state: &Self::State,
-    ) -> Result<crate::conformance::Snapshot<Extension>, ReferenceError> {
-        let store = state.kit.store();
+    ) -> Result<crate::conformance::Snapshot<Extension>, Error> {
+        let store = state.state.store();
         Ok(crate::conformance::Snapshot {
             transcripts: store
                 .transcripts
@@ -647,10 +636,10 @@ impl crate::conformance::Probe for ReferenceHost<State> {
                     )
                 })
                 .collect(),
-            staged: state.kit.run.staged.clone(),
-            calls: state.kit.run.calls.clone(),
-            reservations: state.kit.run.reservations.clone(),
-            deliveries: state.kit.run.deliveries.clone(),
+            staged: state.state.run.staged.clone(),
+            calls: state.state.run.calls.clone(),
+            reservations: state.state.run.reservations.clone(),
+            deliveries: state.state.run.deliveries.clone(),
         })
     }
 }

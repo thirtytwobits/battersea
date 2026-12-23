@@ -7,7 +7,6 @@ pub mod concatenate;
 pub mod logic;
 pub mod multiplexer;
 pub use battersea_kit::text;
-pub use battersea_kit::{NodeError, NodeResult};
 
 /// Generic node catalogue; pass it explicitly when composing an application catalogue.
 pub const MANIFEST: &str = include_str!("nodes.yaml");

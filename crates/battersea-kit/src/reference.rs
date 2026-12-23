@@ -5,123 +5,24 @@
 //! checkpoints.
 use async_trait::async_trait;
 use battersea_flow::{
-    execution::validate_execution_contract, registry::Registry, FlowActionPortDefinition, FlowNode,
-    FlowNodeDefinition, FlowParameterDefinition, FlowSignalPortDefinition,
+    registry::Registry, FlowActionPortDefinition, FlowNode, FlowNodeDefinition,
+    FlowSignalPortDefinition,
 };
 use battersea_model::ManualClock;
 use battersea_runtime::{
-    error_codes, ActivationHost, ExecutionError, ExecutionEvent, ExecutionHost, HandlerRegistry,
-    RecoverableNodeFailure, RunPhase, SchedulerState,
+    error_codes, ActivationHost, Error, ExecutionEvent, ExecutionHost, HandlerRegistry, Run,
+    RunPhase, SchedulerState,
 };
-use serde_json::Value;
 use std::{
     collections::{HashMap, HashSet},
     marker::PhantomData,
-    ops::{Deref, DerefMut},
     sync::{Arc, Mutex, PoisonError},
 };
 
 /// The reference host's own refusal codes, beside the runtime's `error_codes`.
 pub mod codes {
-    /// A parameter write the datatype registry refuses.
-    pub const INVALID_PARAMETER_WRITE: &str = "invalid_parameter_write";
     /// A second acceptance of the same run.
     pub const ALREADY_ACCEPTED: &str = "already_accepted";
-    /// A logic node on a host built without a logic evaluator.
-    pub const NO_LOGIC_EVALUATOR: &str = "no_logic_evaluator";
-    pub const ALL: &[&str] = &[
-        INVALID_PARAMETER_WRITE,
-        ALREADY_ACCEPTED,
-        NO_LOGIC_EVALUATOR,
-    ];
-}
-
-/// The reference host's error: an outcome class, the refusal reason and a message.
-#[derive(Debug, Clone)]
-pub struct ReferenceError {
-    class: &'static str,
-    reason: Option<&'static str>,
-    failure: battersea_runtime::Failure,
-}
-impl ReferenceError {
-    fn new(
-        class: &'static str,
-        reason: Option<&'static str>,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self {
-            class,
-            reason,
-            failure: failure.into(),
-        }
-    }
-}
-impl std::fmt::Display for ReferenceError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.class, self.failure)
-    }
-}
-impl std::error::Error for ReferenceError {}
-impl ExecutionError for ReferenceError {
-    /// A refusal with a kit's own reason code: the kit settles its effects before it refuses,
-    /// so `emit` and `skip` apply. The runtime's codes and the host's own keep their control
-    /// outcomes.
-    fn recoverable_node_failure(&self) -> Option<RecoverableNodeFailure> {
-        let reason = self.reason?;
-        (self.class == "invalid_request"
-            && !error_codes::ALL.contains(&reason)
-            && !codes::ALL.contains(&reason))
-        .then(|| RecoverableNodeFailure {
-            code: reason.into(),
-            failure: self.failure.clone(),
-        })
-    }
-    fn invalid_request(
-        reason: &'static str,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self::new("invalid_request", Some(reason), failure)
-    }
-    fn internal(failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("internal", None, failure)
-    }
-    fn cancelled(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("cancelled", Some(reason), failure)
-    }
-    fn interrupted(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("interrupted", Some(reason), failure)
-    }
-    fn code(&self) -> &str {
-        self.class
-    }
-    fn reason_code(&self) -> Option<&str> {
-        self.reason
-    }
-    fn failure(&self) -> &battersea_runtime::Failure {
-        &self.failure
-    }
-}
-
-/// The reference host's run state: the scheduler state and the kit's own state `X`.
-pub struct ReferenceState<X> {
-    scheduler: SchedulerState,
-    pub kit: X,
-}
-impl<X> ReferenceState<X> {
-    pub fn new(scheduler: SchedulerState, kit: X) -> Self {
-        Self { scheduler, kit }
-    }
-}
-impl<X> Deref for ReferenceState<X> {
-    type Target = SchedulerState;
-    fn deref(&self) -> &SchedulerState {
-        &self.scheduler
-    }
-}
-impl<X> DerefMut for ReferenceState<X> {
-    fn deref_mut(&mut self) -> &mut SchedulerState {
-        &mut self.scheduler
-    }
 }
 
 /// Computes a logic node's signal outputs; the generic kit supplies one for its gates.
@@ -137,7 +38,7 @@ pub type LogicOutputs = dyn Fn(
     + Sync;
 
 /// What a kit's port does to the run state when an activation completes.
-pub type Completion<X> = dyn Fn(&mut ReferenceState<X>) -> Result<(), String> + Send + Sync;
+pub type Completion<X> = dyn Fn(&mut Run<X>) -> Result<(), String> + Send + Sync;
 
 /// An in-memory [`ExecutionHost`] whose state carries the kit's `X` and whose clock is a
 /// [`ManualClock`]. It records execution events and run phases.
@@ -193,7 +94,7 @@ impl<X: Send + Sync + 'static> ReferenceHost<X> {
     /// retains the completion phase; its error is an internal error of the activation.
     pub fn with_completion(
         mut self,
-        completion: impl Fn(&mut ReferenceState<X>) -> Result<(), String> + Send + Sync + 'static,
+        completion: impl Fn(&mut Run<X>) -> Result<(), String> + Send + Sync + 'static,
     ) -> Self {
         self.completion = Some(Arc::new(completion));
         self
@@ -202,8 +103,8 @@ impl<X: Send + Sync + 'static> ReferenceHost<X> {
         &self.clock
     }
     /// A run state around `scheduler` carrying `kit`.
-    pub fn state(&self, scheduler: SchedulerState, kit: X) -> ReferenceState<X> {
-        ReferenceState::new(scheduler, kit)
+    pub fn state(&self, scheduler: SchedulerState, kit: X) -> Run<X> {
+        Run::new(scheduler, kit)
     }
     /// Every execution event recorded, in order.
     pub fn events(&self) -> Vec<ExecutionEvent> {
@@ -231,49 +132,18 @@ impl<X: Send + Sync + 'static> ReferenceHost<X> {
 
 #[async_trait]
 impl<X: Send + Sync + 'static> ExecutionHost for ReferenceHost<X> {
-    type State = ReferenceState<X>;
-    type Error = ReferenceError;
-    fn controller_activation_effects(
-        &self,
-        _runtime: &mut Self::State,
-        _node: &str,
-        _values: &HashMap<String, Value>,
-    ) {
-    }
+    type State = Run<X>;
     fn handlers(&self) -> &HandlerRegistry<Self> {
         &self.handlers
+    }
+    fn registry(&self) -> &Registry {
+        &self.registry
     }
     async fn execution_event(&self, _runtime: &Self::State, event: ExecutionEvent) {
         self.events
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(event);
-    }
-    async fn resolve_parameter_write(
-        &self,
-        _runtime: &Self::State,
-        _node: &FlowNode,
-        parameter: &FlowParameterDefinition,
-        value: &Value,
-    ) -> Result<Value, ReferenceError> {
-        self.registry
-            .convert_automation_value(parameter, value)
-            .map_err(|error| {
-                ReferenceError::invalid_request(
-                    codes::INVALID_PARAMETER_WRITE,
-                    battersea_runtime::Failure::from("Parameter value cannot be converted.")
-                        .caused_by_text(error.to_string()),
-                )
-            })
-    }
-    async fn commit_parameter_write(
-        &self,
-        _runtime: &mut Self::State,
-        _node: &FlowNode,
-        _parameter: &FlowParameterDefinition,
-        _value: &Value,
-    ) -> Result<(), ReferenceError> {
-        Ok(())
     }
     fn prepare_logic_outputs(
         &self,
@@ -283,45 +153,29 @@ impl<X: Send + Sync + 'static> ExecutionHost for ReferenceHost<X> {
         signals: &[FlowSignalPortDefinition],
         fired: &HashSet<String>,
         enabled: bool,
-    ) -> Result<Vec<String>, ReferenceError> {
+    ) -> Result<Vec<String>, Error> {
         let Some(logic) = &self.logic else {
-            return Err(ReferenceError::invalid_request(
-                codes::NO_LOGIC_EVALUATOR,
+            return Err(Error::invalid_request(
+                error_codes::UNSUPPORTED_HOST_OPERATION,
                 "The reference host was built without a logic evaluator.",
             ));
         };
         logic(node, definition, actions, signals, fired, enabled).map_err(|message| {
-            ReferenceError::invalid_request(
+            Error::invalid_request(
                 error_codes::UNSUPPORTED_HANDLER_OPERATION,
                 battersea_runtime::Failure::from("Logic evaluation failed.")
                     .caused_by_text(message),
             )
         })
     }
-    fn logic_gate_label(&self, _node: &FlowNode, definition: &FlowNodeDefinition) -> String {
-        definition.class_name.clone()
-    }
 }
 
 #[async_trait]
 impl<X: Send + Sync + 'static> ActivationHost for ReferenceHost<X> {
-    fn validate_activation(&self, runtime: &Self::State) -> Result<(), ReferenceError> {
-        validate_execution_contract(&runtime.flow, &runtime.definitions).map_err(|issue| {
-            ReferenceError::invalid_request(
-                error_codes::INVALID_EXECUTION_CONTRACT,
-                battersea_runtime::Failure::from("Flow violates the execution contract.")
-                    .caused_by_text(issue.message),
-            )
-        })
-    }
-    async fn accept_activation(
-        &self,
-        runtime: &Self::State,
-        _node: &str,
-    ) -> Result<(), ReferenceError> {
+    async fn accept_activation(&self, runtime: &Self::State, _node: &str) -> Result<(), Error> {
         let mut phases = self.phases.lock().unwrap_or_else(PoisonError::into_inner);
         if phases.contains_key(&runtime.run_id) {
-            return Err(ReferenceError::invalid_request(
+            return Err(Error::invalid_request(
                 codes::ALREADY_ACCEPTED,
                 battersea_runtime::Failure::from("Run was already accepted.")
                     .with_context("run", runtime.run_id.as_str()),
@@ -330,13 +184,10 @@ impl<X: Send + Sync + 'static> ActivationHost for ReferenceHost<X> {
         phases.insert(runtime.run_id.clone(), RunPhase::Accepted);
         Ok(())
     }
-    async fn preflight_activation(&self, _runtime: &mut Self::State) -> Result<(), ReferenceError> {
-        Ok(())
-    }
-    async fn complete_execution(&self, runtime: &mut Self::State) -> Result<(), ReferenceError> {
+    async fn complete_execution(&self, runtime: &mut Self::State) -> Result<(), Error> {
         match &self.completion {
             Some(completion) => completion(runtime).map_err(|message| {
-                ReferenceError::internal(
+                Error::internal(
                     battersea_runtime::Failure::from("Execution completion failed.")
                         .caused_by_text(message),
                 )
@@ -348,7 +199,7 @@ impl<X: Send + Sync + 'static> ActivationHost for ReferenceHost<X> {
         &self,
         runtime: &Self::State,
         phase: RunPhase,
-    ) -> Result<(), ReferenceError> {
+    ) -> Result<(), Error> {
         self.phases
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

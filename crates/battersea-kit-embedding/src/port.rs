@@ -4,6 +4,7 @@
 use crate::{Item, Neighbour, Reservation, RunState, SpendEstimate, Stored};
 use async_trait::async_trait;
 use battersea_model::{EmbeddingAdapter, EmbeddingModel};
+use battersea_runtime::Error;
 use battersea_runtime::ExecutionHost;
 use battersea_work::{Coordinator, ScopeId, SubjectId};
 use serde::{de::DeserializeOwned, Serialize};
@@ -28,14 +29,11 @@ pub trait Port: ExecutionHost {
         state: &Self::State,
         scope: &ScopeId,
         subjects: &[SubjectId],
-    ) -> Result<Vec<Item<Self::Extension>>, Self::Error>;
+    ) -> Result<Vec<Item<Self::Extension>>, Error>;
 
     /// The embedding adapter `node` calls.
-    fn embedder(
-        &self,
-        state: &Self::State,
-        node: &str,
-    ) -> Result<Arc<dyn EmbeddingAdapter>, Self::Error>;
+    fn embedder(&self, state: &Self::State, node: &str)
+        -> Result<Arc<dyn EmbeddingAdapter>, Error>;
     /// Sets spend aside for one call, estimated as its texts and the tokens the adapter
     /// counts for them; a refusal is `embedding.spend_refused`.
     async fn reserve(
@@ -43,7 +41,7 @@ pub trait Port: ExecutionHost {
         state: &mut Self::State,
         node: &str,
         estimate: SpendEstimate,
-    ) -> Result<Reservation, Self::Error>;
+    ) -> Result<Reservation, Error>;
     /// Settles a reservation with the tokens the call read: the estimate's, or none where
     /// the call failed.
     async fn settle(
@@ -51,7 +49,7 @@ pub trait Port: ExecutionHost {
         state: &mut Self::State,
         reservation: Reservation,
         tokens: u64,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
 
     /// Stages `vector` in the run's scope for the application to commit. A committed vector
     /// replaces the subject's earlier vector, whatever model made that one.
@@ -59,7 +57,7 @@ pub trait Port: ExecutionHost {
         &self,
         state: &mut Self::State,
         vector: Stored<Self::Extension>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
     /// The committed vectors of `scope` that `model` made, each with its distance from
     /// `vector`: at most `limit` of them, the nearest first. A vector made under another
     /// model identity is never compared. The distance is [`crate::distance`].
@@ -70,7 +68,7 @@ pub trait Port: ExecutionHost {
         model: &EmbeddingModel,
         vector: &[f32],
         limit: usize,
-    ) -> Result<Vec<Neighbour<Self::Extension>>, Self::Error>;
+    ) -> Result<Vec<Neighbour<Self::Extension>>, Error>;
 
     /// The coordinator that holds the kit's pass, `pass::PASS`.
     fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;

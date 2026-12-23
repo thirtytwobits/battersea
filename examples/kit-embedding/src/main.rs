@@ -20,8 +20,7 @@ use battersea_runtime::*;
 use battersea_work::{Coordinator, Digest, MemoryStore, Outcome, ScopeId, SubjectId};
 use serde_json::{json, Value};
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
-    ops::{Deref, DerefMut},
+    collections::BTreeMap,
     path::PathBuf,
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -30,105 +29,25 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-/// The application's own refusal codes, beside the runtime's `error_codes`.
-mod app_codes {
-    pub const INVALID_PARAMETER_WRITE: &str = "invalid_parameter_write";
-    pub const INVALID_FLOW: &str = "invalid_flow";
-    pub const ALREADY_ACCEPTED: &str = "already_accepted";
-    pub const STORAGE: &str = "storage";
-}
-#[derive(Debug)]
-struct Error {
-    code: &'static str,
-    reason: Option<&'static str>,
-    failure: battersea_runtime::Failure,
-}
-impl Error {
-    fn new(
-        code: &'static str,
-        reason: Option<&'static str>,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self {
-            code,
-            reason,
-            failure: failure.into(),
-        }
-    }
-    fn storage(error: impl std::fmt::Display) -> Self {
-        Self::invalid_request(
-            app_codes::STORAGE,
-            battersea_runtime::Failure::from("Vector storage failed.")
-                .caused_by_text(error.to_string()),
-        )
-    }
-}
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.code, self.failure)
-    }
-}
-impl std::error::Error for Error {}
-impl ExecutionError for Error {
-    /// A refusal with one of the kit's codes has settled effects, so `emit` and `skip` apply.
-    fn recoverable_node_failure(&self) -> Option<RecoverableNodeFailure> {
-        let reason = self.reason?;
-        (self.code == "invalid_request" && reason.starts_with("embedding.")).then(|| {
-            RecoverableNodeFailure {
-                code: reason.into(),
-                failure: self.failure.clone(),
-            }
-        })
-    }
-    fn invalid_request(
-        reason: &'static str,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self::new("invalid_request", Some(reason), failure)
-    }
-    fn internal(failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("internal", None, failure)
-    }
-    fn cancelled(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("cancelled", Some(reason), failure)
-    }
-    fn interrupted(reason: &'static str, failure: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("interrupted", Some(reason), failure)
-    }
-    fn code(&self) -> &str {
-        self.code
-    }
-    fn reason_code(&self) -> Option<&str> {
-        self.reason
-    }
-    fn failure(&self) -> &battersea_runtime::Failure {
-        &self.failure
-    }
+/// The application's own refusal code, beside the runtime's `error_codes`.
+const STORAGE: &str = "storage";
+fn storage(error: impl std::fmt::Display) -> Error {
+    Error::invalid_request(
+        STORAGE,
+        battersea_runtime::Failure::from("Vector storage failed.")
+            .caused_by_text(error.to_string()),
+    )
 }
 
-/// The application's run state: the scheduler's and the kit's.
-struct Run {
-    scheduler: SchedulerState,
-    kit: RunState<Value>,
-}
-impl Deref for Run {
-    type Target = SchedulerState;
-    fn deref(&self) -> &Self::Target {
-        &self.scheduler
-    }
-}
-impl DerefMut for Run {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.scheduler
-    }
-}
+/// The application's run state: the scheduler's with the kit's beside it.
+type Run = battersea_runtime::Run<RunState<Value>>;
 
 /// A host whose vectors are files under `dir`, one per scope, named by the scope. The
 /// texts, the coordinator's entries and the spend ledger stay in memory.
 struct FileHost {
     dir: PathBuf,
     handlers: HandlerRegistry<Self>,
-    phases: Mutex<HashMap<String, RunPhase>>,
+    registry: Registry,
     events: Mutex<Vec<ExecutionEvent>>,
     embedder: Arc<dyn EmbeddingAdapter>,
     work: Arc<Coordinator<MemoryStore>>,
@@ -158,7 +77,7 @@ impl FileHost {
         Self {
             dir,
             handlers: handlers.build(),
-            phases: Mutex::default(),
+            registry: datatypes(),
             events: Mutex::default(),
             embedder,
             work: Arc::new(work),
@@ -178,8 +97,8 @@ impl FileHost {
         if !path.is_file() {
             return Ok(BTreeMap::new());
         }
-        let text = std::fs::read_to_string(path).map_err(Error::storage)?;
-        let held: Vec<Stored<Value>> = serde_json::from_str(&text).map_err(Error::storage)?;
+        let text = std::fs::read_to_string(path).map_err(storage)?;
+        let held: Vec<Stored<Value>> = serde_json::from_str(&text).map_err(storage)?;
         Ok(held
             .into_iter()
             .map(|vector| (vector.subject.clone(), vector))
@@ -193,15 +112,15 @@ impl FileHost {
         let vectors: Vec<&Stored<Value>> = held.values().collect();
         std::fs::write(
             self.path(scope),
-            serde_json::to_vec_pretty(&vectors).map_err(Error::storage)?,
+            serde_json::to_vec_pretty(&vectors).map_err(storage)?,
         )
-        .map_err(Error::storage)
+        .map_err(storage)
     }
     /// Every scope with a file, and its vectors in subject order.
     fn scopes(&self) -> Result<BTreeMap<ScopeId, Vec<Stored<Value>>>, Error> {
         let mut held = BTreeMap::new();
-        for entry in std::fs::read_dir(&self.dir).map_err(Error::storage)? {
-            let path = entry.map_err(Error::storage)?.path();
+        for entry in std::fs::read_dir(&self.dir).map_err(storage)? {
+            let path = entry.map_err(storage)?.path();
             if let Some(name) = path
                 .file_name()
                 .and_then(|name| name.to_str())
@@ -213,11 +132,6 @@ impl FileHost {
             }
         }
         Ok(held)
-    }
-    fn registry() -> Registry {
-        let mut registry = Registry::default();
-        register_for_suite(&mut registry).unwrap();
-        registry
     }
     /// Holds `text` as the subject's and tells the coordinator the subject changed.
     async fn hold(&self, scope: &ScopeId, subject: &str, text: &str) -> Result<(), Error> {
@@ -238,6 +152,12 @@ impl FileHost {
         Ok(())
     }
 }
+/// The datatypes and token types the host's catalogue registers.
+fn datatypes() -> Registry {
+    let mut registry = Registry::default();
+    register_for_suite(&mut registry).unwrap();
+    registry
+}
 impl Drop for FileHost {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.dir);
@@ -247,117 +167,31 @@ impl Drop for FileHost {
 #[async_trait]
 impl ExecutionHost for FileHost {
     type State = Run;
-    type Error = Error;
-    fn controller_activation_effects(
-        &self,
-        _run: &mut Run,
-        _node: &str,
-        _values: &HashMap<String, Value>,
-    ) {
-    }
     fn handlers(&self) -> &HandlerRegistry<Self> {
         &self.handlers
     }
+    fn registry(&self) -> &Registry {
+        &self.registry
+    }
     async fn execution_event(&self, _run: &Run, event: ExecutionEvent) {
         self.events.lock().unwrap().push(event);
-    }
-    async fn resolve_parameter_write(
-        &self,
-        _run: &Run,
-        _node: &FlowNode,
-        parameter: &FlowParameterDefinition,
-        value: &Value,
-    ) -> Result<Value, Error> {
-        Self::registry()
-            .convert_automation_value(parameter, value)
-            .map_err(|e| {
-                Error::invalid_request(
-                    app_codes::INVALID_PARAMETER_WRITE,
-                    battersea_runtime::Failure::from("Parameter value cannot be converted.")
-                        .caused_by_text(e.to_string()),
-                )
-            })
-    }
-    async fn commit_parameter_write(
-        &self,
-        _run: &mut Run,
-        _node: &FlowNode,
-        _parameter: &FlowParameterDefinition,
-        _value: &Value,
-    ) -> Result<(), Error> {
-        Ok(())
-    }
-    fn prepare_logic_outputs(
-        &self,
-        _node: &FlowNode,
-        _definition: &FlowNodeDefinition,
-        _actions: &[FlowActionPortDefinition],
-        _signals: &[FlowSignalPortDefinition],
-        _fired: &HashSet<String>,
-        _enabled: bool,
-    ) -> Result<Vec<String>, Error> {
-        Err(Error::invalid_request(
-            error_codes::UNSUPPORTED_HANDLER_OPERATION,
-            "This host has no logic nodes.",
-        ))
-    }
-    fn logic_gate_label(&self, _node: &FlowNode, definition: &FlowNodeDefinition) -> String {
-        definition.class_name.clone()
     }
 }
 
 #[async_trait]
 impl ActivationHost for FileHost {
-    fn validate_activation(&self, run: &Run) -> Result<(), Error> {
-        let mut registry = Self::registry();
-        for id in self.handlers.ids() {
-            registry.register_handler(id).unwrap();
-        }
-        let validation =
-            battersea_flow::validation::validate_document(&run.flow, &run.definitions, &registry);
-        if validation.valid {
-            Ok(())
-        } else {
-            Err(Error::invalid_request(
-                app_codes::INVALID_FLOW,
-                battersea_runtime::Failure::from("Flow is invalid.")
-                    .caused_by_text(format!("{:?}", validation.issues)),
-            ))
-        }
-    }
-    async fn accept_activation(&self, run: &Run, _node: &str) -> Result<(), Error> {
-        let mut phases = self.phases.lock().unwrap();
-        if phases.contains_key(&run.run_id) {
-            return Err(Error::invalid_request(
-                app_codes::ALREADY_ACCEPTED,
-                "already accepted",
-            ));
-        }
-        phases.insert(run.run_id.clone(), RunPhase::Accepted);
-        Ok(())
-    }
-    async fn preflight_activation(&self, _run: &mut Run) -> Result<(), Error> {
-        Ok(())
-    }
     /// Commits the run's staged vectors to its scope's file, each replacing its subject's
     /// earlier vector.
     async fn complete_execution(&self, run: &mut Run) -> Result<(), Error> {
-        let staged = std::mem::take(&mut run.kit.staged);
+        let staged = std::mem::take(&mut run.state.staged);
         if staged.is_empty() {
             return Ok(());
         }
-        let mut held = self.read(&run.kit.scope)?;
+        let mut held = self.read(&run.state.scope)?;
         for vector in staged {
             held.insert(vector.subject.clone(), vector);
         }
-        self.write(&run.kit.scope, &held)
-    }
-    async fn retain_execution_phase(&self, run: &Run, phase: RunPhase) -> Result<(), Error> {
-        self.phases
-            .lock()
-            .unwrap()
-            .insert(run.run_id.clone(), phase);
-        Ok(())
+        self.write(&run.state.scope, &held)
     }
 }
 
@@ -366,7 +200,7 @@ impl Port for FileHost {
     type Extension = Value;
     type Work = MemoryStore;
     fn run_state(run: &mut Run) -> &mut RunState<Value> {
-        &mut run.kit
+        &mut run.state
     }
     async fn items(
         &self,
@@ -382,7 +216,7 @@ impl Port for FileHost {
                     .get(&(scope.clone(), subject.clone()))
                     .cloned()
                     .ok_or_else(|| {
-                        Error::invalid_request(
+                        Error::recoverable(
                             codes::UNKNOWN_SUBJECT,
                             battersea_runtime::Failure::from("Subject has no text.")
                                 .with_context("scope", scope.to_string())
@@ -409,7 +243,7 @@ impl Port for FileHost {
             node: node.into(),
             estimate,
         };
-        run.kit.reservations.push(reservation.clone());
+        run.state.reservations.push(reservation.clone());
         Ok(reservation)
     }
     async fn settle(
@@ -418,14 +252,14 @@ impl Port for FileHost {
         reservation: Reservation,
         tokens: u64,
     ) -> Result<(), Error> {
-        run.kit
+        run.state
             .reservations
             .retain(|held| held.id != reservation.id);
         self.ledger.lock().unwrap().push((reservation, tokens));
         Ok(())
     }
     async fn stage(&self, run: &mut Run, vector: Stored<Value>) -> Result<(), Error> {
-        run.kit.staged.push(vector);
+        run.state.staged.push(vector);
         Ok(())
     }
     async fn nearest(
@@ -481,8 +315,8 @@ impl Probe for FileHost {
     async fn snapshot(&self, run: &Run) -> Result<Snapshot<Value>, Error> {
         Ok(Snapshot {
             vectors: self.scopes()?,
-            staged: run.kit.staged.clone(),
-            reservations: run.kit.reservations.clone(),
+            staged: run.state.staged.clone(),
+            reservations: run.state.reservations.clone(),
             settled: self.ledger.lock().unwrap().clone(),
         })
     }
@@ -498,10 +332,7 @@ impl Fixture for FileFixture {
         FileHost::new(clock, Arc::new(LetterEmbedder::new(4)))
     }
     fn state(&self, _host: &FileHost, scheduler: SchedulerState) -> Run {
-        Run {
-            scheduler,
-            kit: RunState::new(SCOPE.into()),
-        }
+        Run::new(scheduler, RunState::new(SCOPE.into()))
     }
     fn events(&self, host: &FileHost, run_id: &str) -> Vec<ExecutionEvent> {
         host.events
@@ -523,7 +354,7 @@ async fn activate(
     node: &str,
     values: Value,
 ) -> Result<Run, Error> {
-    let mut registry = FileHost::registry();
+    let mut registry = datatypes();
     for id in host.handlers.ids() {
         registry.register_handler(id).unwrap();
     }
@@ -545,10 +376,10 @@ flow 1 "{id}" {{
     ))
     .unwrap();
     assert!(catalog.validate(&flow).valid);
-    let mut run = Run {
-        scheduler: SchedulerState::new(id.into(), &flow, catalog.definitions().clone()).unwrap(),
-        kit: RunState::new(scope.clone()),
-    };
+    let mut run = Run::new(
+        SchedulerState::new(id.into(), &flow, catalog.definitions().clone()).unwrap(),
+        RunState::new(scope.clone()),
+    );
     host.run_activation(
         &mut run,
         node,

@@ -14,63 +14,6 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-#[derive(Debug)]
-struct Error {
-    class: &'static str,
-    reason: Option<&'static str>,
-    failure: battersea_runtime::Failure,
-}
-impl Error {
-    fn new(
-        class: &'static str,
-        reason: Option<&'static str>,
-        failure: impl Into<battersea_runtime::Failure>,
-    ) -> Self {
-        Self {
-            class,
-            reason,
-            failure: failure.into(),
-        }
-    }
-}
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.class, self.failure)
-    }
-}
-impl std::error::Error for Error {}
-impl ExecutionError for Error {
-    fn recoverable_node_failure(&self) -> Option<RecoverableNodeFailure> {
-        (self.class == "invalid_request" && self.reason == Some("fixture_recoverable")).then(|| {
-            RecoverableNodeFailure {
-                code: "fixture_recoverable".into(),
-                failure: self.failure.clone(),
-            }
-        })
-    }
-
-    fn invalid_request(reason: &'static str, s: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("invalid_request", Some(reason), s)
-    }
-    fn internal(s: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("internal", None, s)
-    }
-    fn cancelled(reason: &'static str, s: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("cancelled", Some(reason), s)
-    }
-    fn interrupted(reason: &'static str, s: impl Into<battersea_runtime::Failure>) -> Self {
-        Self::new("interrupted", Some(reason), s)
-    }
-    fn code(&self) -> &str {
-        self.class
-    }
-    fn reason_code(&self) -> Option<&str> {
-        self.reason
-    }
-    fn failure(&self) -> &battersea_runtime::Failure {
-        &self.failure
-    }
-}
 /// The fixture host's own refusal codes.
 const FIXTURE_BORROWED_RESULTS: &str = "fixture_borrowed_results";
 const FIXTURE_STATE: &str = "fixture_state";
@@ -94,6 +37,7 @@ impl DerefMut for Run {
 }
 struct Host {
     handlers: HandlerRegistry<Self>,
+    registry: battersea_flow::registry::Registry,
     events: Mutex<Vec<ExecutionEvent>>,
     phases: Mutex<Vec<RunPhase>>,
     polled: Arc<AtomicUsize>,
@@ -201,8 +145,9 @@ fn injected_failure(node: &FlowNode, operation: &str) -> Result<(), Error> {
             Some("cancel") => Error::cancelled(error_codes::ACTIVATION_CANCELLED, "cancelled"),
             Some("effect") => Error::interrupted(error_codes::UNRESOLVED_EFFECTS, "uncertain"),
             Some("unclassified") => Error::internal("unclassified"),
-            Some("provider") => Error::invalid_request("fixture_recoverable", provider_refusal()),
-            _ => Error::invalid_request("fixture_recoverable", "recoverable failure"),
+            Some("provider") => Error::recoverable("fixture_recoverable", provider_refusal()),
+            Some("refused") => Error::invalid_request("fixture_recoverable", "refused"),
+            _ => Error::recoverable("fixture_recoverable", "recoverable failure"),
         });
     }
     Ok(())
@@ -497,7 +442,6 @@ impl NodeHandler<Host> for Handler {
 #[async_trait]
 impl ExecutionHost for Host {
     type State = Run;
-    type Error = Error;
     fn failure_disclosure(&self) -> battersea_runtime::FailureDisclosure {
         self.disclosure
     }
@@ -532,9 +476,11 @@ impl ExecutionHost for Host {
             value: json!({"seen":run.seen,"calls":run.calls}),
         })
     }
-    fn controller_activation_effects(&self, _: &mut Run, _: &str, _: &HashMap<String, Value>) {}
     fn handlers(&self) -> &HandlerRegistry<Self> {
         &self.handlers
+    }
+    fn registry(&self) -> &battersea_flow::registry::Registry {
+        &self.registry
     }
     async fn execution_event(&self, _: &Run, event: ExecutionEvent) {
         self.events.lock().unwrap().push(event);
@@ -547,15 +493,6 @@ impl ExecutionHost for Host {
         value: &Value,
     ) -> Result<Value, Error> {
         Ok(value.clone())
-    }
-    async fn commit_parameter_write(
-        &self,
-        _: &mut Run,
-        _: &FlowNode,
-        _: &FlowParameterDefinition,
-        _: &Value,
-    ) -> Result<(), Error> {
-        Ok(())
     }
     fn prepare_logic_outputs(
         &self,
@@ -697,6 +634,7 @@ fn fixture(nodes: Vec<Value>, edges: Vec<Value>, mode: &str) -> (Host, Run) {
     (
         Host {
             handlers: builder.build(),
+            registry: Default::default(),
             events: Mutex::default(),
             phases: Mutex::default(),
             polled: Arc::default(),
@@ -1013,6 +951,48 @@ async fn failure_checkpoint_retains_emission_identity_and_rejects_corrupt_settle
             .restore(),
         Err(recovery::RecoveryError::Incompatible(_))
     ));
+}
+
+/// contracts/execution.md, Node failure policies: the handler classifies its refusal. The
+/// same code raised as a recoverable failure takes the node's policy, and raised as a plain
+/// refusal fails the node.
+#[tokio::test]
+async fn a_refusal_takes_the_nodes_policy_only_when_its_handler_raises_it_as_recoverable() {
+    for policy in ["emit", "skip"] {
+        for (reason, handled) in [(None, true), (Some("refused"), false)] {
+            let (host, mut state) = fixture(
+                vec![
+                    policy_node(
+                        "source",
+                        "Source",
+                        policy,
+                        json!({"failure_at":"execute","failure_reason":reason}),
+                    ),
+                    node("errors", "ErrorSink", json!({})),
+                ],
+                if policy == "emit" {
+                    vec![error_edge("source", "error")]
+                } else {
+                    vec![]
+                },
+                "final_value",
+            );
+            let result = host
+                .execute_flow_node(&mut state, "source", None, &CancellationToken::new())
+                .await;
+            assert_eq!(result.is_ok(), handled, "{policy} {reason:?}");
+            assert_eq!(
+                state.handled_failures.contains_key("source"),
+                handled,
+                "{policy} {reason:?}"
+            );
+            if let Err(error) = result {
+                assert_eq!(error.class(), ErrorClass::InvalidRequest);
+                assert_eq!(error.reason_code(), Some("fixture_recoverable"));
+                assert!(error.recoverable_node_failure().is_none());
+            }
+        }
+    }
 }
 
 #[tokio::test]

@@ -6,7 +6,9 @@
 use async_trait::async_trait;
 use battersea_flow::{FlowExecutionLimits, FlowNode, FlowNodeDefinition};
 use battersea_kit::conformance::{self, Case, CaseFailure, Fixture, NoPort, Suite};
-use battersea_kit::{ManualClock, ReferenceHost, ReferenceState};
+use battersea_kit::{ManualClock, ReferenceHost};
+use battersea_runtime::Error;
+use battersea_runtime::Run;
 use battersea_runtime::{
     ExecutionEvent, ExecutionHost, NodeHandler, RegistryBuilder, Retained, SchedulerState, Token,
 };
@@ -35,7 +37,7 @@ impl<H: ExecutionHost> NodeHandler<H> for ProbeSource {
         definition: &FlowNodeDefinition,
         values: Option<&HashMap<String, Value>>,
         token: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let values = values.cloned().unwrap_or_default();
         for port in &definition.output_ports {
             if let Some(value) = values.get(&port.name) {
@@ -71,7 +73,7 @@ impl<H: ExecutionHost> NodeHandler<H> for ProbeSink {
         _node: &FlowNode,
         _port: &str,
         _value: Retained<Token>,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         Ok(())
     }
     async fn execute_action(
@@ -81,7 +83,7 @@ impl<H: ExecutionHost> NodeHandler<H> for ProbeSink {
         _node: &FlowNode,
         _definition: &FlowNodeDefinition,
         _port: &str,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         Ok(())
     }
 }
@@ -215,7 +217,7 @@ impl Fixture for ReferenceFixture {
     fn host(&self, clock: Arc<ManualClock>) -> Self::Host {
         reference_host(clock)
     }
-    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> ReferenceState<()> {
+    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<()> {
         host.state(scheduler, ())
     }
     fn events(&self, host: &Self::Host, run_id: &str) -> Vec<ExecutionEvent> {

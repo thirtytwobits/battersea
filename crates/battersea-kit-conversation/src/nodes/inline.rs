@@ -6,7 +6,7 @@ use crate::{codes, Port, Revision, Summary, Turn};
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 use battersea_model::ContentBlock;
-use battersea_runtime::{error_codes, ExecutionError, NodeHandler, Token};
+use battersea_runtime::{error_codes, Error, NodeHandler, Token};
 use battersea_work::AssignmentId;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -35,16 +35,16 @@ impl<H: Port> NodeHandler<H> for BufferHandler {
         _port: &str,
         value: &Token,
         _cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let retain = unsigned(node, definition, "retain").unwrap_or(65_536);
-        let delta = text_of::<H::Error>(value)?;
+        let delta = text_of(value)?;
         let held = H::run_state(runtime)
             .buffers
             .entry(node.id.clone())
             .or_default();
         let total = held.len() as u64 + delta.len() as u64;
         if total > retain {
-            return Err(H::Error::invalid_request(
+            return Err(Error::invalid_request(
                 error_codes::CAPACITY_EXHAUSTED,
                 battersea_model::Failure::from("The stream exceeds the bytes the buffer retains.")
                     .with_context("limit", retain),
@@ -61,7 +61,7 @@ impl<H: Port> NodeHandler<H> for BufferHandler {
         _definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let text = H::run_state(runtime)
             .buffers
             .remove(&node.id)
@@ -84,7 +84,7 @@ impl<H: Port> NodeHandler<H> for SignalTapHandler {
         _definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let input = host.take_flow_input_token(runtime, &node.id, "input")?;
         host.emit_flow_token(runtime, &node.id, "output", (*input).clone(), cancel)
             .await?;
@@ -93,8 +93,8 @@ impl<H: Port> NodeHandler<H> for SignalTapHandler {
 }
 
 /// The response text, or the refusal for one the parsers cannot read.
-fn response<E: ExecutionError>(text: &Token) -> Result<String, E> {
-    let text = text_of::<E>(text)?;
+fn response(text: &Token) -> Result<String, Error> {
+    let text = text_of(text)?;
     let text = text.trim();
     if text.is_empty() {
         return Err(refuse(
@@ -126,15 +126,15 @@ impl<H: Port> NodeHandler<H> for CompactionParserHandler {
         _definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let turns: Vec<Turn<H::Extension>> =
             record(&*host.take_flow_input_token(runtime, &node.id, "turns")?)?;
-        let text = response::<H::Error>(&*host.take_flow_input_token(runtime, &node.id, "text")?)?;
+        let text = response(&*host.take_flow_input_token(runtime, &node.id, "text")?)?;
         let through = turns
             .last()
             .and_then(|turn| turn.id.clone())
             .ok_or_else(|| {
-                refuse::<H::Error>(
+                refuse(
                     codes::UNKNOWN_TURN,
                     "A summary covers committed turns; the last turn given has no id.",
                 )
@@ -169,12 +169,12 @@ impl<H: Port> NodeHandler<H> for RefinementParserHandler {
         _definition: &FlowNodeDefinition,
         _values: Option<&HashMap<String, Value>>,
         cancel: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let turn: Turn<H::Extension> =
             record(&*host.take_flow_input_token(runtime, &node.id, "turn")?)?;
-        let text = response::<H::Error>(&*host.take_flow_input_token(runtime, &node.id, "text")?)?;
+        let text = response(&*host.take_flow_input_token(runtime, &node.id, "text")?)?;
         let id = turn.id.ok_or_else(|| {
-            refuse::<H::Error>(
+            refuse(
                 codes::UNKNOWN_TURN,
                 "A revision applies to a committed turn; the turn given has no id.",
             )

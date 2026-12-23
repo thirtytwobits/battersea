@@ -6,7 +6,7 @@ use super::{record, text_of, turns_of, unsigned};
 use crate::{compaction, Port, Revision, Summary};
 use async_trait::async_trait;
 use battersea_flow::{catalog::node_definition, FlowNode};
-use battersea_runtime::{ExecutionError, NodeHandler, Retained, Token};
+use battersea_runtime::{Error, NodeHandler, Retained, Token};
 use battersea_work::{Cost, PassName, Staged, Trigger};
 
 /// `conversation.output`: delivers text to the application.
@@ -35,8 +35,8 @@ impl<H: Port> NodeHandler<H> for OutputHandler {
         _node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
-        let text = text_of::<H::Error>(&value)?;
+    ) -> Result<(), Error> {
+        let text = text_of(&value)?;
         host.deliver(runtime, text).await
     }
 }
@@ -53,8 +53,8 @@ impl<H: Port> NodeHandler<H> for TranscriptOutputHandler {
         _node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
-        for turn in turns_of::<H::Extension, H::Error>(&value)? {
+    ) -> Result<(), Error> {
+        for turn in turns_of::<H::Extension>(&value)? {
             host.stage(runtime, turn).await?;
         }
         Ok(())
@@ -73,11 +73,11 @@ impl<H: Port> NodeHandler<H> for CompactionRequestHandler {
         node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let definition = node_definition(&runtime.definitions, node)
-            .ok_or_else(|| H::Error::internal("The compaction request lost its definition."))?
+            .ok_or_else(|| Error::internal("The compaction request lost its definition."))?
             .clone();
-        let added = turns_of::<H::Extension, H::Error>(&value)?;
+        let added = turns_of::<H::Extension>(&value)?;
         let transcript = H::run_state(runtime).transcript.clone();
         let mut memory = host.memory(runtime, &transcript).await?;
         memory.turns.extend(added);
@@ -99,7 +99,7 @@ impl<H: Port> NodeHandler<H> for CompactionRequestHandler {
                 &observation,
             )
             .await
-            .map_err(compaction::refused::<H::Error>)?;
+            .map_err(compaction::refused)?;
         let signal = if evidence.is_due() {
             "requested"
         } else {
@@ -121,7 +121,7 @@ impl<H: Port> NodeHandler<H> for MemoryOutputHandler {
         _node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let summary: Summary<H::Extension> = record(&value)?;
         if let Some(assignment) = &summary.assignment {
             let transcript = H::run_state(runtime).transcript.clone();
@@ -133,7 +133,7 @@ impl<H: Port> NodeHandler<H> for MemoryOutputHandler {
             host.work(runtime)
                 .stage(assignment, staged)
                 .await
-                .map_err(compaction::refused::<H::Error>)?;
+                .map_err(compaction::refused)?;
         }
         host.write_summary(runtime, summary).await
     }
@@ -151,14 +151,14 @@ impl<H: Port> NodeHandler<H> for RefinementOutputHandler {
         _node: &FlowNode,
         _port: &str,
         value: Retained<Token>,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), Error> {
         let revision: Revision<H::Extension> = record(&value)?;
         if let Some(assignment) = &revision.assignment {
             let transcript = H::run_state(runtime).transcript.clone();
             let staged = Staged {
                 key: compaction::refinement(&transcript, &revision.turn),
                 output: compaction::revision_digest(&revision).map_err(|error| {
-                    H::Error::internal(
+                    Error::internal(
                         battersea_model::Failure::from("The revision cannot be serialised.")
                             .caused_by(&error),
                     )
@@ -168,7 +168,7 @@ impl<H: Port> NodeHandler<H> for RefinementOutputHandler {
             host.work(runtime)
                 .stage(assignment, staged)
                 .await
-                .map_err(compaction::refused::<H::Error>)?;
+                .map_err(compaction::refused)?;
         }
         host.revise(runtime, revision).await
     }

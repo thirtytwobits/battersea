@@ -11,13 +11,14 @@ use battersea_flow::{registry::Registry, FlowExecutionLimits, FlowQueueLimits};
 pub use battersea_kit::conformance::{CaseFailure, Divergence, Fixture, Outcome, Played, Side};
 use battersea_kit::{
     conformance::{Case, PortAccess, Suite},
-    ManualClock, ReferenceHost, ReferenceState,
+    ManualClock, ReferenceHost,
 };
 use battersea_model::{
     EngineLocalToolCall, EngineLocalToolDefinition, EngineLocalToolExecutor, EngineLocalToolResult,
     Failure, Role,
 };
-use battersea_runtime::{ExecutionError, ExecutionEvent, RegistryBuilder, SchedulerState};
+use battersea_runtime::Run;
+use battersea_runtime::{Error, ExecutionEvent, RegistryBuilder, SchedulerState};
 use battersea_work::{EntryKey, PassName, Store};
 pub use reference::ScriptedResponse;
 use serde::Serialize;
@@ -37,19 +38,17 @@ pub trait Probe: Port {
         transcript: TranscriptId,
         turns: Vec<Turn<Self::Extension>>,
         summary: Option<Summary<Self::Extension>>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
     /// Installs the responses the engine returns, in order.
     async fn script(
         &self,
         state: &mut Self::State,
         responses: Vec<ScriptedResponse>,
-    ) -> Result<(), Self::Error>;
+    ) -> Result<(), Error>;
     /// Offers `plan` to every chat node of the run.
-    async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan)
-        -> Result<(), Self::Error>;
+    async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan) -> Result<(), Error>;
     /// The observable state.
-    async fn snapshot(&self, state: &Self::State)
-        -> Result<Snapshot<Self::Extension>, Self::Error>;
+    async fn snapshot(&self, state: &Self::State) -> Result<Snapshot<Self::Extension>, Error>;
 }
 
 /// A transcript as a host holds it.
@@ -253,7 +252,7 @@ impl EngineLocalToolExecutor for Echo {
 pub struct Access;
 impl<H: Probe> PortAccess<H, Op> for Access {
     async fn prepare(&self, host: &H, state: &mut H::State, operation: &Op) -> Result<(), String> {
-        let message = |error: H::Error| error.message().to_string();
+        let message = |error: Error| error.message().to_string();
         match operation {
             Op::Seed {
                 transcript,
@@ -712,11 +711,7 @@ impl Fixture for ReferenceFixture {
     fn host(&self, clock: Arc<ManualClock>) -> Self::Host {
         reference_host(clock)
     }
-    fn state(
-        &self,
-        host: &Self::Host,
-        scheduler: SchedulerState,
-    ) -> ReferenceState<reference::State> {
+    fn state(&self, host: &Self::Host, scheduler: SchedulerState) -> Run<reference::State> {
         host.state(
             scheduler,
             reference::State::new(TRANSCRIPT, host.clock().clone()),

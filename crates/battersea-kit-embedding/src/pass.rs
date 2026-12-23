@@ -4,7 +4,7 @@
 //! application searches as one; its subjects are the texts it embeds.
 use crate::codes;
 use battersea_model::EmbeddingModel;
-use battersea_runtime::ExecutionError;
+use battersea_runtime::Error;
 use battersea_work::{Digest, EntryKey, OnChange, Pass, ScopeId, Subject, SubjectId};
 
 /// The embedding pass: a map pass with one entry for each subject.
@@ -46,11 +46,11 @@ pub fn output_digest(model: &EmbeddingModel, vector: &[f32]) -> Digest {
 
 /// A coordinator's refusal as the host's error: an assignment that is not open, or that does
 /// not lease the entry, is `embedding.unknown_assignment`; any other is an internal error.
-pub(crate) fn refused<E: ExecutionError>(error: battersea_work::Error) -> E {
+pub(crate) fn refused(error: battersea_work::Error) -> Error {
     match error.code {
         battersea_work::codes::UNKNOWN_ASSIGNMENT | battersea_work::codes::NOT_ASSIGNED => {
-            E::invalid_request(codes::UNKNOWN_ASSIGNMENT, error.failure)
+            Error::recoverable(codes::UNKNOWN_ASSIGNMENT, error.failure)
         }
-        _ => E::internal(error.failure),
+        _ => Error::internal(error.failure),
     }
 }

@@ -230,3 +230,30 @@ impl SchedulerState {
         })
     }
 }
+
+/// A host's run state: the scheduler's state with the application's own beside it.
+#[derive(Debug)]
+pub struct Run<X> {
+    scheduler: SchedulerState,
+    pub state: X,
+}
+impl<X> Run<X> {
+    pub fn new(scheduler: SchedulerState, state: X) -> Self {
+        Self { scheduler, state }
+    }
+    /// The scheduler's state and the application's, apart.
+    pub fn into_parts(self) -> (SchedulerState, X) {
+        (self.scheduler, self.state)
+    }
+}
+impl<X> std::ops::Deref for Run<X> {
+    type Target = SchedulerState;
+    fn deref(&self) -> &SchedulerState {
+        &self.scheduler
+    }
+}
+impl<X> std::ops::DerefMut for Run<X> {
+    fn deref_mut(&mut self) -> &mut SchedulerState {
+        &mut self.scheduler
+    }
+}

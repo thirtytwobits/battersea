@@ -1,4 +1,4 @@
-use crate::{ExecutionError, ExecutionHost, Retained, Token};
+use crate::{ExecutionHost, Retained, Token};
 use async_trait::async_trait;
 use battersea_flow::{FlowNode, FlowNodeDefinition};
 use serde_json::Value;
@@ -30,8 +30,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _node: &FlowNode,
         _definition: &FlowNodeDefinition,
         _token: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             crate::Failure::from("Flow handler does not support source materialisation.")
                 .with_context("handler", self.handler_id()),
@@ -51,8 +51,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _definition: &FlowNodeDefinition,
         _activation_values: Option<&HashMap<String, Value>>,
         _token: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             crate::Failure::from("Flow handler does not support direct node execution.")
                 .with_context("handler", self.handler_id()),
@@ -71,8 +71,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _node: &FlowNode,
         _input_port: &str,
         _token_value: Retained<Token>,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             crate::Failure::from("Flow handler does not support sink execution.")
                 .with_context("handler", self.handler_id()),
@@ -91,8 +91,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _node: &FlowNode,
         _definition: &FlowNodeDefinition,
         _action_port: &str,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             crate::Failure::from("Flow handler does not support action execution.")
                 .with_context("handler", self.handler_id()),
@@ -110,8 +110,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _node: &FlowNode,
         _definition: &FlowNodeDefinition,
         _controller_action: &str,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             crate::Failure::from("Flow handler does not support controller actions.")
                 .with_context("handler", self.handler_id()),
@@ -129,8 +129,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _input_port: &str,
         _token_value: &Token,
         _token: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             crate::Failure::from("Flow handler does not consume streaming inputs.")
                 .with_context("handler", self.handler_id()),
@@ -145,8 +145,8 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _definition: &FlowNodeDefinition,
         _value: &Value,
         _token: &CancellationToken,
-    ) -> Result<(), H::Error> {
-        Err(H::Error::invalid_request(
+    ) -> Result<(), crate::Error> {
+        Err(crate::Error::invalid_request(
             crate::error_codes::UNSUPPORTED_HANDLER_OPERATION,
             "Handler does not accept custom provider events.",
         ))
@@ -160,7 +160,7 @@ pub trait NodeHandler<H: ExecutionHost>: Send + Sync {
         _node: &FlowNode,
         _definition: &FlowNodeDefinition,
         _token: &CancellationToken,
-    ) -> Result<(), H::Error> {
+    ) -> Result<(), crate::Error> {
         Ok(())
     }
 }

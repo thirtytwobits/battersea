@@ -13,7 +13,7 @@ use battersea_model::{
     engine::EngineChatParameters, EngineAdapter, EngineAdapterRequest, EngineOperation,
     EngineTextStreamRequest, Failure, Message,
 };
-use battersea_runtime::{error_codes, ExecutionError, RegistryBuilder, Token};
+use battersea_runtime::{error_codes, Error, RegistryBuilder, Token};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Map, Value};
 
@@ -71,9 +71,9 @@ pub(crate) fn fragment(text: impl Into<String>) -> Token {
 }
 
 /// The text of a `prompt.fragment` or `chat.raw` token.
-pub(crate) fn text_of<E: ExecutionError>(token: &Token) -> Result<String, E> {
+pub(crate) fn text_of(token: &Token) -> Result<String, Error> {
     prompt_fragment_text(&token.value).ok_or_else(|| {
-        E::invalid_request(
+        Error::invalid_request(
             error_codes::INCOMPATIBLE_TOKEN_TYPE,
             battersea_model::Failure::from("The token carries no text.")
                 .with_context("tokenType", token.token_type.as_str()),
@@ -82,14 +82,11 @@ pub(crate) fn text_of<E: ExecutionError>(token: &Token) -> Result<String, E> {
 }
 
 /// `record` as a token of `token_type`.
-pub(crate) fn token<E: ExecutionError>(
-    token_type: &str,
-    record: &impl Serialize,
-) -> Result<Token, E> {
+pub(crate) fn token(token_type: &str, record: &impl Serialize) -> Result<Token, Error> {
     Ok(Token {
         token_type: token_type.into(),
         value: serde_json::to_value(record).map_err(|error| {
-            E::internal(
+            Error::internal(
                 battersea_model::Failure::from("The record cannot be serialised.")
                     .caused_by(&error),
             )
@@ -98,9 +95,9 @@ pub(crate) fn token<E: ExecutionError>(
 }
 
 /// The record a token of the kit's type carries.
-pub(crate) fn record<T: DeserializeOwned, E: ExecutionError>(token: &Token) -> Result<T, E> {
+pub(crate) fn record<T: DeserializeOwned>(token: &Token) -> Result<T, Error> {
     serde_json::from_value(token.value.clone()).map_err(|error| {
-        E::invalid_request(
+        Error::invalid_request(
             error_codes::INCOMPATIBLE_TOKEN_TYPE,
             battersea_model::Failure::from("The token is malformed.")
                 .with_context("tokenType", token.token_type.as_str())
@@ -110,9 +107,7 @@ pub(crate) fn record<T: DeserializeOwned, E: ExecutionError>(token: &Token) -> R
 }
 
 /// The turns a `conversation.turn` or `conversation.turns` token carries.
-pub(crate) fn turns_of<X: DeserializeOwned, E: ExecutionError>(
-    token: &Token,
-) -> Result<Vec<Turn<X>>, E> {
+pub(crate) fn turns_of<X: DeserializeOwned>(token: &Token) -> Result<Vec<Turn<X>>, Error> {
     match token.token_type.as_str() {
         "conversation.turn" => Ok(vec![record(token)?]),
         _ => record(token),
@@ -169,8 +164,8 @@ pub(crate) async fn count(
 }
 
 /// A provider's refusal as the kit's `conversation.provider_failed`.
-pub(crate) fn provider_failed<E: ExecutionError>(error: &Failure) -> E {
-    E::invalid_request(codes::PROVIDER_FAILED, error.clone())
+pub(crate) fn provider_failed(error: &Failure) -> Error {
+    Error::recoverable(codes::PROVIDER_FAILED, error.clone())
 }
 
 /// What the formatter blocks bind for one turn.
@@ -179,25 +174,25 @@ pub(crate) fn turn_binding<X>(turn: &Turn<X>) -> Value {
 }
 
 /// Renders the node's output `port` with its formatter, `variant` or the default.
-pub(crate) fn render<E: ExecutionError>(
+pub(crate) fn render(
     definition: &FlowNodeDefinition,
     port: &str,
     variant: Option<&str>,
     bindings: Map<String, Value>,
-) -> Result<String, E> {
+) -> Result<String, Error> {
     let port = definition
         .output_ports
         .iter()
         .find(|candidate| candidate.name == port)
         .ok_or_else(|| {
-            E::internal(
+            Error::internal(
                 battersea_model::Failure::from("The definition declares no such output port.")
                     .with_context("definition", definition.class_name.as_str())
                     .with_context("port", port),
             )
         })?;
     render_port_formatter(port, variant, &bindings).map_err(|error| {
-        E::internal(
+        Error::internal(
             battersea_model::Failure::from("Rendering the output port failed.")
                 .with_context("definition", definition.class_name.as_str())
                 .with_context("port", port.name.as_str())
@@ -207,18 +202,15 @@ pub(crate) fn render<E: ExecutionError>(
 }
 
 /// The clock reading of `host`, in milliseconds since the Unix epoch.
-pub(crate) fn now<H: Port>(host: &H) -> Result<u64, H::Error> {
+pub(crate) fn now<H: Port>(host: &H) -> Result<u64, Error> {
     host.clock()
         .unix_ms()
-        .ok_or_else(|| H::Error::internal("The clock reads before the Unix epoch."))
+        .ok_or_else(|| Error::internal("The clock reads before the Unix epoch."))
 }
 
 /// A refusal with one of the kit's codes.
-pub(crate) fn refuse<E: ExecutionError>(
-    code: &'static str,
-    failure: impl Into<battersea_model::Failure>,
-) -> E {
-    E::invalid_request(code, failure)
+pub(crate) fn refuse(code: &'static str, failure: impl Into<battersea_model::Failure>) -> Error {
+    Error::recoverable(code, failure)
 }
 
 #[cfg(test)]
@@ -234,7 +226,6 @@ mod tests {
     /// unchanged, so the host holds the provider's refusal detail and its request identifier.
     #[test]
     fn a_provider_failure_reaches_the_host_unchanged() {
-        use battersea_kit::reference::ReferenceError;
         use battersea_model::{ErrorKind, Reporter};
         let mut failure = Failure::new(
             "anthropic",
@@ -247,7 +238,7 @@ mod tests {
                     "category": "fixture_category", "explanation": "A fixture policy applies."}}}),
         );
         failure.exchange.request_id = Some("req-fixture".into());
-        let error: ReferenceError = provider_failed(&failure);
+        let error: Error = provider_failed(&failure);
         assert_eq!(error.failure(), &failure);
         assert_eq!(error.reason_code(), Some(codes::PROVIDER_FAILED));
         let classified = error

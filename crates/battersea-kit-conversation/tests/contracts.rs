@@ -18,7 +18,7 @@ use battersea_model::{
     EngineLocalToolResult, EngineOperation, EngineTextStreamEvent, EngineTextStreamRequest,
     EngineTokenUsage, Message, Role,
 };
-use battersea_runtime::{ActivationHost, ExecutionError, RegistryBuilder, SchedulerState};
+use battersea_runtime::{ActivationHost, RegistryBuilder, SchedulerState};
 use battersea_work::{
     Cost, Decision, Digest, DuePolicy, EntryState, Observation, Outcome as Ended, PassName, Staged,
     Standing, Store, Trigger,
@@ -393,7 +393,7 @@ async fn the_reference_port_stages_turns_and_commits_them_on_completion() {
     let committed = host.turns(&state, &"transcript".into()).await.unwrap();
     assert_eq!(committed.len(), 1);
     assert_eq!(committed[0].id, Some(id.clone()));
-    assert!(state.kit.run.staged.is_empty());
+    assert!(state.state.run.staged.is_empty());
     host.revise(
         &mut state,
         Revision {
@@ -462,8 +462,8 @@ async fn a_completed_activation_commits_and_a_failed_one_does_not() {
         )
         .await
         .is_err());
-    assert_eq!(state.kit.run.staged.len(), 1);
-    assert!(state.kit.store().transcripts.is_empty());
+    assert_eq!(state.state.run.staged.len(), 1);
+    assert!(state.state.store().transcripts.is_empty());
 }
 
 #[tokio::test]
@@ -512,14 +512,14 @@ async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
         scheduler("spend"),
         State::new("transcript", clock.clone() as Arc<dyn Clock>),
     );
-    state.kit.store().budget = Some(100);
+    state.state.store().budget = Some(100);
     let estimate = SpendEstimate {
         input_tokens: 60,
         max_output_tokens: Some(10),
     };
     let reservation = host.reserve(&mut state, "chat", estimate).await.unwrap();
     assert_eq!(
-        state.kit.run.reservations,
+        state.state.run.reservations,
         std::slice::from_ref(&reservation)
     );
     let refused = host
@@ -535,8 +535,8 @@ async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
     host.settle(&mut state, reservation.clone(), usage)
         .await
         .unwrap();
-    assert!(state.kit.run.reservations.is_empty());
-    assert_eq!(state.kit.store().ledger, [(reservation.clone(), usage)]);
+    assert!(state.state.run.reservations.is_empty());
+    assert_eq!(state.state.store().ledger, [(reservation.clone(), usage)]);
     assert!(host
         .settle(&mut state, reservation.clone(), usage)
         .await
@@ -558,9 +558,9 @@ async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
     )
     .await
     .unwrap();
-    assert_eq!(state.kit.run.calls.len(), 1);
+    assert_eq!(state.state.run.calls.len(), 1);
     host.deliver(&mut state, "done".into()).await.unwrap();
-    assert_eq!(state.kit.run.deliveries, ["done"]);
+    assert_eq!(state.state.run.deliveries, ["done"]);
 }
 
 #[tokio::test]
@@ -1216,7 +1216,7 @@ async fn compacting(
     policy: &Policy,
 ) -> (
     ReferenceHost<State>,
-    battersea_kit::ReferenceState<State>,
+    battersea_runtime::Run<State>,
     TranscriptId,
 ) {
     let host = host(clock);
@@ -1343,7 +1343,7 @@ async fn a_transcript_is_compacted_once_idle_and_a_run_before_that_arms_the_time
     assert_eq!(work.next().await.unwrap(), None);
 
     // Once a summary covers every turn, the transcript holds on idle.
-    let through = state.kit.store().transcripts[&transcript].turns[1]
+    let through = state.state.store().transcripts[&transcript].turns[1]
         .id
         .clone()
         .unwrap();
