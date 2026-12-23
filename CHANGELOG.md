@@ -86,7 +86,8 @@
 - `battersea_model::EmbeddingAdapter` turns a batch of texts into one vector for each, and
   reports its model's identifier and dimension. `battersea-providers` supplies
   `MockEmbeddingAdapter` and, behind the `local-embedding` feature, `LocalEmbeddingAdapter`,
-  which runs a Model2Vec model from files the host supplies with no network call. See
+  which runs a Model2Vec model from files the host supplies with no network call and yields
+  to the host after every 64 texts. See
   [the embeddings contract](contracts/embeddings.md).
 - `battersea-work` assigns work to runs over time: passes with on-change, threshold and idle
   due policies, entries, leased assignments, staleness on a changed recipe or digest, and a

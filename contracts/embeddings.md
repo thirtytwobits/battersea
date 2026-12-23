@@ -92,6 +92,8 @@ estimate as read, and `clock` times it.
 
 `LocalEmbeddingAdapter` runs a [Model2Vec](https://github.com/MinishLab/model2vec-rs) static
 embedding model in the host's process. It makes no network call and takes no credential.
+The adapter yields to the host after every 64 texts of a call, so a backend's deadline is
+observed while the model works.
 
 `LocalEmbeddingAdapter::provider()` is the local provider's registration, and its backend
 states the option `directory`. `LocalEmbeddingAdapter::open(directory, clock)` reads `config.json`, `tokenizer.json` and
@@ -129,5 +131,6 @@ came from.
 | Identity | Changed weights change the local model's identifier and its vectors |
 | Report | The mock reports an accepted exchange, its estimate as read and timing on its clock; the local provider reports the tokens it pooled |
 | Registry | An adapter the registry builds fails an `embed` and a count that outlast the backend's deadline as `timeout` when the host's clock passes it; its report, its timeout and its own failure name the backend's provider and identifier and the model |
+| Yielding | A call of the local provider on more than 64 texts fails as `timeout` when the host's clock passes the backend's deadline after the call's first 64 texts; a call on 64 texts completes without yielding |
 | Options | The registry builds the mock and the local provider from their backends' options; the mock refuses a backend that states no dimension, a dimension of zero or an option it does not read |
 | Refusal | A missing file and unloadable weights are refused as `invalid_request` |

@@ -17,13 +17,23 @@ fn built(
     options: Value,
     clock: Arc<dyn Clock>,
 ) -> Result<Arc<dyn EmbeddingAdapter>, Failure> {
+    bounded(provider, options, None, clock)
+}
+
+/// The adapter [`built`] builds, with the deadline `timeout_ms` on each of its calls.
+fn bounded(
+    provider: EmbeddingProvider,
+    options: Value,
+    timeout_ms: Option<u64>,
+    clock: Arc<dyn Clock>,
+) -> Result<Arc<dyn EmbeddingAdapter>, Failure> {
     let mut registry = ProviderRegistry::default();
     registry.register_embedding("configured", provider)?;
     registry.create_embedding(
         EmbeddingBackendConfig {
             id: "library".into(),
             provider: "configured".into(),
-            timeout_ms: None,
+            timeout_ms,
             options: serde_json::from_value(options).unwrap(),
         },
         clock,
@@ -312,6 +322,50 @@ mod local {
         assert_eq!(report.origin, origin(&adapter.model().id));
         assert_eq!(report.usage.input_tokens, Some(8));
         assert_eq!(report.usage.output_tokens, Some(0));
+    }
+
+    /// contracts/embeddings.md, Local provider: the adapter yields to the host after every
+    /// 64 texts of a call, so the backend's deadline is observed while the model works.
+    #[tokio::test]
+    async fn the_local_provider_yields_to_its_backend_s_deadline_while_it_works() {
+        let clock = Arc::new(ManualClock::new(0));
+        let options = json!({"directory": fixture()});
+        let adapter = bounded(
+            LocalEmbeddingAdapter::provider(),
+            options,
+            Some(20),
+            clock.clone(),
+        )
+        .unwrap();
+        // Four strides of 64 texts: the adapter yields three times.
+        let batch = vec!["the cat".to_owned(); 200];
+
+        // With the clock at rest, both calls complete.
+        assert_eq!(adapter.embed(&batch).await.unwrap().vectors.len(), 200);
+        assert_eq!(
+            adapter.count_tokens(&batch).await.unwrap(),
+            Usage::input(400)
+        );
+
+        // The first stride ends in a yield. The clock passes the deadline there, and the
+        // call fails at its next yield with strides still to work on.
+        let mut embedding = adapter.embed(&batch);
+        assert!(futures_util::poll!(&mut embedding).is_pending());
+        clock.advance(Duration::from_millis(20));
+        let failure = embedding.await.unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Timeout);
+        assert_eq!(failure.origin.operation.as_deref(), Some("embed"));
+
+        let mut counting = adapter.count_tokens(&batch);
+        assert!(futures_util::poll!(&mut counting).is_pending());
+        clock.advance(Duration::from_millis(20));
+        let failure = counting.await.unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Timeout);
+        assert_eq!(failure.origin.operation.as_deref(), Some("count_tokens"));
+
+        // A call of one stride never yields: it completes on its first poll.
+        let one = vec!["the cat".to_owned(); 64];
+        assert!(futures_util::poll!(&mut adapter.embed(&one)).is_ready());
     }
 
     #[test]
