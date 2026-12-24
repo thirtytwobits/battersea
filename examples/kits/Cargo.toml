@@ -1,5 +1,5 @@
 [package]
-name = "kit-embedding-example"
+name = "kits-example"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+battersea-kit-conversation = { path = "../../crates/battersea-kit-conversation", features = ["conformance"] }
 battersea-kit-embedding = { path = "../../crates/battersea-kit-embedding", features = ["conformance"] }
 battersea-kit = { path = "../../crates/battersea-kit", features = ["conformance"] }
 battersea-flow = { path = "../../crates/battersea-flow" }

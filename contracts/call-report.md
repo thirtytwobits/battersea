@@ -135,9 +135,9 @@ pub struct Reservation {
 
 A `Reservation` is spend an application set aside for one model call before the call is made.
 Its `estimate` is a `Usage`: the input tokens counted for the call and, where the call writes
-tokens, the most it may write. Each kit's port has the same two operations.
-`reserve(state, node, estimate)` returns the reservation or refuses it, and
-`settle(state, reservation, usage)` closes it with the usage the call's reports state.
+tokens, the most it may write. [`battersea_kit::Host`](kits.md) has the two operations every
+kit's nodes call. `reserve(state, node, estimate)` returns the reservation or refuses it, and
+`settle(state, reservation, usage)` settles it with the usage the call's reports state.
 
 `Price::ceiling(estimate, requests)` is the most a call of that estimate may cost in
 `requests` provider requests. An estimate that leaves out a figure the price charges for has

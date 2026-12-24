@@ -1,18 +1,18 @@
 //! Copyright (c) Scott A Dixon
 //!
-//! The port on the kit's reference host: texts and vectors in memory, a deterministic
-//! embedder, a spend ledger and a work coordinator over an in-memory store. A run's staged
+//! The port on the kit's reference host: texts and vectors in memory and a deterministic
+//! embedder, beside the coordinator and spend the reference host supplies. A run's staged
 //! vectors commit when its activation completes, without durability.
 use crate::{codes, distance, pass, Item, Neighbour, Port, RunState, Stored};
 use async_trait::async_trait;
 use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{
-    report, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure, Reservation,
-    TimingRecorder, Usage,
+    report, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure, TimingRecorder,
+    Usage,
 };
 use battersea_runtime::Run;
 use battersea_runtime::{Error, HandlerRegistry};
-use battersea_work::{Coordinator, Digest, MemoryStore, ScopeId, SubjectId};
+use battersea_work::{Digest, Pass, ScopeId, SubjectId};
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
@@ -34,15 +34,8 @@ pub struct Store {
     pub items: BTreeMap<ScopeId, BTreeMap<SubjectId, Item<Extension>>>,
     /// The committed vector of each subject, by scope.
     pub vectors: BTreeMap<ScopeId, BTreeMap<SubjectId, Stored<Extension>>>,
-    /// The coordinator of the kit's pass.
-    pub work: Arc<Coordinator<MemoryStore>>,
-    /// Settled reservations with the tokens each call read.
-    pub ledger: Vec<(Reservation, Usage)>,
-    /// Tokens the host still lets runs reserve; `None` is unbounded.
-    pub budget: Option<u64>,
     /// The embedder every call on this store reaches.
     pub embedder: Arc<LetterEmbedder>,
-    next: u64,
 }
 
 /// The kit's state on the reference host: a store shared by every run on it and the run's
@@ -52,21 +45,14 @@ pub struct State {
     pub run: RunState<Extension>,
 }
 impl State {
-    /// A run on `scope` with a store of its own, whose coordinator reads `clock` and whose
-    /// embedder is [`LetterEmbedder`] of four components on that clock.
+    /// A run on `scope` with a store of its own, whose embedder is [`LetterEmbedder`] of
+    /// four components on `clock`.
     pub fn new(scope: impl Into<ScopeId>, clock: Arc<dyn Clock>) -> Self {
-        let passes = vec![pass::pass(Digest::of([pass::PASS]), BATCH)];
-        let work = Coordinator::new(MemoryStore::default(), clock.clone(), passes)
-            .expect("the kit's pass");
         Self {
             store: Arc::new(Mutex::new(Store {
                 items: BTreeMap::new(),
                 vectors: BTreeMap::new(),
-                work: Arc::new(work),
-                ledger: vec![],
-                budget: None,
                 embedder: Arc::new(LetterEmbedder::new(4, clock)),
-                next: 0,
             })),
             run: RunState::new(scope.into()),
         }
@@ -100,12 +86,20 @@ pub fn commit(state: &mut Run<State>) -> Result<(), String> {
     Ok(())
 }
 
-/// A reference host whose port is this module's, committing staged vectors on completion.
+/// The kit's pass, leasing at most [`BATCH`] subjects, as a host's coordinator holds it.
+pub fn passes() -> Vec<Pass> {
+    vec![pass::pass(Digest::of([pass::PASS]), BATCH)]
+}
+
+/// A reference host whose port is this module's, coordinating the kit's pass and
+/// committing staged vectors on completion.
 pub fn host(
     handlers: HandlerRegistry<ReferenceHost<State>>,
     clock: Arc<ManualClock>,
 ) -> ReferenceHost<State> {
-    ReferenceHost::new(handlers, clock).with_completion(commit)
+    ReferenceHost::new(handlers, clock)
+        .with_passes(passes())
+        .with_completion(commit)
 }
 
 /// The committed vectors among `held` that `model` made, each with its distance from
@@ -137,7 +131,6 @@ pub fn nearest<'a, X: Clone + 'a>(
 #[async_trait]
 impl Port for ReferenceHost<State> {
     type Extension = Extension;
-    type Work = MemoryStore;
     fn run_state(state: &mut Self::State) -> &mut RunState<Extension> {
         &mut state.state.run
     }
@@ -172,42 +165,6 @@ impl Port for ReferenceHost<State> {
     ) -> Result<Arc<dyn EmbeddingAdapter>, Error> {
         Ok(state.state.store().embedder.clone())
     }
-    async fn reserve(
-        &self,
-        state: &mut Self::State,
-        node: &str,
-        estimate: Usage,
-    ) -> Result<Reservation, Error> {
-        let tokens = estimate.input_tokens.unwrap_or(0);
-        let id = {
-            let mut store = state.state.store();
-            if let Some(budget) = store.budget {
-                if tokens > budget {
-                    return Err(Error::recoverable(
-                        codes::SPEND_REFUSED,
-                        Failure::from("Tokens exceed the budget the host allows.")
-                            .with_context("tokens", tokens)
-                            .with_context("budget", budget),
-                    ));
-                }
-                store.budget = Some(budget - tokens);
-            }
-            store.next += 1;
-            format!("reservation-{}", store.next)
-        };
-        let open = &mut state.state.run.reservations;
-        Ok(battersea_kit::spend::open(open, id, node, estimate))
-    }
-    async fn settle(
-        &self,
-        state: &mut Self::State,
-        reservation: Reservation,
-        usage: Usage,
-    ) -> Result<(), Error> {
-        battersea_kit::spend::close(&mut state.state.run.reservations, &reservation)?;
-        state.state.store().ledger.push((reservation, usage));
-        Ok(())
-    }
     async fn stage(&self, state: &mut Self::State, vector: Stored<Extension>) -> Result<(), Error> {
         state.state.run.staged.push(vector);
         Ok(())
@@ -224,9 +181,6 @@ impl Port for ReferenceHost<State> {
         Ok(store.vectors.get(scope).map_or_else(Vec::new, |held| {
             nearest(held.values(), model, vector, limit)
         }))
-    }
-    fn work(&self, state: &Self::State) -> Arc<Coordinator<MemoryStore>> {
-        state.state.store().work.clone()
     }
 }
 
@@ -417,7 +371,7 @@ impl crate::conformance::Probe for ReferenceHost<State> {
                 .collect(),
             staged: state.state.run.staged.clone(),
             reservations: state.state.run.reservations.clone(),
-            settled: store.ledger.clone(),
+            settled: self.ledger(),
         })
     }
 }

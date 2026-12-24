@@ -42,8 +42,6 @@ pub const KIT: battersea_kit::Kit = battersea_kit::Kit {
 pub mod codes {
     /// A chat request whose input tokens exceed the node's budget; nothing was dispatched.
     pub const OVER_BUDGET: &str = "conversation.over_budget";
-    /// The port refused a spend reservation; nothing was dispatched.
-    pub const SPEND_REFUSED: &str = "conversation.spend_refused";
     /// The model crate classified the provider's error as a request error.
     pub const PROVIDER_FAILED: &str = "conversation.provider_failed";
     /// The model asked for more tool rounds than the plan allows.

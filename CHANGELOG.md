@@ -33,17 +33,28 @@
 - `PriceCatalogue::cost` takes a `CallReport` and prices it by the report's provider and
   model. `PriceCatalogue::total` totals several provider requests.
   `battersea_telemetry::usage::UsageAccumulator` is removed.
-- The conversation kit's `Port::settle` takes `battersea_model::Usage`, `CallStatus::usage`
-  is that record and `CallRecord` gains `reports`. The kit reads usage from the stream's
-  `Report` events.
-- `battersea_model::Reservation` is the reservation both kits' ports return, and its estimate
-  is a `Usage`. Each kit's `SpendEstimate` and `Reservation` are removed, and the embedding
-  kit's `Port::settle` takes `Usage`. `RunState::STATE_VERSION` is 3 in the conversation kit
-  and 2 in the embedding kit; resume refuses a run stored under an earlier version.
+- The conversation kit's `CallStatus::usage` is `battersea_model::Usage` and `CallRecord`
+  gains `reports`. The kit reads usage from the stream's `Report` events.
+- `battersea_model::Reservation` is the reservation a host returns, and its estimate is a
+  `Usage`. Each kit's `SpendEstimate` and `Reservation` are removed. `RunState::STATE_VERSION`
+  is 3 in the conversation kit and 2 in the embedding kit; resume refuses a run stored under
+  an earlier version.
+- `battersea_kit::Host` is what an application supplies once for every kit it mounts: `type
+  Work`, `work`, `reserve` and `settle`. Each kit's `Port` extends it and declares none of
+  them. A refused reservation is `kit.spend_refused`; `conversation.spend_refused` and
+  `embedding.spend_refused` are removed. A node holds a reservation in the run state until
+  the host has settled it.
+- `battersea_kit::ReferenceHost` implements `Host`: `with_passes` gives its coordinator a
+  kit's passes, and `set_budget`, `budget` and `ledger` are its spend. Each kit's
+  `reference::Store` holds no coordinator, ledger or budget, `reference::passes` gives the
+  kit's passes, and the conversation kit's `State::with_policy` is removed.
+- `examples/kits` mounts both kits on one host and runs both suites. It replaces
+  `examples/kit-conversation` and `examples/kit-embedding`, and `cargo xtask check` refuses a
+  kit it does not mount.
 - `Price::ceiling` takes a reservation's estimate as `Usage`.
 - `battersea-kit` supplies what both kits wrote, and depends on `battersea-work`: `Options`,
   `Versioned`, `schema::of` and `schema::register`, `node::token`, `node::record`,
-  `node::render` and `node::refused`, `spend::open` and `spend::close` and, for a suite,
+  `node::render` and `node::refused` and, for a suite,
   `Suite::new`, `Suite::register`, `Case::new`, `Reference`, `Aliases`, and
   `conformance::flow`, `with_tokens`, `lease`, `observed` and `message`.
   [The kit standard](contracts/kits.md) lists what a kit defines itself.
@@ -73,9 +84,9 @@
 - The conversation kit runs compaction and refinement on the work coordinator.
   `compaction::Runner`, `compaction::evaluate`, `PolicyEvaluation`, `JobId`, `JobState`,
   `CompactionJob` and the port's `policy`, `request_compaction` and `transition` are removed.
-  A port declares `type Work: battersea_work::Store` and returns the coordinator from `work`,
-  holding `compaction::pass` and `compaction::refinement_pass`. The application reports a run
-  with `compaction::after_run` and ends each assignment with `assignment_ended`.
+  The host's coordinator holds `compaction::pass` and `compaction::refinement_pass`. The
+  application reports a run with `compaction::after_run` and ends each assignment with
+  `assignment_ended`.
 - `Summary.job` is `Summary.assignment`, `Revision` gains `assignment`, the activation value
   `job` is `assignment` and `conversation.unknown_job` is `conversation.unknown_assignment`.
 - `conformance::Probe::seed_job` and `Snapshot.jobs` are removed. The suite leases entries

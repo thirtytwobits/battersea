@@ -7,13 +7,14 @@ use battersea_flow::{
     FlowParameterEditor, FlowParameterEditorKind,
 };
 use battersea_kit::conformance::{self, Case, Divergence, Fixture, PortAccess, Suite, EPOCH_MS};
-use battersea_kit::{Clock, Kit, KitError, ManualClock, ReferenceHost, Versioned};
+use battersea_kit::{Clock, Host, Kit, KitError, ManualClock, ReferenceHost, Versioned};
 use battersea_model::{Failure, Usage};
 use battersea_runtime::Run;
 use battersea_runtime::{
     Error, EventKind, ExecutionEvent, ExecutionHost, NodeHandler, RegistryBuilder, Retained,
     RunPhase, SchedulerState, Token,
 };
+use battersea_work::{Digest, Pass};
 use serde_json::{json, Value};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
@@ -797,21 +798,67 @@ fn a_run_state_round_trips_its_versioned_form_and_another_version_is_refused() {
     assert!(Held::from_versioned(&json!({"state": {"count": 3}})).is_err());
 }
 
-#[test]
-fn a_reservation_closes_once_and_one_that_is_not_open_is_an_internal_error() {
-    let mut open = vec![];
-    let first = battersea_kit::spend::open(&mut open, "r1", "chat", Usage::input(5));
-    let second = battersea_kit::spend::open(&mut open, "r2", "embed", Usage::input(2));
+/// contracts/kits.md, Host: the reference host admits a reservation within its budget,
+/// refuses one beyond it with the kits' code and keeps what is settled.
+#[tokio::test]
+async fn the_reference_host_reserves_within_its_budget_and_keeps_what_is_settled() {
+    let host = Example::default().host(Arc::new(ManualClock::new(EPOCH_MS)));
+    let mut state = host.state(scheduler(&host, "spend"), vec![]);
+    host.set_budget(Some(100));
+    let estimate = Usage {
+        output_tokens: Some(10),
+        ..Usage::input(60)
+    };
+    let reservation = host
+        .reserve(&mut state, "chat", estimate.clone())
+        .await
+        .unwrap();
     assert_eq!(
-        (first.node.as_str(), first.estimate.input_tokens),
-        ("chat", Some(5))
+        (reservation.node.as_str(), &reservation.estimate),
+        ("chat", &estimate)
     );
-    assert_eq!(open, [first.clone(), second.clone()]);
-    battersea_kit::spend::close(&mut open, &first).unwrap();
-    assert_eq!(open, [second]);
-    let error = battersea_kit::spend::close(&mut open, &first).unwrap_err();
-    assert_eq!(error.code(), "internal");
-    assert_eq!(open.len(), 1);
+    assert_eq!(host.budget(), Some(30));
+    let refused = host
+        .reserve(&mut state, "chat", estimate.clone())
+        .await
+        .unwrap_err();
+    let failure = refused.recoverable_node_failure().unwrap();
+    assert_eq!(failure.code, battersea_kit::codes::SPEND_REFUSED);
+    assert_eq!(host.budget(), Some(30));
+    // A host with no budget admits every estimate, under an id of its own.
+    host.set_budget(None);
+    let second = host.reserve(&mut state, "embed", estimate).await.unwrap();
+    assert_ne!(second.id, reservation.id);
+    assert!(host.ledger().is_empty());
+    let usage = Usage {
+        output_tokens: Some(4),
+        ..Usage::input(60)
+    };
+    host.settle(&mut state, reservation.clone(), usage.clone())
+        .await
+        .unwrap();
+    assert_eq!(host.ledger(), [(reservation, usage)]);
+}
+
+/// contracts/kits.md, Host: the reference host's coordinator holds the passes it was built
+/// with, and every run reaches that coordinator.
+#[tokio::test]
+async fn the_reference_host_coordinates_the_passes_it_was_built_with() {
+    let clock = Arc::new(ManualClock::new(EPOCH_MS));
+    let none = Example::default().host(clock.clone());
+    let state = none.state(scheduler(&none, "none"), vec![]);
+    assert!(none.work(&state).counts().await.unwrap().is_empty());
+    let host = Example::default()
+        .host(clock)
+        .with_passes(vec![Pass::map("example.pass", Digest::of(["example"]))]);
+    let state = host.state(scheduler(&host, "held"), vec![]);
+    let work = host.work(&state);
+    assert!(Arc::ptr_eq(&work, host.coordinator()));
+    let counts = work.counts().await.unwrap();
+    assert_eq!(
+        counts.keys().map(ToString::to_string).collect::<Vec<_>>(),
+        ["example.pass"]
+    );
 }
 
 #[test]

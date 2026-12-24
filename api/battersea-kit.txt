@@ -2,6 +2,8 @@ pub mod battersea_kit
 pub use battersea_kit::Clock
 pub use battersea_kit::ManualClock
 pub use battersea_kit::clock
+pub mod battersea_kit::codes
+pub const battersea_kit::codes::SPEND_REFUSED: &str
 pub mod battersea_kit::conformance
 pub enum battersea_kit::conformance::Divergence
 pub battersea_kit::conformance::Divergence::Event
@@ -487,6 +489,19 @@ pub async fn battersea_kit::conformance::play<Op, F: battersea_kit::conformance:
 pub async fn battersea_kit::conformance::run<Op, R, C, A>(&battersea_kit::conformance::Suite<Op>, &R, &C, &A) -> core::result::Result<(), battersea_kit::conformance::CaseFailure> where R: battersea_kit::conformance::Fixture, C: battersea_kit::conformance::Fixture, A: battersea_kit::conformance::PortAccess<<R as battersea_kit::conformance::Fixture>::Host, Op> + battersea_kit::conformance::PortAccess<<C as battersea_kit::conformance::Fixture>::Host, Op>
 pub fn battersea_kit::conformance::same_events(&[serde_json::value::Value]) -> alloc::vec::Vec<serde_json::value::Value>
 pub fn battersea_kit::conformance::with_tokens(&[serde_json::value::Value], impl core::ops::function::FnMut(&str, &mut serde_json::value::Value)) -> alloc::vec::Vec<serde_json::value::Value>
+pub mod battersea_kit::host
+pub mod battersea_kit::host::codes
+pub const battersea_kit::host::codes::SPEND_REFUSED: &str
+pub trait battersea_kit::host::Host: battersea_runtime::host::ExecutionHost
+pub type battersea_kit::host::Host::Work: battersea_work::store::Store + 'static
+pub fn battersea_kit::host::Host::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Reservation, battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::host::Host::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_model::report::Reservation, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::host::Host::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<Self::Work>>
+impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::host::Host for battersea_kit::reference::ReferenceHost<X>
+pub type battersea_kit::reference::ReferenceHost<X>::Work = battersea_work::memory::MemoryStore
+pub fn battersea_kit::reference::ReferenceHost<X>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Reservation, battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_model::report::Reservation, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 pub mod battersea_kit::kit
 pub enum battersea_kit::kit::KitError
 pub battersea_kit::kit::KitError::ClassName
@@ -631,15 +646,25 @@ pub mod battersea_kit::reference::codes
 pub const battersea_kit::reference::codes::ALREADY_ACCEPTED: &str
 pub struct battersea_kit::reference::ReferenceHost<X: core::marker::Send + core::marker::Sync + 'static>
 impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::reference::ReferenceHost<X>
+pub fn battersea_kit::reference::ReferenceHost<X>::budget(&self) -> core::option::Option<u64>
 pub fn battersea_kit::reference::ReferenceHost<X>::clock(&self) -> &alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>
+pub fn battersea_kit::reference::ReferenceHost<X>::coordinator(&self) -> &alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 pub fn battersea_kit::reference::ReferenceHost<X>::events(&self) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit::reference::ReferenceHost<X>::ledger(&self) -> alloc::vec::Vec<(battersea_model::report::Reservation, battersea_model::report::Usage)>
 pub fn battersea_kit::reference::ReferenceHost<X>::new(battersea_runtime::registry::HandlerRegistry<Self>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self
 pub fn battersea_kit::reference::ReferenceHost<X>::phase(&self, &str) -> core::option::Option<battersea_runtime::lifecycle::RunPhase>
 pub fn battersea_kit::reference::ReferenceHost<X>::run_events(&self, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit::reference::ReferenceHost<X>::set_budget(&self, core::option::Option<u64>)
 pub fn battersea_kit::reference::ReferenceHost<X>::state(&self, battersea_runtime::state::SchedulerState, X) -> battersea_runtime::state::Run<X>
 pub fn battersea_kit::reference::ReferenceHost<X>::with_completion(self, impl core::ops::function::Fn(&mut battersea_runtime::state::Run<X>) -> core::result::Result<(), alloc::string::String> + core::marker::Send + core::marker::Sync + 'static) -> Self
 pub fn battersea_kit::reference::ReferenceHost<X>::with_logic(self, impl core::ops::function::Fn(&battersea_flow::types::FlowNode, &battersea_flow::types::FlowNodeDefinition, &[battersea_flow::types::FlowActionPortDefinition], &[battersea_flow::types::FlowSignalPortDefinition], &std::collections::hash::set::HashSet<alloc::string::String>, bool) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String> + core::marker::Send + core::marker::Sync + 'static) -> Self
+pub fn battersea_kit::reference::ReferenceHost<X>::with_passes(self, alloc::vec::Vec<battersea_work::pass::Pass>) -> Self
 pub fn battersea_kit::reference::ReferenceHost<X>::with_registry(self, battersea_flow::registry::Registry) -> Self
+impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::host::Host for battersea_kit::reference::ReferenceHost<X>
+pub type battersea_kit::reference::ReferenceHost<X>::Work = battersea_work::memory::MemoryStore
+pub fn battersea_kit::reference::ReferenceHost<X>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Reservation, battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_model::report::Reservation, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_runtime::host::ExecutionHost for battersea_kit::reference::ReferenceHost<X>
 pub type battersea_kit::reference::ReferenceHost<X>::State = battersea_runtime::state::Run<X>
 pub fn battersea_kit::reference::ReferenceHost<X>::execution_event<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 Self::State, battersea_runtime::event::ExecutionEvent) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = ()> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
@@ -726,9 +751,6 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub fn battersea_kit::schema::embed_extension(&mut serde_json::value::Value, &serde_json::value::Value)
 pub fn battersea_kit::schema::of<T: schemars::JsonSchema>(&serde_json::value::Value) -> serde_json::value::Value
 pub fn battersea_kit::schema::register(&mut battersea_flow::registry::Registry, alloc::vec::Vec<(&'static str, serde_json::value::Value)>) -> core::result::Result<(), alloc::string::String>
-pub mod battersea_kit::spend
-pub fn battersea_kit::spend::close(&mut alloc::vec::Vec<battersea_model::report::Reservation>, &battersea_model::report::Reservation) -> core::result::Result<(), battersea_runtime::error::Error>
-pub fn battersea_kit::spend::open(&mut alloc::vec::Vec<battersea_model::report::Reservation>, impl core::convert::Into<alloc::string::String>, &str, battersea_model::report::Usage) -> battersea_model::report::Reservation
 pub mod battersea_kit::text
 pub struct battersea_kit::text::RingBuffer
 impl battersea_kit::text::RingBuffer
@@ -959,15 +981,25 @@ pub type battersea_kit::schema::Options::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::schema::Options where T: ?core::marker::Sized
 pub struct battersea_kit::ReferenceHost<X: core::marker::Send + core::marker::Sync + 'static>
 impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::reference::ReferenceHost<X>
+pub fn battersea_kit::reference::ReferenceHost<X>::budget(&self) -> core::option::Option<u64>
 pub fn battersea_kit::reference::ReferenceHost<X>::clock(&self) -> &alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>
+pub fn battersea_kit::reference::ReferenceHost<X>::coordinator(&self) -> &alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 pub fn battersea_kit::reference::ReferenceHost<X>::events(&self) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit::reference::ReferenceHost<X>::ledger(&self) -> alloc::vec::Vec<(battersea_model::report::Reservation, battersea_model::report::Usage)>
 pub fn battersea_kit::reference::ReferenceHost<X>::new(battersea_runtime::registry::HandlerRegistry<Self>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> Self
 pub fn battersea_kit::reference::ReferenceHost<X>::phase(&self, &str) -> core::option::Option<battersea_runtime::lifecycle::RunPhase>
 pub fn battersea_kit::reference::ReferenceHost<X>::run_events(&self, &str) -> alloc::vec::Vec<battersea_runtime::event::ExecutionEvent>
+pub fn battersea_kit::reference::ReferenceHost<X>::set_budget(&self, core::option::Option<u64>)
 pub fn battersea_kit::reference::ReferenceHost<X>::state(&self, battersea_runtime::state::SchedulerState, X) -> battersea_runtime::state::Run<X>
 pub fn battersea_kit::reference::ReferenceHost<X>::with_completion(self, impl core::ops::function::Fn(&mut battersea_runtime::state::Run<X>) -> core::result::Result<(), alloc::string::String> + core::marker::Send + core::marker::Sync + 'static) -> Self
 pub fn battersea_kit::reference::ReferenceHost<X>::with_logic(self, impl core::ops::function::Fn(&battersea_flow::types::FlowNode, &battersea_flow::types::FlowNodeDefinition, &[battersea_flow::types::FlowActionPortDefinition], &[battersea_flow::types::FlowSignalPortDefinition], &std::collections::hash::set::HashSet<alloc::string::String>, bool) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String> + core::marker::Send + core::marker::Sync + 'static) -> Self
+pub fn battersea_kit::reference::ReferenceHost<X>::with_passes(self, alloc::vec::Vec<battersea_work::pass::Pass>) -> Self
 pub fn battersea_kit::reference::ReferenceHost<X>::with_registry(self, battersea_flow::registry::Registry) -> Self
+impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::host::Host for battersea_kit::reference::ReferenceHost<X>
+pub type battersea_kit::reference::ReferenceHost<X>::Work = battersea_work::memory::MemoryStore
+pub fn battersea_kit::reference::ReferenceHost<X>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Reservation, battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_model::report::Reservation, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_runtime::host::ExecutionHost for battersea_kit::reference::ReferenceHost<X>
 pub type battersea_kit::reference::ReferenceHost<X>::State = battersea_runtime::state::Run<X>
 pub fn battersea_kit::reference::ReferenceHost<X>::execution_event<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 Self::State, battersea_runtime::event::ExecutionEvent) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = ()> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
@@ -1008,6 +1040,16 @@ pub type battersea_kit::reference::ReferenceHost<X>::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit::reference::ReferenceHost<X> where T: ?core::marker::Sized
 pub const battersea_kit::GENERIC_KIT: &str
 pub const battersea_kit::SHARED_TOKEN_TYPES: &[&str]
+pub trait battersea_kit::Host: battersea_runtime::host::ExecutionHost
+pub type battersea_kit::Host::Work: battersea_work::store::Store + 'static
+pub fn battersea_kit::Host::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Reservation, battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::Host::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_model::report::Reservation, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::Host::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<Self::Work>>
+impl<X: core::marker::Send + core::marker::Sync + 'static> battersea_kit::host::Host for battersea_kit::reference::ReferenceHost<X>
+pub type battersea_kit::reference::ReferenceHost<X>::Work = battersea_work::memory::MemoryStore
+pub fn battersea_kit::reference::ReferenceHost<X>::reserve<'life0, 'life1, 'life2, 'async_trait>(&'life0 self, &'life1 mut Self::State, &'life2 str, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<battersea_model::report::Reservation, battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait, 'life2: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::settle<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 mut Self::State, battersea_model::report::Reservation, battersea_model::report::Usage) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_runtime::error::Error>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_kit::reference::ReferenceHost<X>::work(&self, &Self::State) -> alloc::rcs::arc::Arc<battersea_work::coordinator::Coordinator<battersea_work::memory::MemoryStore>>
 pub trait battersea_kit::Versioned: core::marker::Sized
 pub const battersea_kit::Versioned::STATE_VERSION: u32
 pub fn battersea_kit::Versioned::from_versioned(&serde_json::value::Value) -> core::result::Result<Self, alloc::string::String> where Self: serde_core::de::DeserializeOwned

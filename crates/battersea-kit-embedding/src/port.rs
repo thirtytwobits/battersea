@@ -3,22 +3,21 @@
 //! The port: what an application supplies for the kit's handlers, in the kit's terms.
 use crate::{Item, Neighbour, RunState, Stored};
 use async_trait::async_trait;
-use battersea_model::{EmbeddingAdapter, EmbeddingModel, Reservation, Usage};
+use battersea_kit::Host;
+use battersea_model::{EmbeddingAdapter, EmbeddingModel};
 use battersea_runtime::Error;
-use battersea_runtime::ExecutionHost;
-use battersea_work::{Coordinator, ScopeId, SubjectId};
+use battersea_work::{ScopeId, SubjectId};
 use serde::{de::DeserializeOwned, Serialize};
 use std::sync::Arc;
 
-/// The application's texts, embedding model, spend, vector store and work, reached by the
-/// kit's handlers. `contracts/kit-embedding.md` states each operation's contract.
+/// The application's texts, embedding model and vector store, reached by the kit's handlers
+/// beside the coordinator and spend of [`Host`]. The coordinator holds the kit's pass,
+/// `pass::PASS`. `contracts/kit-embedding.md` states each operation's contract.
 #[async_trait]
-pub trait Port: ExecutionHost {
+pub trait Port: Host {
     /// What the application adds to the kit's records. A record the kit creates carries the
     /// default; a vector carries the extension of the item it was made from.
     type Extension: Serialize + DeserializeOwned + Clone + Default + Send + Sync + 'static;
-    /// The store the application keeps the coordinator's entries in.
-    type Work: battersea_work::Store + 'static;
     /// The kit's state in the run.
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
 
@@ -34,22 +33,6 @@ pub trait Port: ExecutionHost {
     /// The embedding adapter `node` calls.
     fn embedder(&self, state: &Self::State, node: &str)
         -> Result<Arc<dyn EmbeddingAdapter>, Error>;
-    /// Sets spend aside for one call, estimated as the input tokens the adapter counts for
-    /// its texts; a refusal is `embedding.spend_refused`.
-    async fn reserve(
-        &self,
-        state: &mut Self::State,
-        node: &str,
-        estimate: Usage,
-    ) -> Result<Reservation, Error>;
-    /// Settles a reservation with the usage the call's report states. A figure the report
-    /// leaves out is the estimate's, and a call that failed states no usage.
-    async fn settle(
-        &self,
-        state: &mut Self::State,
-        reservation: Reservation,
-        usage: Usage,
-    ) -> Result<(), Error>;
 
     /// Stages `vector` in the run's scope for the application to commit. A committed vector
     /// replaces the subject's earlier vector, whatever model made that one.
@@ -69,7 +52,4 @@ pub trait Port: ExecutionHost {
         vector: &[f32],
         limit: usize,
     ) -> Result<Vec<Neighbour<Self::Extension>>, Error>;
-
-    /// The coordinator that holds the kit's pass, `pass::PASS`.
-    fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 }

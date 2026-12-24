@@ -17,11 +17,11 @@ names them.
 | Descriptor | `pub const KIT: battersea_kit::Kit` |
 | Definitions | `MANIFEST` at `src/nodes.yaml`; `register_token_types(registry, &Options { extension_schema })` |
 | Handlers | `register_handlers<H: Port>` |
-| Port | `pub trait Port: ExecutionHost` |
+| Port | `pub trait Port: battersea_kit::Host` |
 | Reference host | `impl Port for battersea_kit::ReferenceHost<reference::State>` |
 | Pass | `pass::pass`, on the [work coordinator](work.md) |
 | Conformance | `conformance::run`, behind the `conformance` feature |
-| Example host | `examples/kit-embedding`, vectors in files |
+| Example host | `examples/kits`, each scope's vectors in a file |
 
 The kit has no editor package. Every parameter uses a built-in editor.
 
@@ -63,9 +63,8 @@ direction; its distance from any vector is 1.
 ## Port
 
 ```rust
-pub trait Port: ExecutionHost {
+pub trait Port: battersea_kit::Host {
     type Extension: Serialize + DeserializeOwned + Clone + Default + Send + Sync;
-    type Work: battersea_work::Store;
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
 
     // Texts
@@ -73,26 +72,21 @@ pub trait Port: ExecutionHost {
 
     // Calls
     fn embedder(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EmbeddingAdapter>, Error>;
-    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: Usage) -> Result<Reservation, Error>;
-    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: Usage) -> Result<(), Error>;
 
     // Vectors
     async fn stage(&self, state: &mut Self::State, vector: Stored<Self::Extension>) -> Result<(), Error>;
     async fn nearest(&self, state: &Self::State, scope: &ScopeId, model: &EmbeddingModel, vector: &[f32], limit: usize) -> Result<Vec<Neighbour<Self::Extension>>, Error>;
-
-    // Work
-    fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 }
 ```
 
 `items` returns one item for each subject in the order given; a subject the application holds
 no text for is `embedding.unknown_subject`. `embedder` is the
-[embedding adapter](embeddings.md) the node calls. `work` is the coordinator that holds the
-kit's pass, over the application's `Store`.
+[embedding adapter](embeddings.md) the node calls. The coordinator and spend are
+[`battersea_kit::Host`](kits.md)'s: `work` returns the coordinator that holds the kit's pass.
 
-`reserve` sets spend aside for one call to the adapter, estimated as the input tokens the
-adapter's `count_tokens` gives for the call's texts; a refusal is `embedding.spend_refused`
-and the call is not made. `settle` closes the reservation with the usage the call's
+The embed node calls `reserve` to set spend aside for one call to the adapter, estimated as
+the input tokens the adapter's `count_tokens` gives for the call's texts; a refusal is
+`kit.spend_refused` and the call is not made. It calls `settle` with the usage the call's
 [report](call-report.md) states. A figure the report leaves out is the estimate's, and a call
 that failed settles with no usage. The application prices a call from that usage.
 
@@ -158,9 +152,9 @@ again.
 
 ## Reference host
 
-`reference::State` holds each scope's texts and vectors, staged vectors by run, a coordinator
-over `battersea_work::MemoryStore` with a batch of eight, a spend ledger with an optional
-budget in tokens, and a `reference::LetterEmbedder`. The reference host commits a run's
+`reference::State` holds each scope's texts and vectors, staged vectors by run and a
+`reference::LetterEmbedder`. `reference::host` builds the [reference host](kits.md) with
+`reference::passes()`, the kit's pass with a batch of eight. The reference host commits a run's
 staged vectors when its activation completes, without durability.
 
 `LetterEmbedder::new(dimension, clock)` is a deterministic adapter whose vectors can be worked
@@ -193,8 +187,8 @@ port's coordinator.
 | `nearest` | Neighbours are in order of distance within `limit`; a vector equal to the query under another model identity is absent |
 | `empty` | A scope without vectors yields no neighbours |
 
-The example host keeps vectors in files under a directory it owns, one file per scope, and
-runs the suite against them. Its standalone run embeds through the providers' mock, built by
+The example host `examples/kits` keeps vectors in files under a directory it owns, one file
+per scope, and runs the suite against them. Its standalone run embeds through the providers' mock, built by
 the `ProviderRegistry` from an `EmbeddingBackendConfig`.
 
 ## Boundary

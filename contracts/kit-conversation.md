@@ -16,11 +16,11 @@ keeps its sessions, its storage and its own vocabulary; the kit never names them
 | Descriptor | `pub const KIT: battersea_kit::Kit` |
 | Definitions | `MANIFEST` at `src/nodes.yaml`; `register_token_types(registry, &Options { extension_schema })` |
 | Handlers | `register_handlers<H: Port>` |
-| Port | `pub trait Port: ExecutionHost` |
+| Port | `pub trait Port: battersea_kit::Host` |
 | Reference host | `impl Port for battersea_kit::ReferenceHost<reference::State>` |
 | Compaction | `compaction::Policy`, `compaction::pass` and `compaction::refinement_pass`, on the [work coordinator](work.md) |
 | Conformance | `conformance::run`, behind the `conformance` feature |
-| Example host | `examples/kit-conversation`, a transcript in files |
+| Example host | `examples/kits`, each transcript in a file |
 
 The kit has no editor package. Every parameter uses a built-in editor.
 
@@ -75,9 +75,8 @@ that [the call report](call-report.md) states.
 ## Port
 
 ```rust
-pub trait Port: ExecutionHost {
+pub trait Port: battersea_kit::Host {
     type Extension: Serialize + DeserializeOwned + Clone + Default + Send + Sync;
-    type Work: battersea_work::Store;
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
     fn clock(&self) -> Arc<dyn Clock>;
 
@@ -93,12 +92,7 @@ pub trait Port: ExecutionHost {
     // Calls
     fn engine(&self, state: &Self::State, node: &str) -> Result<Arc<dyn EngineAdapter>, Error>;
     fn tool_plan(&self, state: &Self::State, node: &str) -> Result<ToolPlan, Error>;
-    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: Usage) -> Result<Reservation, Error>;
-    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: Usage) -> Result<(), Error>;
     async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error>;
-
-    // Work
-    fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
 
     // Output
     async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Error>;
@@ -107,8 +101,9 @@ pub trait Port: ExecutionHost {
 
 `Memory<X>` is the latest `Summary<X>`, if any, and the turns after it. `ToolPlan` is the
 run's `EngineLocalToolDefinition`s, its `EngineLocalToolExecutor` and a round limit that caps a
-chat node's `max_tool_rounds`; a plan without definitions runs the call without tools. `work`
-is the coordinator that holds the kit's passes, over the application's `Store`. A record the
+chat node's `max_tool_rounds`; a plan without definitions runs the call without tools. The
+coordinator and spend are [`battersea_kit::Host`](kits.md)'s: `work` returns the coordinator
+that holds the kit's passes, and the chat node calls `reserve` and `settle`. A record the
 kit creates, such as the
 prompt's turn or a parsed summary, carries `Extension::default()`; the port replaces it when it
 stages, writes or applies the record. The kit's timestamps read the port's clock.
@@ -134,7 +129,7 @@ states no input tokens is `conversation.provider_failed`. A count above `budget`
 refuses dispatch with the recoverable failure `conversation.over_budget`, fires `over_budget`,
 records the call and publishes a `status` with that outcome. It then reserves spend, with an
 estimate of the input tokens counted and the output tokens the call may write; a refused
-reservation is `conversation.spend_refused`. It streams through `start_provider`: each
+reservation is `kit.spend_refused`. It streams through `start_provider`: each
 `TextDelta` is a `chat.raw` delta on `text`, each `ReasoningDelta` one on `reasoning`, tool
 events accumulate `tool_rounds`, and the stream's final text is the assistant `reply`. Each
 `Report` event is the [report](call-report.md) of one provider request. The reports' usage
@@ -215,9 +210,10 @@ otherwise.
 
 ## Reference host
 
-`reference::State` holds transcripts and their turns, staged turns by run, summaries, a
-coordinator over `battersea_work::MemoryStore`, a spend ledger, call records, deliveries and a
-scripted `EngineAdapter`. `State::with_policy` sets the compaction pass's policy. The script is a list of
+`reference::State` holds transcripts and their turns, staged turns by run, summaries, call
+records, deliveries and a scripted `EngineAdapter`. `reference::host` builds the
+[reference host](kits.md) with `reference::passes(policy)`, the kit's passes with the
+compaction pass under `policy`. The script is a list of
 responses, each a text or a tool-call batch, consumed in order; token counts are the request's
 text length in words. Each response is one provider request, which the engine reports. The reference host commits a run's staged turns when its activation
 completes, without durability, and refuses an unknown transcript or turn.
@@ -276,8 +272,8 @@ the call's arguments. A case may cancel the activation at the wait after its las
 | `memory-output` | The summary is written, naming the activation's `assignment`, and its digest is staged against that assignment |
 | `refine` | The named turn is emitted, the revision parsed, staged against the activation's `assignment` and applied, and `revision` increments |
 
-The example host keeps transcripts in files under a directory the test owns, one file per
-transcript, and runs the suite against them.
+The example host `examples/kits` keeps transcripts in files under a directory it owns, one
+file per transcript, and runs the suite against them.
 
 ## Boundary
 

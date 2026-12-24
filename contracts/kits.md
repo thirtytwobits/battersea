@@ -15,14 +15,14 @@ port runs the kit's nodes unchanged, and the kit's conformance suite checks that
 | Descriptor | `pub const KIT: battersea_kit::Kit` | yes |
 | Definitions | `MANIFEST` and `register_token_types` | yes |
 | Handlers | `register_handlers<H: Port>` | yes |
-| Port | `pub trait Port: ExecutionHost` | when handlers need application state |
+| Port | `pub trait Port: battersea_kit::Host` | when handlers need application state |
 | Reference host | `impl Port for battersea_kit::ReferenceHost<reference::State>` | with a port |
 | Contract | `contracts/kit-NAME.md` in this repository; `CONTRACT.md` elsewhere | yes |
 | Conformance | `conformance::run`, behind the `conformance` feature | yes |
 | Editor package | `@battersea/kit-NAME`, parameter renderers and controller widgets | when definitions need them |
 
-`battersea-kit` is a public crate supplying `Kit`, the in-memory `ReferenceHost`, the conformance
-harness and what kits share. It depends on `battersea-flow`, `battersea-runtime`,
+`battersea-kit` is a public crate supplying `Kit`, `Host`, the in-memory `ReferenceHost`, the
+conformance harness and what kits share. It depends on `battersea-flow`, `battersea-runtime`,
 `battersea-model` and `battersea-work`.
 
 ## Scaffold
@@ -35,8 +35,8 @@ A kit defines what is its own and takes the rest from `battersea-kit`.
 | Its records and `token_schemas`, the schema of each token type | `Options`, `schema::of`, `schema::register` |
 | `RunState` and its `STATE_VERSION` | `Versioned`, the versioned form of the state |
 | Its node handlers | `node::token`, `node::record`, `node::render`, `node::refused` and the `text` helpers |
-| `Port` | `spend::open` and `spend::close`, the open reservations of a run |
-| `reference::State`, `reference::host` and the port over them | `ReferenceHost` |
+| `Port`: its extension, its run state and its own operations | `Host`: the coordinator of the kits' work, and spend |
+| `reference::State`, `reference::passes`, `reference::host` and the port over them | `ReferenceHost`, with its coordinator, budget and ledger |
 | For its suite: `Probe`, `Snapshot`, `Op`, `Access`, its cases, `suite`, `REFERENCE` and `run` | `conformance`: `Suite`, `Case`, `flow`, `Reference`, `Aliases`, `with_tokens`, `lease`, `observed`, `message` and the harness |
 
 ## Names
@@ -51,25 +51,47 @@ datatypes. Class names and handler ids are persisted in flows and are never rena
 `prompt.fragmentArray` and `chat.raw` are the shared vocabulary every kit may reference, and the
 only names outside a kit's namespace it may register or reference.
 
-A kit in this repository is the crate `battersea-kit-NAME`, with its manifest at `src/nodes.yaml`,
-its contract at `contracts/kit-NAME.md` and its example host under `examples/kit-NAME`. Its
-editor package, when it has one, is `@battersea/kit-NAME` under `typescript/packages/kit-NAME`.
+A kit in this repository is the crate `battersea-kit-NAME`, with its manifest at `src/nodes.yaml`
+and its contract at `contracts/kit-NAME.md`. Its editor package, when it has one, is
+`@battersea/kit-NAME` under `typescript/packages/kit-NAME`. The kits share the example host
+`examples/kits`.
 
 ## Port
 
-The port is a trait with `ExecutionHost` as its only supertrait, written in the kit's terms:
-the records it stores, the services it calls, the state it keeps in a run. It names no other
-kit's port, no provider, no transport and no product type. Handlers are generic over
+The port is a trait with `battersea_kit::Host` as its only supertrait, written in the kit's
+terms: the records it stores, the services it calls, the state it keeps in a run. It names no
+other kit's port, no provider, no transport and no product type. Handlers are generic over
 `H: Port`; the kit never names a concrete host.
 
-A port whose kit has work for the application to assign to runs over time requires a
-`battersea_work::Store` as an associated type and returns the
-[work coordinator](work.md) over it.
+`battersea_kit::Host` is an `ExecutionHost` that mounts kits. An application implements it
+once, whichever kits it mounts:
+
+```rust
+pub trait Host: ExecutionHost {
+    /// The store the application keeps the coordinator's entries in.
+    type Work: battersea_work::Store;
+    /// The coordinator that holds the passes of every kit the host mounts.
+    fn work(&self, state: &Self::State) -> Arc<Coordinator<Self::Work>>;
+    async fn reserve(&self, state: &mut Self::State, node: &str, estimate: Usage) -> Result<Reservation, Error>;
+    async fn settle(&self, state: &mut Self::State, reservation: Reservation, usage: Usage) -> Result<(), Error>;
+}
+```
+
+A kit with work for the application to assign to runs over time defines passes of the
+[work coordinator](work.md). The application builds one coordinator with the passes of every
+kit it mounts, and `work` returns it.
+
+A node reserves spend before each model call and settles the reservation with the
+[usage](call-report.md) the call reported; a call that failed states no usage. `reserve`
+refuses with `kit.spend_refused`, `battersea_kit::codes::SPEND_REFUSED`, and the node then
+makes no call. The kit holds a reservation in its run state from `reserve` until `settle`
+returns, so the state of a run that was interrupted names the reservations its host has yet
+to settle.
 
 The port projects the kit's run state out of the host's `State`:
 
 ```rust
-pub trait Port: ExecutionHost {
+pub trait Port: battersea_kit::Host {
     /// What the application adds to the kit's records.
     type Extension: Serialize + DeserializeOwned + Clone + Send + Sync;
     fn run_state(state: &mut Self::State) -> &mut RunState<Self::Extension>;
@@ -83,20 +105,24 @@ application's schema there; the reference host uses `true`. A kit's `RunState` i
 `battersea_kit::Versioned` and declares `STATE_VERSION`; the application includes
 `to_versioned` in its versioned host state, and `from_versioned` refuses another version.
 
-A host implements `ExecutionHost` once and each kit's port independently. Ports compose by
-conjunction of bounds; there is no port hierarchy. Two kits share data through tokens of the
-shared vocabulary, never through each other's ports.
+A host implements `ExecutionHost` and `battersea_kit::Host` once and each kit's port
+independently. Ports compose by conjunction of bounds; no port extends another kit's. Two kits
+share data through tokens of the shared vocabulary, never through each other's ports.
 
 ## Reference host
 
-`battersea_kit::ReferenceHost<X>` is an in-memory `ExecutionHost` whose `State` carries the
-kit's `X` and whose clock is a `ManualClock`. A kit implements its port for
-`ReferenceHost<reference::State>`. The reference host is the kit's own test host and the oracle
+`battersea_kit::ReferenceHost<X>` is an in-memory `Host` whose `State` carries the kit's `X`
+and whose clock is a `ManualClock`. Its coordinator is over `battersea_work::MemoryStore` and
+holds the passes a kit builds it `with_passes`. It admits a reservation whose input and output
+tokens are within its budget, takes them from the budget, and keeps each settled reservation
+with its usage in a ledger; a host without a budget admits every reservation. A kit implements
+its port for `ReferenceHost<reference::State>`. The reference host is the kit's own test host and the oracle
 its conformance suite compares against. It makes no durable commitment and has no checkpoints.
 A kit that registers parameter datatypes builds the reference host `with_registry`, so its
 automation writes convert as an application's registry does.
 
-A kit's handlers and its port implementations raise a refusal with one of the kit's codes
+A kit's handlers and its port implementations raise a refusal with one of the kit's codes, and
+a host raises `kit.spend_refused`,
 through `battersea_runtime::Error::recoverable`, after the kit's effects have settled, so
 `emit` and `skip` apply to it on every host. The runtime's codes and a host's own keep their
 control outcomes.
@@ -142,9 +168,9 @@ summary and error message of a failure record and the message of a terminal outc
 compared.
 
 The application adds the kit with the `conformance` feature as a dev-dependency and runs the
-suite in a test. A kit in this repository has an example host under `examples/` that implements
-its port over something other than the reference host's maps and runs the suite; `cargo xtask
-package` compiles it against the packaged crate.
+suite in a test. The example host `examples/kits` mounts every kit in this repository on one
+host, implements each port over something other than the reference host's maps and runs each
+suite; `cargo xtask package` compiles it against the packaged crates.
 
 ## Model-facing text
 
@@ -162,7 +188,8 @@ template it names, so a changed reference changes the snapshot as a changed bloc
 ## Releases and dependencies
 
 A kit in this repository is a workspace member at the workspace version, listed in
-`release.json`, with an API snapshot and an entry in `contracts/dependencies.json`. A kit may
+`release.json`, with an API snapshot and an entry in `contracts/dependencies.json`, and the
+example host mounts it. A kit may
 name `battersea-flow`, `battersea-runtime`, `battersea-kit`, `battersea-model` and
 `battersea-work`. It may not
 name another kit, `battersea-nodes`, `battersea-providers`, `battersea-config`, `battersea-ops`
@@ -185,10 +212,11 @@ kits do not depend on it; the application composes it beside them.
 | Clause | Distinguishing proof |
 |---|---|
 | Names | `Kit::check` refuses a handler id, token type or class name outside the namespace; accepts the generic kit's vocabulary |
-| Port independence | A host implementing two kits' ports runs both; neither kit compiles against the other |
+| Port independence | The example host mounts both kits and one run reaches both ports; neither kit compiles against the other |
+| Host | The reference host admits a reservation within its budget, refuses one beyond it with `kit.spend_refused` and keeps what is settled; its coordinator holds the passes it was built with |
 | Extension | Records round-trip the application's extension; the reference host accepts any extension |
-| Scaffold | A kit's run state round-trips its versioned form and another version is refused; closing a reservation that is not open is an internal error; a coordinator's refusal of an assignment is the kit's recoverable code and any other is internal; a suite registers the shared vocabulary for a kit other than the generic kit |
+| Scaffold | A kit's run state round-trips its versioned form and another version is refused; a coordinator's refusal of an assignment is the kit's recoverable code and any other is internal; a suite registers the shared vocabulary for a kit other than the generic kit |
 | Reference host | Every contract clause passes on `ReferenceHost`; no test reads the wall clock |
-| Conformance | The suite passes on the reference host and the example host; a deliberately wrong port implementation fails with the diverging case named |
+| Conformance | Each kit's suite passes on its reference host and on the example host; a deliberately wrong port fails that kit's suite with the diverging case named, and the other kit's suite still passes |
 | Model-facing text | Changing a formatter block changes `model_facing_text`; a later manifest's block replaces it; a later definition of the same class is refused |
-| Releases | `cargo xtask check` refuses a kit outside `release.json`, `dependencies.json` or the API snapshots; `cargo xtask package` compiles the example host |
+| Releases | `cargo xtask check` refuses a kit outside `release.json`, `dependencies.json` or the API snapshots, or one the example host does not mount; `cargo xtask package` compiles the example host |
