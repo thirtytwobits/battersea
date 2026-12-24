@@ -9,7 +9,7 @@ use crate::{
     CallRecord, Memory, Port, Revision, RunState, Summary, ToolPlan, TranscriptId, Turn, TurnId,
 };
 use async_trait::async_trait;
-use battersea_kit::{ManualClock, ReferenceHost};
+use battersea_kit::{reference::Shared, ManualClock, ReferenceHost};
 use battersea_model::{
     report, sleep, utc_now, Clock, EngineAdapter, EngineAdapterDebugContext, EngineLocalToolCall,
     EngineTextStream, EngineTextStreamEvent, EngineTextStreamRequest, ErrorKind, Failure, Origin,
@@ -22,7 +22,7 @@ use futures_util::stream;
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, VecDeque},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
 
@@ -62,40 +62,17 @@ fn numbered(id: &str) -> Option<u64> {
         .and_then(|(_, number)| number.parse().ok())
 }
 
-/// The kit's state on the reference host: a store shared by every run on it and the run's
-/// own [`RunState`].
-pub struct State {
-    store: Arc<Mutex<Store>>,
-    pub run: RunState<Extension>,
-}
-impl State {
-    /// A run on `transcript` with a store of its own, whose engine reads `clock`.
-    pub fn new(transcript: impl Into<TranscriptId>, clock: Arc<dyn Clock>) -> Self {
-        Self {
-            store: Arc::new(Mutex::new(Store {
-                transcripts: BTreeMap::new(),
-                tools: ToolPlan::default(),
-                engine: Arc::new(ScriptedEngine::new(clock)),
-                next: 0,
-            })),
-            run: RunState::new(transcript.into()),
-        }
-    }
-    /// Another run on `transcript`, sharing this state's store.
-    pub fn another_run(&self, transcript: impl Into<TranscriptId>) -> Self {
-        Self {
-            store: self.store.clone(),
-            run: RunState::new(transcript.into()),
-        }
-    }
-    /// The store, locked.
-    pub fn store(&self) -> MutexGuard<'_, Store> {
-        self.store.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-    /// The scripted engine every call on this store reaches.
-    pub fn engine(&self) -> Arc<ScriptedEngine> {
-        self.store().engine.clone()
-    }
+/// The kit's state on the reference host: the store and the run's own [`RunState`].
+pub type State = Shared<Store, RunState<Extension>>;
+/// A run on `transcript` with a store of its own, whose engine reads `clock`.
+pub fn state(transcript: impl Into<TranscriptId>, clock: Arc<dyn Clock>) -> State {
+    let store = Store {
+        transcripts: BTreeMap::new(),
+        tools: ToolPlan::default(),
+        engine: Arc::new(ScriptedEngine::new(clock)),
+        next: 0,
+    };
+    State::new(store, RunState::new(transcript.into()))
 }
 
 /// Commits the run's staged turns to its transcript: the reference host's completion hook.
@@ -561,7 +538,8 @@ impl crate::conformance::Probe for ReferenceHost<State> {
         state: &mut Self::State,
         responses: Vec<ScriptedResponse>,
     ) -> Result<(), Error> {
-        state.state.engine().extend(responses);
+        let engine = state.state.store().engine.clone();
+        engine.extend(responses);
         Ok(())
     }
     async fn offer_tools(&self, state: &mut Self::State, plan: ToolPlan) -> Result<(), Error> {

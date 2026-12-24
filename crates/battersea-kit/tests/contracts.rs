@@ -7,7 +7,9 @@ use battersea_flow::{
     FlowParameterEditor, FlowParameterEditorKind,
 };
 use battersea_kit::conformance::{self, Case, Divergence, Fixture, PortAccess, Suite, EPOCH_MS};
-use battersea_kit::{Clock, Host, Kit, KitError, ManualClock, ReferenceHost, Versioned};
+use battersea_kit::{
+    reference::Shared, Clock, Host, Kit, KitError, ManualClock, ReferenceHost, Versioned,
+};
 use battersea_model::{Failure, Usage};
 use battersea_runtime::Run;
 use battersea_runtime::{
@@ -859,6 +861,18 @@ async fn the_reference_host_coordinates_the_passes_it_was_built_with() {
         counts.keys().map(ToString::to_string).collect::<Vec<_>>(),
         ["example.pass"]
     );
+}
+
+/// contracts/kits.md, Reference host: runs on one host share the kit's store and each keeps
+/// its own run state; a state made afresh shares nothing.
+#[test]
+fn runs_share_the_reference_store_and_keep_their_own_run_state() {
+    let first = Shared::new(vec!["seeded"], 1);
+    let second = first.another_run(2);
+    second.store().push("written by the second run");
+    assert_eq!(*first.store(), ["seeded", "written by the second run"]);
+    assert_eq!((first.run, second.run), (1, 2));
+    assert_eq!(*Shared::new(vec!["seeded"], 3).store(), ["seeded"]);
 }
 
 #[test]

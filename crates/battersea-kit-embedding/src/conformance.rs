@@ -331,7 +331,7 @@ pub fn suite() -> Suite<Op> {
 pub const REFERENCE: Reference<reference::State> = Reference {
     handlers: register_handlers,
     host: reference::host,
-    state: |host| reference::State::new(SCOPE, host.clock().clone()),
+    state: |host| reference::state(SCOPE, host.clock().clone()),
 };
 
 /// Plays every case of the embedding kit on [`REFERENCE`] and on `fixture`'s host and reports
