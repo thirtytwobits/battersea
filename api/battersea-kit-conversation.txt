@@ -1449,41 +1449,6 @@ pub fn battersea_kit_conversation::reference::ScriptedEngine::from(T) -> T
 impl<T> typenum::type_operators::Same for battersea_kit_conversation::reference::ScriptedEngine
 pub type battersea_kit_conversation::reference::ScriptedEngine::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::reference::ScriptedEngine where T: ?core::marker::Sized
-pub struct battersea_kit_conversation::reference::State
-pub battersea_kit_conversation::reference::State::run: battersea_kit_conversation::RunState<battersea_kit_conversation::reference::Extension>
-impl battersea_kit_conversation::reference::State
-pub fn battersea_kit_conversation::reference::State::another_run(&self, impl core::convert::Into<battersea_kit_conversation::TranscriptId>) -> Self
-pub fn battersea_kit_conversation::reference::State::engine(&self) -> alloc::rcs::arc::Arc<battersea_kit_conversation::reference::ScriptedEngine>
-pub fn battersea_kit_conversation::reference::State::new(impl core::convert::Into<battersea_kit_conversation::TranscriptId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
-pub fn battersea_kit_conversation::reference::State::store(&self) -> std::sync::poison::mutex::MutexGuard<'_, battersea_kit_conversation::reference::Store>
-impl core::marker::Freeze for battersea_kit_conversation::reference::State
-impl core::marker::Send for battersea_kit_conversation::reference::State
-impl core::marker::Sync for battersea_kit_conversation::reference::State
-impl core::marker::Unpin for battersea_kit_conversation::reference::State
-impl core::marker::UnsafeUnpin for battersea_kit_conversation::reference::State
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_conversation::reference::State
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_conversation::reference::State
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_conversation::reference::State where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_conversation::reference::State where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_conversation::reference::State where U: core::convert::From<T>
-pub fn battersea_kit_conversation::reference::State::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_conversation::reference::State where U: core::convert::Into<T>
-pub type battersea_kit_conversation::reference::State::Error = never
-pub fn battersea_kit_conversation::reference::State::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_conversation::reference::State where U: core::convert::TryFrom<T>
-pub type battersea_kit_conversation::reference::State::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_conversation::reference::State::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_kit_conversation::reference::State where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_conversation::reference::State::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_conversation::reference::State where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::reference::State::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_conversation::reference::State where T: ?core::marker::Sized
-pub fn battersea_kit_conversation::reference::State::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_kit_conversation::reference::State
-pub fn battersea_kit_conversation::reference::State::from(T) -> T
-impl<T> typenum::type_operators::Same for battersea_kit_conversation::reference::State
-pub type battersea_kit_conversation::reference::State::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_conversation::reference::State where T: ?core::marker::Sized
 pub struct battersea_kit_conversation::reference::Store
 pub battersea_kit_conversation::reference::Store::engine: alloc::rcs::arc::Arc<battersea_kit_conversation::reference::ScriptedEngine>
 pub battersea_kit_conversation::reference::Store::tools: battersea_kit_conversation::ToolPlan
@@ -1567,7 +1532,9 @@ impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusi
 pub fn battersea_kit_conversation::reference::commit(&mut battersea_runtime::state::Run<battersea_kit_conversation::reference::State>) -> core::result::Result<(), alloc::string::String>
 pub fn battersea_kit_conversation::reference::host(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<battersea_kit_conversation::reference::State>
 pub fn battersea_kit_conversation::reference::passes(&battersea_kit_conversation::compaction::Policy) -> alloc::vec::Vec<battersea_work::pass::Pass>
+pub fn battersea_kit_conversation::reference::state(impl core::convert::Into<battersea_kit_conversation::TranscriptId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> battersea_kit_conversation::reference::State
 pub type battersea_kit_conversation::reference::Extension = serde_json::value::Value
+pub type battersea_kit_conversation::reference::State = battersea_kit::reference::Shared<battersea_kit_conversation::reference::Store, battersea_kit_conversation::RunState<battersea_kit_conversation::reference::Extension>>
 pub mod battersea_kit_conversation::types
 pub enum battersea_kit_conversation::types::CallOutcome
 pub battersea_kit_conversation::types::CallOutcome::Cancelled

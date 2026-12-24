@@ -48,6 +48,9 @@
   kit's passes, and `set_budget`, `budget` and `ledger` are its spend. Each kit's
   `reference::Store` holds no coordinator, ledger or budget, `reference::passes` gives the
   kit's passes, and the conversation kit's `State::with_policy` is removed.
+- Each kit's `reference::State` is `battersea_kit::reference::Shared<Store, RunState>`, built
+  by `reference::state`. `State::new` takes the store and the run state, `another_run` takes
+  a run state, and the conversation kit's `State::engine` is removed.
 - `examples/kits` mounts both kits on one host and runs both suites. It replaces
   `examples/kit-conversation` and `examples/kit-embedding`, and `cargo xtask check` refuses a
   kit it does not mount.

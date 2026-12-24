@@ -433,40 +433,6 @@ pub fn battersea_kit_embedding::reference::LetterEmbedder::from(T) -> T
 impl<T> typenum::type_operators::Same for battersea_kit_embedding::reference::LetterEmbedder
 pub type battersea_kit_embedding::reference::LetterEmbedder::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::reference::LetterEmbedder where T: ?core::marker::Sized
-pub struct battersea_kit_embedding::reference::State
-pub battersea_kit_embedding::reference::State::run: battersea_kit_embedding::RunState<battersea_kit_embedding::reference::Extension>
-impl battersea_kit_embedding::reference::State
-pub fn battersea_kit_embedding::reference::State::another_run(&self, impl core::convert::Into<battersea_work::record::ScopeId>) -> Self
-pub fn battersea_kit_embedding::reference::State::new(impl core::convert::Into<battersea_work::record::ScopeId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> Self
-pub fn battersea_kit_embedding::reference::State::store(&self) -> std::sync::poison::mutex::MutexGuard<'_, battersea_kit_embedding::reference::Store>
-impl core::marker::Freeze for battersea_kit_embedding::reference::State
-impl core::marker::Send for battersea_kit_embedding::reference::State
-impl core::marker::Sync for battersea_kit_embedding::reference::State
-impl core::marker::Unpin for battersea_kit_embedding::reference::State
-impl core::marker::UnsafeUnpin for battersea_kit_embedding::reference::State
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_kit_embedding::reference::State
-impl core::panic::unwind_safe::UnwindSafe for battersea_kit_embedding::reference::State
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_kit_embedding::reference::State where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_kit_embedding::reference::State where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_kit_embedding::reference::State where U: core::convert::From<T>
-pub fn battersea_kit_embedding::reference::State::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_kit_embedding::reference::State where U: core::convert::Into<T>
-pub type battersea_kit_embedding::reference::State::Error = never
-pub fn battersea_kit_embedding::reference::State::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_kit_embedding::reference::State where U: core::convert::TryFrom<T>
-pub type battersea_kit_embedding::reference::State::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_kit_embedding::reference::State::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for battersea_kit_embedding::reference::State where T: 'static + ?core::marker::Sized
-pub fn battersea_kit_embedding::reference::State::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_kit_embedding::reference::State where T: ?core::marker::Sized
-pub fn battersea_kit_embedding::reference::State::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_kit_embedding::reference::State where T: ?core::marker::Sized
-pub fn battersea_kit_embedding::reference::State::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for battersea_kit_embedding::reference::State
-pub fn battersea_kit_embedding::reference::State::from(T) -> T
-impl<T> typenum::type_operators::Same for battersea_kit_embedding::reference::State
-pub type battersea_kit_embedding::reference::State::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_kit_embedding::reference::State where T: ?core::marker::Sized
 pub struct battersea_kit_embedding::reference::Store
 pub battersea_kit_embedding::reference::Store::embedder: alloc::rcs::arc::Arc<battersea_kit_embedding::reference::LetterEmbedder>
 pub battersea_kit_embedding::reference::Store::items: alloc::collections::btree::map::BTreeMap<battersea_work::record::ScopeId, alloc::collections::btree::map::BTreeMap<battersea_work::record::SubjectId, battersea_kit_embedding::Item<battersea_kit_embedding::reference::Extension>>>
@@ -504,7 +470,9 @@ pub fn battersea_kit_embedding::reference::commit(&mut battersea_runtime::state:
 pub fn battersea_kit_embedding::reference::host(battersea_runtime::registry::HandlerRegistry<battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>>, alloc::rcs::arc::Arc<battersea_model::clock::ManualClock>) -> battersea_kit::reference::ReferenceHost<battersea_kit_embedding::reference::State>
 pub fn battersea_kit_embedding::reference::nearest<'a, X: core::clone::Clone + 'a>(impl core::iter::traits::collect::IntoIterator<Item = &'a battersea_kit_embedding::Stored<X>>, &battersea_model::embedding::EmbeddingModel, &[f32], usize) -> alloc::vec::Vec<battersea_kit_embedding::Neighbour<X>>
 pub fn battersea_kit_embedding::reference::passes() -> alloc::vec::Vec<battersea_work::pass::Pass>
+pub fn battersea_kit_embedding::reference::state(impl core::convert::Into<battersea_work::record::ScopeId>, alloc::rcs::arc::Arc<dyn battersea_model::clock::Clock>) -> battersea_kit_embedding::reference::State
 pub type battersea_kit_embedding::reference::Extension = serde_json::value::Value
+pub type battersea_kit_embedding::reference::State = battersea_kit::reference::Shared<battersea_kit_embedding::reference::Store, battersea_kit_embedding::RunState<battersea_kit_embedding::reference::Extension>>
 pub mod battersea_kit_embedding::types
 pub struct battersea_kit_embedding::types::Embedding<X>
 pub battersea_kit_embedding::types::Embedding::extension: X

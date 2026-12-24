@@ -5,7 +5,7 @@
 //! vectors commit when its activation completes, without durability.
 use crate::{codes, distance, pass, Item, Neighbour, Port, RunState, Stored};
 use async_trait::async_trait;
-use battersea_kit::{ManualClock, ReferenceHost};
+use battersea_kit::{reference::Shared, ManualClock, ReferenceHost};
 use battersea_model::{
     report, Clock, Embedded, EmbeddingAdapter, EmbeddingModel, ErrorKind, Failure, TimingRecorder,
     Usage,
@@ -18,7 +18,7 @@ use std::{
     collections::BTreeMap,
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc, Mutex, MutexGuard, PoisonError,
+        Arc, Mutex, PoisonError,
     },
 };
 
@@ -38,36 +38,17 @@ pub struct Store {
     pub embedder: Arc<LetterEmbedder>,
 }
 
-/// The kit's state on the reference host: a store shared by every run on it and the run's
-/// own [`RunState`].
-pub struct State {
-    store: Arc<Mutex<Store>>,
-    pub run: RunState<Extension>,
-}
-impl State {
-    /// A run on `scope` with a store of its own, whose embedder is [`LetterEmbedder`] of
-    /// four components on `clock`.
-    pub fn new(scope: impl Into<ScopeId>, clock: Arc<dyn Clock>) -> Self {
-        Self {
-            store: Arc::new(Mutex::new(Store {
-                items: BTreeMap::new(),
-                vectors: BTreeMap::new(),
-                embedder: Arc::new(LetterEmbedder::new(4, clock)),
-            })),
-            run: RunState::new(scope.into()),
-        }
-    }
-    /// Another run on `scope`, sharing this state's store.
-    pub fn another_run(&self, scope: impl Into<ScopeId>) -> Self {
-        Self {
-            store: self.store.clone(),
-            run: RunState::new(scope.into()),
-        }
-    }
-    /// The store, locked.
-    pub fn store(&self) -> MutexGuard<'_, Store> {
-        self.store.lock().unwrap_or_else(PoisonError::into_inner)
-    }
+/// The kit's state on the reference host: the store and the run's own [`RunState`].
+pub type State = Shared<Store, RunState<Extension>>;
+/// A run on `scope` with a store of its own, whose embedder is [`LetterEmbedder`] of four
+/// components on `clock`.
+pub fn state(scope: impl Into<ScopeId>, clock: Arc<dyn Clock>) -> State {
+    let store = Store {
+        items: BTreeMap::new(),
+        vectors: BTreeMap::new(),
+        embedder: Arc::new(LetterEmbedder::new(4, clock)),
+    };
+    State::new(store, RunState::new(scope.into()))
 }
 
 /// Commits the run's staged vectors to its scope, each replacing its subject's earlier

@@ -588,7 +588,7 @@ pub fn suite() -> Suite<Op> {
 pub const REFERENCE: Reference<reference::State> = Reference {
     handlers: register_handlers,
     host: reference::host,
-    state: |host| reference::State::new(TRANSCRIPT, host.clock().clone()),
+    state: |host| reference::state(TRANSCRIPT, host.clock().clone()),
 };
 
 /// Plays every case of the conversation kit on [`REFERENCE`] and on `fixture`'s host and reports

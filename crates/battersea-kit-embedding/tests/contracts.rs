@@ -102,7 +102,7 @@ fn clock() -> Arc<dyn Clock> {
 
 /// A run on the suite's scope with a store of its own.
 fn fresh(host: &ReferenceHost<State>) -> State {
-    State::new(SCOPE, host.clock().clone())
+    reference::state(SCOPE, host.clock().clone())
 }
 
 /// One run of a flow on the reference host.
@@ -628,7 +628,7 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
     embedder.fail(false);
     let again = run(
         &host,
-        kit.another_run(SCOPE),
+        kit.another_run(RunState::new(SCOPE.into())),
         "again",
         &[],
         MAP,
@@ -713,7 +713,7 @@ async fn an_unchanged_text_is_not_embedded_again_and_a_changed_one_is() {
     assert_eq!(second.entries, [pass::entry(&SCOPE.into(), &"b".into())]);
     let ran = run(
         &host,
-        kit.another_run(SCOPE),
+        kit.another_run(RunState::new(SCOPE.into())),
         "second",
         &[],
         MAP,
@@ -911,7 +911,7 @@ async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_no
             codes::UNKNOWN_SUBJECT,
         ),
     ];
-    let mut run_kit = kit.another_run(SCOPE);
+    let mut run_kit = kit.another_run(RunState::new(SCOPE.into()));
     for (index, (assignment, embeddings, code)) in cases.into_iter().enumerate() {
         let vectors =
             json!({"model": letters(), "assignment": assignment, "embeddings": embeddings});
@@ -929,7 +929,7 @@ async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_no
         assert!(ran.state.state.run.staged.is_empty(), "case {index}");
         assert!(work.store().staged(&leased.id).await.unwrap().is_empty());
         assert!(held(&ran.state.state).is_empty());
-        run_kit = ran.state.state.another_run(SCOPE);
+        run_kit = ran.state.state.another_run(RunState::new(SCOPE.into()));
     }
 
     // The leased subject alone is staged.
@@ -959,7 +959,7 @@ async fn the_source_refuses_an_assignment_of_another_scope() {
     let leased = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
-        kit.another_run("elsewhere"),
+        kit.another_run(RunState::new("elsewhere".into())),
         "scope",
         &[],
         MAP,
@@ -1042,7 +1042,7 @@ async fn nearest_orders_subjects_by_distance_and_omits_vectors_of_another_model(
 
     let ran = run(
         &host,
-        ran.state.state.another_run(SCOPE),
+        ran.state.state.another_run(RunState::new(SCOPE.into())),
         "two",
         &[],
         &search(2),

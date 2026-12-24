@@ -18,7 +18,7 @@ use battersea_work::{Coordinator, MemoryStore, Pass};
 use std::{
     collections::{HashMap, HashSet},
     marker::PhantomData,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 /// The reference host's own refusal codes, beside the runtime's `error_codes`.
@@ -41,6 +41,33 @@ pub type LogicOutputs = dyn Fn(
 
 /// What a kit's port does to the run state when an activation completes.
 pub type Completion<X> = dyn Fn(&mut Run<X>) -> Result<(), String> + Send + Sync;
+
+/// A kit's state on the reference host: a store that every run on the host shares, and the
+/// run's own state.
+pub struct Shared<S, R> {
+    store: Arc<Mutex<S>>,
+    pub run: R,
+}
+impl<S, R> Shared<S, R> {
+    /// A run with a store of its own.
+    pub fn new(store: S, run: R) -> Self {
+        Self {
+            store: Arc::new(Mutex::new(store)),
+            run,
+        }
+    }
+    /// Another run, sharing this state's store.
+    pub fn another_run(&self, run: R) -> Self {
+        Self {
+            store: self.store.clone(),
+            run,
+        }
+    }
+    /// The store, locked.
+    pub fn store(&self) -> MutexGuard<'_, S> {
+        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 /// The spend a reference host has left to admit and has settled.
 #[derive(Default)]

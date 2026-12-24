@@ -348,7 +348,7 @@ async fn the_reference_port_stages_turns_and_commits_them_on_completion() {
     let host = host(&clock);
     let mut state = host.state(
         scheduler("stage"),
-        State::new("transcript", clock.clone() as Arc<dyn Clock>),
+        reference::state("transcript", clock.clone() as Arc<dyn Clock>),
     );
     host.seed(&mut state, "transcript".into(), vec![], None)
         .await
@@ -447,7 +447,7 @@ async fn a_completed_activation_commits_and_a_failed_one_does_not() {
     let host = host(&clock);
     let mut state = host.state(
         scheduler("commit"),
-        State::new("transcript", clock.clone() as Arc<dyn Clock>),
+        reference::state("transcript", clock.clone() as Arc<dyn Clock>),
     );
     host.stage(&mut state, Turn::text(Role::User, "hello", Value::Null))
         .await
@@ -472,7 +472,7 @@ async fn memory_is_the_summary_and_the_turns_after_it() {
     let host = host(&clock);
     let mut state = host.state(
         scheduler("memory"),
-        State::new("transcript", clock.clone() as Arc<dyn Clock>),
+        reference::state("transcript", clock.clone() as Arc<dyn Clock>),
     );
     let turns = ["one", "two", "three"]
         .map(|text| Turn::text(Role::User, text, Value::Null))
@@ -510,7 +510,7 @@ async fn the_reference_host_records_a_call_and_delivers_text() {
     let host = host(&clock);
     let mut state = host.state(
         scheduler("spend"),
-        State::new("transcript", clock.clone() as Arc<dyn Clock>),
+        reference::state("transcript", clock.clone() as Arc<dyn Clock>),
     );
     let usage = Usage {
         output_tokens: Some(4),
@@ -549,7 +549,7 @@ async fn the_reference_host_s_coordinator_holds_the_kit_s_passes() {
     let host = host(&clock);
     let state = host.state(
         scheduler("passes"),
-        State::new("transcript", clock.clone() as Arc<dyn Clock>),
+        reference::state("transcript", clock.clone() as Arc<dyn Clock>),
     );
     let work = host.work(&state);
     let passes: Vec<_> = work
@@ -1271,7 +1271,7 @@ async fn compacting(
     let transcript = TranscriptId::from("transcript");
     let mut state = host.state(
         scheduler("compacting"),
-        State::new("transcript", clock.clone() as Arc<dyn Clock>),
+        reference::state("transcript", clock.clone() as Arc<dyn Clock>),
     );
     host.seed(
         &mut state,

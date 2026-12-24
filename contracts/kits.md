@@ -36,7 +36,7 @@ A kit defines what is its own and takes the rest from `battersea-kit`.
 | `RunState` and its `STATE_VERSION` | `Versioned`, the versioned form of the state |
 | Its node handlers | `node::token`, `node::record`, `node::render`, `node::refused` and the `text` helpers |
 | `Port`: its extension, its run state and its own operations | `Host`: the coordinator of the kits' work, and spend |
-| `reference::State`, `reference::passes`, `reference::host` and the port over them | `ReferenceHost`, with its coordinator, budget and ledger |
+| `reference::Store`, `reference::state`, `reference::passes`, `reference::host` and the port over them | `ReferenceHost`, with its coordinator, budget and ledger; `reference::Shared` |
 | For its suite: `Probe`, `Snapshot`, `Op`, `Access`, its cases, `suite`, `REFERENCE` and `run` | `conformance`: `Suite`, `Case`, `flow`, `Reference`, `Aliases`, `with_tokens`, `lease`, `observed`, `message` and the harness |
 
 ## Names
@@ -116,7 +116,9 @@ and whose clock is a `ManualClock`. Its coordinator is over `battersea_work::Mem
 holds the passes a kit builds it `with_passes`. It admits a reservation whose input and output
 tokens are within its budget, takes them from the budget, and keeps each settled reservation
 with its usage in a ledger; a host without a budget admits every reservation. A kit implements
-its port for `ReferenceHost<reference::State>`. The reference host is the kit's own test host and the oracle
+its port for `ReferenceHost<reference::State>`, where `State` is
+`battersea_kit::reference::Shared<Store, RunState>`: the kit's store, which every run on the
+host shares, and the run's own state. The reference host is the kit's own test host and the oracle
 its conformance suite compares against. It makes no durable commitment and has no checkpoints.
 A kit that registers parameter datatypes builds the reference host `with_registry`, so its
 automation writes convert as an application's registry does.
@@ -213,7 +215,7 @@ kits do not depend on it; the application composes it beside them.
 |---|---|
 | Names | `Kit::check` refuses a handler id, token type or class name outside the namespace; accepts the generic kit's vocabulary |
 | Port independence | The example host mounts both kits and one run reaches both ports; neither kit compiles against the other |
-| Host | The reference host admits a reservation within its budget, refuses one beyond it with `kit.spend_refused` and keeps what is settled; its coordinator holds the passes it was built with |
+| Host | The reference host admits a reservation within its budget, refuses one beyond it with `kit.spend_refused` and keeps what is settled; its coordinator holds the passes it was built with; runs share a kit's store and each keeps its own run state |
 | Extension | Records round-trip the application's extension; the reference host accepts any extension |
 | Scaffold | A kit's run state round-trips its versioned form and another version is refused; a coordinator's refusal of an assignment is the kit's recoverable code and any other is internal; a suite registers the shared vocabulary for a kit other than the generic kit |
 | Reference host | Every contract clause passes on `ReferenceHost`; no test reads the wall clock |
