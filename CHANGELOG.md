@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.36.0
 
 ### Breaking
 
+- Battersea builds on Clapham 0.12.0. Hosts that share Clapham types with Battersea must
+  use the same `v0.12.0` Git tag. Await `McpConnection::close` before reaping a child.
 - Every model call returns a `battersea_model::CallReport`: its origin, exchange, usage and
   timing. A chat stream carries one `EngineTextStreamEvent::Report` for each provider request
   and `MediaRenderResult` holds `report`. See
@@ -17,9 +19,8 @@
   emits no empty usage event at a turn's start. The tool loop and the OpenAI background
   streams announce each request's timing with `RequestFinished`, which the registry reports.
 - `EngineAdapter::count_text_stream_input_tokens` is `count_tokens` and returns `Usage`.
-- `TimingRecorder::report` takes no origin. An adapter supplies a report's exchange, usage and
-  timing, and the `ProviderRegistry` that builds the adapter names the origin on its reports
-  and failures. `EmbeddingModel::origin` and `MediaBackendConfig::origin` are removed.
+- An adapter supplies a report's exchange, usage and timing, and the `ProviderRegistry` that
+  builds the adapter names the origin on its reports and failures.
 - The Responses checkpoint codec is version 2: the checkpoint of a pending background response
   states when it was created, and the turn that completes it is timed from then. A version 1
   checkpoint is refused.
@@ -36,33 +37,26 @@
 - The conversation kit's `CallStatus::usage` is `battersea_model::Usage` and `CallRecord`
   gains `reports`. The kit reads usage from the stream's `Report` events.
 - `battersea_model::Reservation` is the reservation a host returns, and its estimate is a
-  `Usage`. Each kit's `SpendEstimate` and `Reservation` are removed. `RunState::STATE_VERSION`
-  is 3 in the conversation kit and 2 in the embedding kit; resume refuses a run stored under
-  an earlier version.
+  `Usage`. The conversation kit's `SpendEstimate` and `Reservation` are removed, and its
+  `RunState::STATE_VERSION` is 3; resume refuses a run stored under an earlier version.
 - `battersea_kit::Host` is what an application supplies once for every kit it mounts: `type
   Work`, `work`, `reserve` and `settle`. Each kit's `Port` extends it and declares none of
-  them. A refused reservation is `kit.spend_refused`; `conversation.spend_refused` and
-  `embedding.spend_refused` are removed. A node holds a reservation in the run state until
-  the host has settled it.
+  them. A refused reservation is `kit.spend_refused`; `conversation.spend_refused` is
+  removed. A node holds a reservation in the run state until the host has settled it.
 - `battersea_kit::ReferenceHost` implements `Host`: `with_passes` gives its coordinator a
-  kit's passes, and `set_budget`, `budget` and `ledger` are its spend. Each kit's
-  `reference::Store` holds no coordinator, ledger or budget, `reference::passes` gives the
-  kit's passes, and the conversation kit's `State::with_policy` is removed.
-- Each kit's `reference::State` is `battersea_kit::reference::Shared<Store, RunState>`, built
-  by `reference::state`. `State::new` takes the store and the run state, `another_run` takes
-  a run state, and the conversation kit's `State::engine` is removed.
+  kit's passes, and `set_budget`, `budget` and `ledger` are its spend. The conversation
+  kit's `reference::Store` holds no ledger or budget, and `reference::passes` gives the kit's
+  passes.
+- The conversation kit's `reference::State` is
+  `battersea_kit::reference::Shared<Store, RunState>`, built by `reference::state`.
+  `State::new` takes the store and the run state, `another_run` takes a run state, and
+  `State::engine` is removed.
 - `examples/kits` mounts both kits on one host and runs both suites. It replaces
-  `examples/kit-conversation` and `examples/kit-embedding`, and `cargo xtask check` refuses a
-  kit it does not mount.
+  `examples/kit-conversation`, and `cargo xtask check` refuses a kit it does not mount.
 - `Price::ceiling` takes a reservation's estimate as `Usage`.
-- `battersea-kit` supplies what both kits wrote, and depends on `battersea-work`: `Options`,
-  `Versioned`, `schema::of` and `schema::register`, `node::token`, `node::record`,
-  `node::render` and `node::refused` and, for a suite,
-  `Suite::new`, `Suite::register`, `Case::new`, `Reference`, `Aliases`, and
-  `conformance::flow`, `with_tokens`, `lease`, `observed` and `message`.
-  [The kit standard](contracts/kits.md) lists what a kit defines itself.
-- Each kit's `Options` is `battersea_kit::Options`. `RunState::STATE_VERSION`, `to_versioned`
-  and `from_versioned` are `battersea_kit::Versioned`'s, so a caller imports the trait.
+- The conversation kit's `Options` is `battersea_kit::Options`. `RunState::STATE_VERSION`,
+  `to_versioned` and `from_versioned` are `battersea_kit::Versioned`'s, so a caller imports
+  the trait.
 - `Suite::register_token_types` takes `&Options`, and `Suite::register` replaces each kit's
   `conformance::register_for_suite`. Each kit's `conformance::ReferenceFixture` and
   `reference_host` are the constant `conformance::REFERENCE`. The kits' re-exports of the
@@ -73,7 +67,7 @@
   `H::Error` returns `Error`. `Error::recovery_required` is `Error::interrupted`.
 - A handler classifies a recoverable node failure by raising it with `Error::recoverable`.
   `ExecutionError::recoverable_node_failure` is removed: no host classifies a refusal by its
-  reason. Both kits raise their own codes this way.
+  reason. Kits raise their own codes this way.
 - `battersea_runtime::Run<X>` is a host's run state. `battersea_kit::reference::ReferenceState`
   is removed, and the kit's state is at `state` where it was at `kit`.
 - `ExecutionHost::registry` is required: the datatype registry automation writes convert
@@ -92,8 +86,8 @@
   `assignment_ended`.
 - `Summary.job` is `Summary.assignment`, `Revision` gains `assignment`, the activation value
   `job` is `assignment` and `conversation.unknown_job` is `conversation.unknown_assignment`.
-- `conformance::Probe::seed_job` and `Snapshot.jobs` are removed. The suite leases entries
-  and reads them through the port's coordinator.
+- The conversation kit's `conformance::Probe::seed_job` and `Snapshot.jobs` are removed. The
+  suite leases entries and reads them through the host's coordinator.
 
 ### Added
 
@@ -101,24 +95,25 @@
   coordinator's assignment leases, stage each vector for the application to commit and find
   the stored vectors nearest a query, over the application's texts, embedding model, spend
   and vector store. See [the embedding kit contract](contracts/kit-embedding.md).
-- `EmbeddingAdapter::batch_limit` is the most texts one call to `embed` takes, and
-  `EmbeddingAdapter::count_tokens` states the tokens the model reads for a batch. The local
-  provider counts with the model's tokeniser; the mock estimates a token for every four
-  characters. `embed` returns the vectors with the call's report, and the embedding kit
-  settles a call with the tokens that report states.
 - `ProviderRegistry::register_embedding` and `create_embedding` build an embedding adapter
   from an `EmbeddingBackendConfig`. The backend's deadline bounds each call on the host's
   clock, and each report and failure names the backend. `MockEmbeddingAdapter::provider` and
   `LocalEmbeddingAdapter::provider` are the providers' registrations.
 - `PriceCatalogue::from_litellm_json` imports embedding prices beside chat prices.
-- `battersea_kit::schema::embed_extension` places an application's extension schema in a
-  kit record's schema.
-- `battersea_model::EmbeddingAdapter` turns a batch of texts into one vector for each, and
-  reports its model's identifier and dimension. `battersea-providers` supplies
-  `MockEmbeddingAdapter` and, behind the `local-embedding` feature, `LocalEmbeddingAdapter`,
-  which runs a Model2Vec model from files the host supplies with no network call and yields
-  to the host after every 64 texts. See
-  [the embeddings contract](contracts/embeddings.md).
+- `battersea-kit` supplies what kits share, and depends on `battersea-work`: `Options`,
+  `Versioned`, `schema::of`, `schema::register` and `schema::embed_extension`, `node::token`,
+  `node::record`, `node::render` and `node::refused` and, for a suite, `Suite::new`,
+  `Suite::register`, `Case::new`, `Reference`, `Aliases`, and `conformance::flow`,
+  `with_tokens`, `lease`, `observed` and `message`. [The kit standard](contracts/kits.md)
+  lists what a kit defines itself.
+- `battersea_model::EmbeddingAdapter` turns a batch of texts into one vector for each, with
+  the call's report, and states its model's identifier and dimension. `batch_limit` is the
+  most texts one call to `embed` takes, and `count_tokens` states the tokens the model reads
+  for a batch. `battersea-providers` supplies `MockEmbeddingAdapter`, which estimates a token
+  for every four characters, and, behind the `local-embedding` feature,
+  `LocalEmbeddingAdapter`, which runs a Model2Vec model from files the host supplies with no
+  network call, counts with the model's tokeniser and yields to the host after every 64
+  texts. See [the embeddings contract](contracts/embeddings.md).
 - `battersea-work` assigns work to runs over time: passes with on-change, threshold and idle
   due policies, entries, leased assignments, staleness on a changed recipe or digest, and a
   `Store` trait with an in-memory store and a conformance suite. See
@@ -129,15 +124,7 @@
 
 ### Documentation
 
-- The work coordinator, embeddings, conversation kit and embedding kit contracts are marked
-  implemented.
-
-## 0.36.0
-
-### Breaking
-
-- Battersea builds on Clapham 0.12.0. Hosts that share Clapham types with Battersea must
-  use the same `v0.12.0` Git tag. Await `McpConnection::close` before reaping a child.
+- The conversation kit contract is marked implemented.
 
 ## 0.35.0
 
