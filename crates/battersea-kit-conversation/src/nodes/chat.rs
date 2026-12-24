@@ -222,9 +222,13 @@ async fn record_call<H: Port>(
         .iter()
         .find(|reservation| reservation.node == node)
         .cloned();
+    // The reservation stays open in the run state until the host has settled it.
     if let Some(reservation) = &reservation {
         host.settle(runtime, reservation.clone(), status.usage.clone())
             .await?;
+        H::run_state(runtime)
+            .reservations
+            .retain(|open| open.id != reservation.id);
     }
     let finished_at = now(host)?;
     host.record_call(
@@ -338,16 +342,13 @@ impl<H: Port> NodeHandler<H> for ChatHandler {
                     .with_context("budget", budget),
             ));
         }
-        host.reserve(
-            runtime,
-            &node.id,
-            Usage {
-                input_tokens: Some(input_tokens),
-                output_tokens: Some(max_output_tokens),
-                ..Usage::default()
-            },
-        )
-        .await?;
+        let estimate = Usage {
+            input_tokens: Some(input_tokens),
+            output_tokens: Some(max_output_tokens),
+            ..Usage::default()
+        };
+        let reservation = host.reserve(runtime, &node.id, estimate).await?;
+        H::run_state(runtime).reservations.push(reservation);
         match engine.stream_text(request).await {
             Ok(stream) => {
                 host.start_provider(runtime, &node.id, provider_events(stream, started_at))

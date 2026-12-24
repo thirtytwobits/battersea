@@ -37,8 +37,6 @@ pub const KIT: battersea_kit::Kit = battersea_kit::Kit {
 
 /// The kit's recoverable node failure codes and the port's refusal codes.
 pub mod codes {
-    /// The port refused a spend reservation; nothing was dispatched.
-    pub const SPEND_REFUSED: &str = "embedding.spend_refused";
     /// The embedding adapter failed, or returned a batch the interface refuses.
     pub const PROVIDER_FAILED: &str = "embedding.provider_failed";
     /// An assignment that is not open, is not of the kit's pass or the run's scope, or does

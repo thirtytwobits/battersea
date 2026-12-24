@@ -3,7 +3,7 @@
 use battersea_flow::registry::Registry;
 use battersea_kit::{
     conformance::{play, Case, Outcome, Played, EPOCH_MS},
-    Clock, KitError, ManualClock, ReferenceHost,
+    Clock, Host, KitError, ManualClock, ReferenceHost,
 };
 use battersea_kit_conversation::{
     codes,
@@ -505,48 +505,21 @@ async fn memory_is_the_summary_and_the_turns_after_it() {
 }
 
 #[tokio::test]
-async fn spend_is_reserved_settled_and_refused_beyond_the_budget() {
+async fn the_reference_host_records_a_call_and_delivers_text() {
     let clock = Arc::new(ManualClock::new(EPOCH_MS));
     let host = host(&clock);
     let mut state = host.state(
         scheduler("spend"),
         State::new("transcript", clock.clone() as Arc<dyn Clock>),
     );
-    state.state.store().budget = Some(100);
-    let estimate = Usage {
-        input_tokens: Some(60),
-        output_tokens: Some(10),
-        ..Usage::default()
-    };
-    let reservation = host
-        .reserve(&mut state, "chat", estimate.clone())
-        .await
-        .unwrap();
-    assert_eq!(
-        state.state.run.reservations,
-        std::slice::from_ref(&reservation)
-    );
-    let refused = host
-        .reserve(&mut state, "chat", estimate)
-        .await
-        .unwrap_err();
-    assert_eq!(refused.reason_code(), Some(codes::SPEND_REFUSED));
     let usage = Usage {
         output_tokens: Some(4),
         ..Usage::input(60)
     };
-    host.settle(&mut state, reservation.clone(), usage.clone())
+    let reservation = host
+        .reserve(&mut state, "chat", usage.clone())
         .await
         .unwrap();
-    assert!(state.state.run.reservations.is_empty());
-    assert_eq!(
-        state.state.store().ledger,
-        [(reservation.clone(), usage.clone())]
-    );
-    assert!(host
-        .settle(&mut state, reservation.clone(), usage.clone())
-        .await
-        .is_err());
     host.record_call(
         &mut state,
         CallRecord {
@@ -1015,6 +988,36 @@ async fn a_request_at_the_budget_is_dispatched_and_one_token_over_it_is_not() {
     assert_eq!(signals(&over, "chat"), ["over_budget"]);
 }
 
+/// contracts/kit-conversation.md, Spend: a refused reservation dispatches nothing.
+#[tokio::test]
+async fn a_refused_reservation_fails_the_chat_node_and_dispatches_nothing() {
+    // The request of `chat-stream` counts thirteen input tokens.
+    let short = battersea_kit::conformance::Reference {
+        host: |handlers, clock| {
+            let host = reference::host(handlers, clock);
+            host.set_budget(Some(12));
+            host
+        },
+        ..REFERENCE
+    };
+    let suite = suite();
+    let case = suite
+        .cases
+        .iter()
+        .find(|case| case.name == "chat-stream")
+        .unwrap();
+    let refused = play(&suite, &short, case, &Access).await.unwrap();
+    assert!(failed_with(
+        &refused.outcome,
+        "invalid_request",
+        battersea_kit::codes::SPEND_REFUSED
+    ));
+    assert_eq!(refused.state["calls"], json!([]));
+    assert_eq!(refused.state["reservations"], json!([]));
+    assert_eq!(refused.state["deliveries"], json!([]));
+    assert!(emitted(&refused, "chat", "reply").is_empty());
+}
+
 #[tokio::test]
 async fn tool_calls_beyond_the_round_limit_fail_the_call_as_exhausted() {
     let exhausted = played_with("chat-tools", |case| {
@@ -1262,11 +1265,13 @@ async fn compacting(
     battersea_runtime::Run<State>,
     TranscriptId,
 ) {
-    let host = host(clock);
+    let host = ReferenceHost::new(RegistryBuilder::default().build(), clock.clone())
+        .with_passes(reference::passes(policy))
+        .with_completion(reference::commit);
     let transcript = TranscriptId::from("transcript");
     let mut state = host.state(
         scheduler("compacting"),
-        State::with_policy("transcript", clock.clone() as Arc<dyn Clock>, policy),
+        State::new("transcript", clock.clone() as Arc<dyn Clock>),
     );
     host.seed(
         &mut state,

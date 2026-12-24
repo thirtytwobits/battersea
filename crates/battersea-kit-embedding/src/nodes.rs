@@ -200,26 +200,28 @@ impl<H: Port> NodeHandler<H> for EmbedHandler {
                 counted.map_err(|failure| Error::recoverable(codes::PROVIDER_FAILED, failure))?,
             );
             let reservation = host.reserve(runtime, &node.id, estimate.clone()).await?;
+            H::run_state(runtime).reservations.push(reservation.clone());
             let embedded = match embedder.embed(&texts).await {
                 Ok(embedded) => {
                     check_embeddings(&model, texts.len(), &embedded.vectors).map(|()| embedded)
                 }
                 Err(failure) => Err(failure),
             };
-            let vectors = match embedded {
-                Ok(embedded) => {
-                    // The call's report settles it. The count stands where the report
-                    // states no tokens read.
-                    let mut usage = estimate;
-                    usage.update(embedded.report.usage);
-                    host.settle(runtime, reservation, usage).await?;
-                    embedded.vectors
-                }
-                Err(failure) => {
-                    host.settle(runtime, reservation, Usage::default()).await?;
-                    return Err(Error::recoverable(codes::PROVIDER_FAILED, failure));
-                }
-            };
+            // The call's report settles it. The count stands where the report states no
+            // tokens read, and a call that failed states no usage.
+            let mut usage = Usage::default();
+            if let Ok(embedded) = &embedded {
+                usage = estimate;
+                usage.update(embedded.report.usage.clone());
+            }
+            // The reservation stays open in the run state until the host has settled it.
+            host.settle(runtime, reservation.clone(), usage).await?;
+            H::run_state(runtime)
+                .reservations
+                .retain(|open| open.id != reservation.id);
+            let vectors = embedded
+                .map_err(|failure| Error::recoverable(codes::PROVIDER_FAILED, failure))?
+                .vectors;
             embeddings.extend(items.iter().zip(vectors).map(|(item, vector)| Embedding {
                 subject: item.subject.clone(),
                 vector,

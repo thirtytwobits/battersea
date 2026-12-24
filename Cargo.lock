@@ -1927,28 +1927,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "kit-conversation-example"
+name = "kits-example"
 version = "0.36.0"
 dependencies = [
  "async-trait",
  "battersea-flow",
  "battersea-kit",
  "battersea-kit-conversation",
- "battersea-model",
- "battersea-runtime",
- "battersea-work",
- "serde_json",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "kit-embedding-example"
-version = "0.36.0"
-dependencies = [
- "async-trait",
- "battersea-flow",
- "battersea-kit",
  "battersea-kit-embedding",
  "battersea-model",
  "battersea-providers",

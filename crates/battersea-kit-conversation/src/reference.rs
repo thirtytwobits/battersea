@@ -1,8 +1,8 @@
 //! Copyright (c) Scott A Dixon
 //!
-//! The port on the kit's reference host: transcripts in memory, a scripted engine, a spend
-//! ledger and a work coordinator over an in-memory store, on the host's manual clock. A run's staged turns commit when its activation
-//! completes, without durability.
+//! The port on the kit's reference host: transcripts in memory and a scripted engine, on
+//! the host's manual clock, beside the coordinator and spend the reference host supplies.
+//! A run's staged turns commit when its activation completes, without durability.
 use crate::{
     codes,
     compaction::{self, Policy},
@@ -13,11 +13,11 @@ use battersea_kit::{ManualClock, ReferenceHost};
 use battersea_model::{
     report, sleep, utc_now, Clock, EngineAdapter, EngineAdapterDebugContext, EngineLocalToolCall,
     EngineTextStream, EngineTextStreamEvent, EngineTextStreamRequest, ErrorKind, Failure, Origin,
-    Reservation, StopClass, TimingRecorder, ToolCallEvidence, ToolCallOutcome, ToolCode, Usage,
+    StopClass, TimingRecorder, ToolCallEvidence, ToolCallOutcome, ToolCode, Usage,
 };
 use battersea_runtime::Run;
 use battersea_runtime::{Error, HandlerRegistry};
-use battersea_work::{Coordinator, Digest, MemoryStore};
+use battersea_work::{Digest, Pass};
 use futures_util::stream;
 use serde_json::Value;
 use std::{
@@ -39,12 +39,6 @@ pub struct Transcript {
 /// What the reference host holds across runs.
 pub struct Store {
     pub transcripts: BTreeMap<TranscriptId, Transcript>,
-    /// The coordinator of the kit's passes.
-    pub work: Arc<Coordinator<MemoryStore>>,
-    /// Settled reservations with the usage that settled them.
-    pub ledger: Vec<(Reservation, Usage)>,
-    /// Tokens the host still lets runs reserve; `None` is unbounded.
-    pub budget: Option<u64>,
     pub tools: ToolPlan,
     pub engine: Arc<ScriptedEngine>,
     next: u64,
@@ -75,30 +69,11 @@ pub struct State {
     pub run: RunState<Extension>,
 }
 impl State {
-    /// A run on `transcript` with a store of its own, whose engine and coordinator read
-    /// `clock`. The compaction pass has no threshold of its own.
+    /// A run on `transcript` with a store of its own, whose engine reads `clock`.
     pub fn new(transcript: impl Into<TranscriptId>, clock: Arc<dyn Clock>) -> Self {
-        Self::with_policy(transcript, clock, &Policy::default())
-    }
-    /// A run on `transcript` with a store of its own, whose compaction pass is under
-    /// `policy`.
-    pub fn with_policy(
-        transcript: impl Into<TranscriptId>,
-        clock: Arc<dyn Clock>,
-        policy: &Policy,
-    ) -> Self {
-        let passes = vec![
-            compaction::pass(policy, Digest::of([compaction::PASS])),
-            compaction::refinement_pass(Digest::of([compaction::REFINEMENT_PASS])),
-        ];
-        let work = Coordinator::new(MemoryStore::default(), clock.clone(), passes)
-            .expect("the kit's passes");
         Self {
             store: Arc::new(Mutex::new(Store {
                 transcripts: BTreeMap::new(),
-                work: Arc::new(work),
-                ledger: vec![],
-                budget: None,
                 tools: ToolPlan::default(),
                 engine: Arc::new(ScriptedEngine::new(clock)),
                 next: 0,
@@ -138,18 +113,28 @@ pub fn commit(state: &mut Run<State>) -> Result<(), String> {
     Ok(())
 }
 
-/// A reference host whose port is this module's, committing staged turns on completion.
+/// The kit's passes, the compaction pass under `policy`, as a host's coordinator holds them.
+pub fn passes(policy: &Policy) -> Vec<Pass> {
+    vec![
+        compaction::pass(policy, Digest::of([compaction::PASS])),
+        compaction::refinement_pass(Digest::of([compaction::REFINEMENT_PASS])),
+    ]
+}
+
+/// A reference host whose port is this module's, coordinating the kit's passes with no
+/// compaction threshold and committing staged turns on completion.
 pub fn host(
     handlers: HandlerRegistry<ReferenceHost<State>>,
     clock: Arc<ManualClock>,
 ) -> ReferenceHost<State> {
-    ReferenceHost::new(handlers, clock).with_completion(commit)
+    ReferenceHost::new(handlers, clock)
+        .with_passes(passes(&Policy::default()))
+        .with_completion(commit)
 }
 
 #[async_trait]
 impl Port for ReferenceHost<State> {
     type Extension = Extension;
-    type Work = MemoryStore;
     fn run_state(state: &mut Self::State) -> &mut RunState<Extension> {
         &mut state.state.run
     }
@@ -263,47 +248,9 @@ impl Port for ReferenceHost<State> {
     fn tool_plan(&self, state: &Self::State, _node: &str) -> Result<ToolPlan, Error> {
         Ok(state.state.store().tools.clone())
     }
-    async fn reserve(
-        &self,
-        state: &mut Self::State,
-        node: &str,
-        estimate: Usage,
-    ) -> Result<Reservation, Error> {
-        let total = estimate.input_tokens.unwrap_or(0) + estimate.output_tokens.unwrap_or(0);
-        let id = {
-            let mut store = state.state.store();
-            if let Some(budget) = store.budget {
-                if total > budget {
-                    return Err(Error::recoverable(
-                        codes::SPEND_REFUSED,
-                        Failure::from("Tokens exceed the budget the host allows.")
-                            .with_context("tokens", total)
-                            .with_context("budget", budget),
-                    ));
-                }
-                store.budget = Some(budget - total);
-            }
-            format!("reservation-{}", store.next())
-        };
-        let open = &mut state.state.run.reservations;
-        Ok(battersea_kit::spend::open(open, id, node, estimate))
-    }
-    async fn settle(
-        &self,
-        state: &mut Self::State,
-        reservation: Reservation,
-        usage: Usage,
-    ) -> Result<(), Error> {
-        battersea_kit::spend::close(&mut state.state.run.reservations, &reservation)?;
-        state.state.store().ledger.push((reservation, usage));
-        Ok(())
-    }
     async fn record_call(&self, state: &mut Self::State, record: CallRecord) -> Result<(), Error> {
         state.state.run.calls.push(record);
         Ok(())
-    }
-    fn work(&self, state: &Self::State) -> Arc<Coordinator<MemoryStore>> {
-        state.state.store().work.clone()
     }
     async fn deliver(&self, state: &mut Self::State, text: String) -> Result<(), Error> {
         state.state.run.deliveries.push(text);

@@ -242,16 +242,14 @@ fn boundaries(root: &Path) -> Result<()> {
             ));
         }
     }
+    let example_host = fs::read_to_string(root.join("examples/kits/Cargo.toml"))?;
     for kit in kit_names(&metadata) {
         if !root.join(format!("contracts/kit-{kit}.md")).is_file() {
             errors.push(format!("kit {kit} needs contracts/kit-{kit}.md"));
         }
-        if !root
-            .join(format!("examples/kit-{kit}/Cargo.toml"))
-            .is_file()
-        {
+        if !example_host.contains(&format!("battersea-kit-{kit} =")) {
             errors.push(format!(
-                "kit {kit} needs an example host under examples/kit-{kit}"
+                "kit {kit} needs mounting on the example host under examples/kits"
             ));
         }
     }
@@ -422,7 +420,7 @@ fn package(root: &Path) -> Result<()> {
             return Err(format!("{name} package licence differs from release.json").into());
         }
     }
-    let mut examples = [
+    let examples = [
         "catalogue",
         "custom-node",
         "backend",
@@ -430,14 +428,12 @@ fn package(root: &Path) -> Result<()> {
         "editor-server",
         "mcp",
         "ops",
-    ]
-    .map(String::from)
-    .to_vec();
-    examples.extend(kit_names(&metadata).iter().map(|kit| format!("kit-{kit}")));
-    for example in &examples {
-        let example = example.as_str();
-        // A kit's example host runs the kit's conformance suite against the packaged crate.
-        let conformance = example == "custom-node" || example.starts_with("kit-");
+        "kits",
+    ];
+    for example in examples {
+        // The kits' example host runs each kit's conformance suite against the packaged
+        // crates.
+        let conformance = matches!(example, "custom-node" | "kits");
         let consumer = unpack_root.path().join(example);
         fs::create_dir_all(consumer.join("src"))?;
         let tokio_features = if matches!(example, "mcp" | "ops") {

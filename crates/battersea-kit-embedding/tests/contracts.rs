@@ -202,9 +202,9 @@ fn item(subject: &str, text: &str, extension: Value) -> (SubjectId, Item<Value>)
 }
 
 /// Holds `texts` as the scope's subjects and tells the coordinator each changed.
-async fn hold(state: &State, texts: &[(&str, &str)]) {
+async fn hold(host: &ReferenceHost<State>, state: &State, texts: &[(&str, &str)]) {
     let scope = ScopeId::from(SCOPE);
-    let work = state.store().work.clone();
+    let work = host.coordinator().clone();
     for (subject, text) in texts {
         state
             .store()
@@ -229,9 +229,9 @@ fn held(state: &State) -> Vec<String> {
 }
 
 /// The state of each of the pass's entries, by subject.
-async fn entries(state: &State) -> Vec<(String, EntryState)> {
-    let work = state.store().work.clone();
-    work.store()
+async fn entries(host: &ReferenceHost<State>) -> Vec<(String, EntryState)> {
+    host.coordinator()
+        .store()
         .entries(&PassName::from(pass::PASS))
         .await
         .unwrap()
@@ -321,8 +321,8 @@ fn model_facing_text_has_the_two_blocks_and_the_references_to_them() {
 async fn the_text_the_model_embeds_is_the_manifests_rendering_of_the_item() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a")]).await;
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
@@ -499,8 +499,8 @@ async fn the_letter_embedder_counts_bytes_and_refuses_more_than_its_limit() {
 async fn a_map_pass_embeds_its_assignment_and_its_vectors_are_done_only_when_the_run_commits() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a"), ("b", "ab"), ("c", "b")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a"), ("b", "ab"), ("c", "b")]).await;
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     assert_eq!(leased.id, AssignmentId::from(assignment("a").as_str()));
     assert_eq!(leased.entries.len(), 3);
@@ -527,14 +527,14 @@ async fn a_map_pass_embeds_its_assignment_and_its_vectors_are_done_only_when_the
     // One call, reserved for the four tokens counted and settled with the tokens it read.
     assert_eq!(kit.store().embedder.calls(), [3]);
     assert!(kit.run.reservations.is_empty());
-    let ledger = kit.store().ledger.clone();
+    let ledger = host.ledger();
     assert_eq!(ledger.len(), 1);
     assert_eq!(ledger[0].0.estimate, Usage::input(4));
     assert_eq!(ledger[0].1.input_tokens, Some(4));
 
     // The entries stay leased, their outputs staged, until the application reports the
     // run committed.
-    assert!(entries(kit)
+    assert!(entries(&host)
         .await
         .iter()
         .all(|(_, state)| *state == EntryState::Assigned));
@@ -586,8 +586,8 @@ async fn a_staged_vector_reaches_the_store_on_completion_and_not_before() {
 async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a"), ("b", "ab")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a"), ("b", "ab")]).await;
+    let work = host.coordinator().clone();
     let embedder = kit.store().embedder.clone();
     let first = work.next().await.unwrap().unwrap();
 
@@ -609,7 +609,7 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
     assert!(work.store().staged(&first.id).await.unwrap().is_empty());
     // The failed call's reservation is settled with no usage.
     assert!(kit.run.reservations.is_empty());
-    assert_eq!(kit.store().ledger[0].1, Usage::default());
+    assert_eq!(host.ledger()[0].1, Usage::default());
 
     let released = work
         .assignment_ended(&first.id, Ended::Abandoned)
@@ -649,8 +649,8 @@ async fn a_failed_run_leaves_no_vector_and_its_subjects_are_assigned_again() {
 async fn a_failed_token_count_fails_the_run_before_anything_is_reserved_or_embedded() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a"), ("b", "ab")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a"), ("b", "ab")]).await;
+    let work = host.coordinator().clone();
     let embedder = kit.store().embedder.clone();
     let leased = work.next().await.unwrap().unwrap();
 
@@ -669,7 +669,7 @@ async fn a_failed_token_count_fails_the_run_before_anything_is_reserved_or_embed
     let kit = &ran.state.state;
     assert!(embedder.calls().is_empty());
     assert!(kit.run.reservations.is_empty());
-    assert!(kit.store().ledger.is_empty());
+    assert!(host.ledger().is_empty());
     assert!(kit.run.staged.is_empty());
     assert!(held(kit).is_empty());
     assert!(work.store().staged(&leased.id).await.unwrap().is_empty());
@@ -679,8 +679,8 @@ async fn a_failed_token_count_fails_the_run_before_anything_is_reserved_or_embed
 async fn an_unchanged_text_is_not_embedded_again_and_a_changed_one_is() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a"), ("b", "ab")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a"), ("b", "ab")]).await;
+    let work = host.coordinator().clone();
     let first = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
@@ -698,12 +698,12 @@ async fn an_unchanged_text_is_not_embedded_again_and_a_changed_one_is() {
         .unwrap();
     let kit = &ran.state.state;
 
-    hold(kit, &[("a", "a")]).await;
+    hold(&host, kit, &[("a", "a")]).await;
     assert!(work.next().await.unwrap().is_none());
 
-    hold(kit, &[("b", "b")]).await;
+    hold(&host, kit, &[("b", "b")]).await;
     assert_eq!(
-        entries(kit).await,
+        entries(&host).await,
         [
             ("a".to_string(), EntryState::Done),
             ("b".to_string(), EntryState::Stale)
@@ -738,8 +738,8 @@ async fn a_call_is_settled_with_the_tokens_its_report_states() {
         let kit = fresh(&host);
         kit.store().embedder.report_overhead(overhead);
         kit.store().embedder.report_nothing(silent);
-        hold(&kit, &[("a", "a"), ("b", "ab"), ("c", "b")]).await;
-        let work = kit.store().work.clone();
+        hold(&host, &kit, &[("a", "a"), ("b", "ab"), ("c", "b")]).await;
+        let work = host.coordinator().clone();
         let leased = work.next().await.unwrap().unwrap();
         let ran = run(
             &host,
@@ -752,7 +752,7 @@ async fn a_call_is_settled_with_the_tokens_its_report_states() {
         )
         .await;
         ran.outcome.as_ref().unwrap();
-        let ledger = ran.state.state.store().ledger.clone();
+        let ledger = host.ledger();
         // The call was reserved for the four tokens the embedder counted.
         assert_eq!(ledger.len(), 1);
         assert_eq!(ledger[0].0.estimate, Usage::input(4));
@@ -772,6 +772,7 @@ async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch
     let kit = fresh(&host);
     kit.store().embedder = Arc::new(LetterEmbedder::new(4, clock()).with_limit(2));
     hold(
+        &host,
         &kit,
         &[
             ("a", "a"),
@@ -782,7 +783,7 @@ async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch
         ],
     )
     .await;
-    let work = kit.store().work.clone();
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
@@ -797,9 +798,8 @@ async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch
     ran.outcome.as_ref().unwrap();
     let kit = &ran.state.state;
     assert_eq!(kit.store().embedder.calls(), [2, 2, 1]);
-    let settled: Vec<(Option<u64>, Option<u64>)> = kit
-        .store()
-        .ledger
+    let settled: Vec<(Option<u64>, Option<u64>)> = host
+        .ledger()
         .iter()
         .map(|(reservation, usage)| (reservation.estimate.input_tokens, usage.input_tokens))
         .collect();
@@ -824,9 +824,9 @@ async fn the_embed_node_batches_within_the_adapters_limit_and_settles_each_batch
 async fn spend_is_refused_beyond_the_budget_and_nothing_is_dispatched() {
     let host = host();
     let kit = fresh(&host);
-    kit.store().budget = Some(2);
-    hold(&kit, &[("a", "a"), ("b", "ab")]).await;
-    let work = kit.store().work.clone();
+    host.set_budget(Some(2));
+    hold(&host, &kit, &[("a", "a"), ("b", "ab")]).await;
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
@@ -838,12 +838,12 @@ async fn spend_is_refused_beyond_the_budget_and_nothing_is_dispatched() {
         json!({"assignment": leased.id}),
     )
     .await;
-    assert_eq!(ran.reason(), Some(codes::SPEND_REFUSED));
+    assert_eq!(ran.reason(), Some(battersea_kit::codes::SPEND_REFUSED));
     let kit = &ran.state.state;
     assert!(kit.store().embedder.calls().is_empty());
     assert!(kit.run.reservations.is_empty());
-    assert!(kit.store().ledger.is_empty());
-    assert_eq!(kit.store().budget, Some(2));
+    assert!(host.ledger().is_empty());
+    assert_eq!(host.budget(), Some(2));
     assert!(held(kit).is_empty());
 }
 
@@ -851,13 +851,13 @@ async fn spend_is_refused_beyond_the_budget_and_nothing_is_dispatched() {
 async fn a_vector_carries_the_extension_of_its_item_to_the_store() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a")]).await;
+    hold(&host, &kit, &[("a", "a")]).await;
     kit.store()
         .items
         .get_mut(&ScopeId::from(SCOPE))
         .unwrap()
         .extend([item("a", "a", json!({"source": "wiki"}))]);
-    let work = kit.store().work.clone();
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
@@ -885,8 +885,8 @@ const STAGE: &str = r#"    node "vectors" "TestVectors" {"instance_name": "Vecto
 async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_nothing() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a")]).await;
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let embedding = |subject: Option<&str>| json!({"subject": subject, "vector": [0.0, 1.0, 0.0, 0.0], "extension": null});
     let cases = [
@@ -954,8 +954,8 @@ async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_no
 async fn the_source_refuses_an_assignment_of_another_scope() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a")]).await;
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let ran = run(
         &host,
@@ -1055,15 +1055,15 @@ async fn nearest_orders_subjects_by_distance_and_omits_vectors_of_another_model(
     assert_eq!(neighbours[1]["subject"], "near");
     // The query is embedded and settled as any call is.
     assert_eq!(ran.state.state.store().embedder.calls(), [1, 1]);
-    assert_eq!(ran.state.state.store().ledger.len(), 2);
+    assert_eq!(host.ledger().len(), 2);
 }
 
 #[tokio::test]
 async fn a_query_of_several_vectors_is_refused() {
     let host = host();
     let kit = fresh(&host);
-    hold(&kit, &[("a", "a"), ("b", "ab")]).await;
-    let work = kit.store().work.clone();
+    hold(&host, &kit, &[("a", "a"), ("b", "ab")]).await;
+    let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
     let body = r#"    node "source" "EmbeddingSource" {"instance_name": "Source"}
     node "embed" "EmbeddingEmbed" {"instance_name": "Embed"}

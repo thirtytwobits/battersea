@@ -11,34 +11,34 @@ defines its parts, names and release rules.
 2. Write `MANIFEST` as [the generic nodes do](custom-nodes.md), and `register_token_types`,
    which embeds the application's extension schema at each record type's `extension` key.
 3. Define `Port` in the kit's own terms: the records it stores, the services it calls and the
-   run state it keeps. Its only supertrait is `ExecutionHost`. Handlers are generic over
-   `H: Port` and never name a concrete host.
+   run state it keeps. Its only supertrait is `battersea_kit::Host`, which supplies the work
+   coordinator and spend. Handlers are generic over `H: Port` and never name a concrete host.
 4. Implement `Port` for `ReferenceHost<reference::State>` in memory, built `with_registry`
-   when the kit registers parameter datatypes. Write the kit's contract
+   when the kit registers parameter datatypes and `with_passes` when it has work to assign. Write the kit's contract
    with a distinguishing-proof table and test each clause against the reference host, advancing
    its `ManualClock` rather than waiting.
 5. Export `conformance::run` behind the `conformance` feature. Each case is a flow in text
    source, its activation values, the clock steps during the run and the port operations
    before it. Implement `PortAccess<H: Port>` once: it applies those operations and observes
    the port's state for the comparison.
-6. Add an example host under `examples/kit-NAME` that implements the port over something other
-   than the reference host's maps and runs the suite.
+6. Mount the kit on the example host `examples/kits`, implementing the port over something
+   other than the reference host's maps, and run the suite there.
 
 A kit may depend on `battersea-flow`, `battersea-runtime`, `battersea-kit`, `battersea-model`
 and `battersea-work`. A provider, tool runner or store reaches a handler through the port. A
 kit with work to assign to runs over time defines passes of the
-[work coordinator](contracts/work.md), and its port returns the coordinator.
+[work coordinator](contracts/work.md), which the host's one coordinator holds.
 
 ## Use a kit
 
 The [conversation kit](contracts/kit-conversation.md) is the chat loop over your transcript,
-model, tools and spend, with compaction and refinement; `examples/kit-conversation` implements
-its port over files. The [embedding kit](contracts/kit-embedding.md) embeds your texts as
-they change and finds the stored vectors nearest a query; `examples/kit-embedding` implements
-its port over files.
+model and tools, with compaction and refinement. The [embedding kit](contracts/kit-embedding.md)
+embeds your texts as they change and finds the stored vectors nearest a query. `examples/kits`
+mounts both on one host and implements their ports over files.
 
-1. Implement the kit's `Port` on your `ExecutionHost`, projecting the kit's `RunState` out of
-   your run state and including it in your versioned host state.
+1. Implement `battersea_kit::Host` on your `ExecutionHost` once: the coordinator of the
+   passes of every kit you mount, and spend. Implement each kit's `Port` beside it, projecting
+   the kit's `RunState` out of your run state and including it in your versioned host state.
 2. Register the kit's token types with your extension schema, list its `MANIFEST` in
    `Catalog::from_manifests` beside the generic nodes and your own, and call its
    `register_handlers` on your `RegistryBuilder`.

@@ -3,16 +3,18 @@
 //! An in-memory execution host on a [`ManualClock`]: a kit's own test host and the oracle
 //! its conformance suite compares against. It makes no durable commitment and has no
 //! checkpoints.
+use crate::Host;
 use async_trait::async_trait;
 use battersea_flow::{
     registry::Registry, FlowActionPortDefinition, FlowNode, FlowNodeDefinition,
     FlowSignalPortDefinition,
 };
-use battersea_model::ManualClock;
+use battersea_model::{Failure, ManualClock, Reservation, Usage};
 use battersea_runtime::{
     error_codes, ActivationHost, Error, ExecutionEvent, ExecutionHost, HandlerRegistry, Run,
     RunPhase, SchedulerState,
 };
+use battersea_work::{Coordinator, MemoryStore, Pass};
 use std::{
     collections::{HashMap, HashSet},
     marker::PhantomData,
@@ -40,8 +42,17 @@ pub type LogicOutputs = dyn Fn(
 /// What a kit's port does to the run state when an activation completes.
 pub type Completion<X> = dyn Fn(&mut Run<X>) -> Result<(), String> + Send + Sync;
 
-/// An in-memory [`ExecutionHost`] whose state carries the kit's `X` and whose clock is a
-/// [`ManualClock`]. It records execution events and run phases.
+/// The spend a reference host has left to admit and has settled.
+#[derive(Default)]
+struct Spend {
+    ledger: Vec<(Reservation, Usage)>,
+    budget: Option<u64>,
+    reserved: u64,
+}
+
+/// An in-memory [`Host`] whose state carries the kit's `X` and whose clock is a
+/// [`ManualClock`]. It records execution events, run phases and settled spend, and holds
+/// the coordinator of the kit's passes over a [`MemoryStore`].
 pub struct ReferenceHost<X: Send + Sync + 'static> {
     handlers: HandlerRegistry<Self>,
     clock: Arc<ManualClock>,
@@ -50,6 +61,8 @@ pub struct ReferenceHost<X: Send + Sync + 'static> {
     completion: Option<Arc<Completion<X>>>,
     events: Mutex<Vec<ExecutionEvent>>,
     phases: Mutex<HashMap<String, RunPhase>>,
+    work: Arc<Coordinator<MemoryStore>>,
+    spend: Mutex<Spend>,
     _kit: PhantomData<fn() -> X>,
 }
 
@@ -57,6 +70,8 @@ impl<X: Send + Sync + 'static> ReferenceHost<X> {
     pub fn new(handlers: HandlerRegistry<Self>, clock: Arc<ManualClock>) -> Self {
         Self {
             handlers,
+            work: Arc::new(coordinator(&clock, vec![])),
+            spend: Mutex::default(),
             clock,
             registry: Registry::default(),
             logic: None,
@@ -99,8 +114,32 @@ impl<X: Send + Sync + 'static> ReferenceHost<X> {
         self.completion = Some(Arc::new(completion));
         self
     }
+    /// Coordinates the kit's `passes`, on the host's clock, in place of no pass.
+    pub fn with_passes(mut self, passes: Vec<Pass>) -> Self {
+        self.work = Arc::new(coordinator(&self.clock, passes));
+        self
+    }
     pub fn clock(&self) -> &Arc<ManualClock> {
         &self.clock
+    }
+    /// The coordinator [`Host::work`] returns for every run.
+    pub fn coordinator(&self) -> &Arc<Coordinator<MemoryStore>> {
+        &self.work
+    }
+    /// Lets runs reserve `budget` tokens more; `None` is unbounded, as a new host is.
+    pub fn set_budget(&self, budget: Option<u64>) {
+        self.spend().budget = budget;
+    }
+    /// The tokens the host still lets runs reserve.
+    pub fn budget(&self) -> Option<u64> {
+        self.spend().budget
+    }
+    /// Settled reservations with the usage that settled each, in order.
+    pub fn ledger(&self) -> Vec<(Reservation, Usage)> {
+        self.spend().ledger.clone()
+    }
+    fn spend(&self) -> std::sync::MutexGuard<'_, Spend> {
+        self.spend.lock().unwrap_or_else(PoisonError::into_inner)
     }
     /// A run state around `scheduler` carrying `kit`.
     pub fn state(&self, scheduler: SchedulerState, kit: X) -> Run<X> {
@@ -127,6 +166,55 @@ impl<X: Send + Sync + 'static> ReferenceHost<X> {
             .unwrap_or_else(PoisonError::into_inner)
             .get(run_id)
             .cloned()
+    }
+}
+
+fn coordinator(clock: &Arc<ManualClock>, passes: Vec<Pass>) -> Coordinator<MemoryStore> {
+    Coordinator::new(MemoryStore::default(), clock.clone(), passes).expect("the kit's passes")
+}
+
+#[async_trait]
+impl<X: Send + Sync + 'static> Host for ReferenceHost<X> {
+    type Work = MemoryStore;
+    fn work(&self, _state: &Self::State) -> Arc<Coordinator<MemoryStore>> {
+        self.work.clone()
+    }
+    /// Refuses an estimate whose input and output tokens exceed the budget, and takes the
+    /// tokens of one it admits from the budget.
+    async fn reserve(
+        &self,
+        _state: &mut Self::State,
+        node: &str,
+        estimate: Usage,
+    ) -> Result<Reservation, Error> {
+        let tokens = estimate.input_tokens.unwrap_or(0) + estimate.output_tokens.unwrap_or(0);
+        let mut spend = self.spend();
+        if let Some(budget) = spend.budget {
+            if tokens > budget {
+                return Err(Error::recoverable(
+                    crate::codes::SPEND_REFUSED,
+                    Failure::from("Tokens exceed the budget the host allows.")
+                        .with_context("tokens", tokens)
+                        .with_context("budget", budget),
+                ));
+            }
+            spend.budget = Some(budget - tokens);
+        }
+        spend.reserved += 1;
+        Ok(Reservation {
+            id: format!("reservation-{}", spend.reserved),
+            node: node.into(),
+            estimate,
+        })
+    }
+    async fn settle(
+        &self,
+        _state: &mut Self::State,
+        reservation: Reservation,
+        usage: Usage,
+    ) -> Result<(), Error> {
+        self.spend().ledger.push((reservation, usage));
+        Ok(())
     }
 }
 
