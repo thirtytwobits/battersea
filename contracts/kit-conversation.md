@@ -199,7 +199,7 @@ timer afresh where the policy sets `idle`. Once the coordinator's `idle_elapsed(
 transcript, `compaction::idle(host, state, transcript)` evaluates with `idle`.
 `compaction::entry(transcript)` and `compaction::refinement(transcript, turn)` are the keys of
 the entries; the application makes a turn due for refinement with the coordinator's
-`make_due`.
+`make_due` and reports a turn it deletes with `subject_removed`.
 
 The coordinator yields at most one compaction assignment for a transcript until the
 application reports that the assignment's run ended. The application starts the compaction or

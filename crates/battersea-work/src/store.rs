@@ -16,11 +16,18 @@ pub trait Store: Send + Sync {
     async fn entries(&self, pass: &PassName) -> Result<Vec<Entry>, Failure>;
     /// Writes `entry` under its key, replacing the entry there.
     async fn write(&self, entry: Entry) -> Result<(), Failure>;
+    /// Removes the entry under `key` in one atomic step, with any output staged for it, and
+    /// takes the key out of the open assignment that leases it. The assignment stays open,
+    /// and the order of the other entries does not change. Returns whether the store held the
+    /// entry.
+    async fn remove(&self, key: &EntryKey) -> Result<bool, Failure>;
 
     /// Claims every entry `assignment` names with [`Entry::claim`] and holds the assignment
-    /// open, in one atomic step. Where an entry is absent or neither waiting nor stale,
-    /// nothing changes and the result is `false`.
+    /// open, in one atomic step that counts the claim. Where an entry is absent or neither
+    /// waiting nor stale, nothing changes and the result is `false`.
     async fn claim(&self, assignment: &Assignment) -> Result<bool, Failure>;
+    /// The claims the store has granted. The count never falls.
+    async fn claims(&self) -> Result<u64, Failure>;
     /// The open assignment `id`.
     async fn assignment(&self, id: &AssignmentId) -> Result<Option<Assignment>, Failure>;
     /// The open assignments, in the order they were claimed.

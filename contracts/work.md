@@ -50,13 +50,14 @@ An `Entry` is the state of one unit in one pass, under its `EntryKey` (`pass`, `
 
 An entry holds the content `digest` the caller last reported, what it was `done` under (the
 content digest at the claim, the recipe, the output digest, the time and the `Cost`), its
-`attempts` since it was last done, its count of `claims`, the `Evidence` of why it last became
-due and the lease it is assigned under. An entry exists once its unit first becomes due.
+`attempts` since it was last done, the `Evidence` of why it last became due and the lease it is
+assigned under. An entry exists from when its unit first becomes due until the unit is removed.
 
 An `Assignment` is the entries leased to one run: its `AssignmentId`, pass, scope, entries, the
 recipe at the claim, `assigned_at` and `expires_at`. The coordinator names an assignment from
-its first entry and that entry's count of claims: `PASS/SCOPE#N` for a scope and
-`PASS/SCOPE/SUBJECT#N` for a subject. The run receives the identity as an activation value.
+its first entry and the claim's number among those the store has granted: `PASS/SCOPE#N` for a
+scope and `PASS/SCOPE/SUBJECT#N` for a subject. No two assignments of a store share an identity.
+The run receives the identity as an activation value.
 
 A `Digest` is opaque: the coordinator compares digests and never reads one. A recipe is the
 digest the caller supplies for what produces a pass's outputs;
@@ -93,6 +94,7 @@ The application tells the coordinator what happened:
 | Operation | Effect |
 |---|---|
 | `subject_changed(subject)` | Each map pass with a policy evaluates the subject with `changed` |
+| `subject_removed(scope, subject)` | The subject's entry is removed from every map pass |
 | `run_ended(pass, scope, observation)` | The reduce pass evaluates the scope with `after_run`; the scope's idle timer is armed afresh where the policy has an idle duration and disarmed otherwise |
 | `observe(pass, scope, trigger, observation)` | The reduce pass evaluates the scope with `trigger` |
 | `make_due(key, digest)` | The entry is due with `direct` evidence, whatever the pass's policy |
@@ -126,6 +128,16 @@ becomes stale when its run commits if, while it was leased, its pass's recipe ch
 content digest changed and the pass's policy decides `due` on `changed`. A committed run on a pass that a reduce pass names
 as its input evaluates that reduce pass for the scope.
 
+`subject_removed(scope, subject)` removes the subject's entry whatever its state and whether or
+not its pass has a policy, discards an output staged for it and returns the keys removed. The
+application deletes the outputs it keeps for those keys. An open assignment that leases the
+entry stays open and no longer names it; an assignment left without entries changes nothing when
+it ends. Each reduce pass that names one of those map passes as its input is evaluated for the
+scope, as after a committed run. A scope left without members is instead removed from that
+reduce pass, with its idle timer, and from the passes that reduce it in turn, whether or not
+each held an entry for the scope. Removing a subject that has no entry changes nothing. A
+subject reported after its removal is new.
+
 `pause()` stops `next()` yielding and loses nothing; `resume()` continues. `counts()` reports
 each pass's entries by state.
 
@@ -138,7 +150,9 @@ pub trait Store: Send + Sync {
     async fn entry(&self, key: &EntryKey) -> Result<Option<Entry>, Failure>;
     async fn entries(&self, pass: &PassName) -> Result<Vec<Entry>, Failure>;
     async fn write(&self, entry: Entry) -> Result<(), Failure>;
+    async fn remove(&self, key: &EntryKey) -> Result<bool, Failure>;
     async fn claim(&self, assignment: &Assignment) -> Result<bool, Failure>;
+    async fn claims(&self) -> Result<u64, Failure>;
     async fn assignment(&self, id: &AssignmentId) -> Result<Option<Assignment>, Failure>;
     async fn assignments(&self) -> Result<Vec<Assignment>, Failure>;
     async fn stage(&self, id: &AssignmentId, staged: Staged) -> Result<(), Failure>;
@@ -147,15 +161,20 @@ pub trait Store: Send + Sync {
 }
 ```
 
-`entries` lists a pass's entries in one stable order, the store's. `claim` is atomic: it
-leases every entry the assignment names and opens the assignment, or changes nothing and
-returns `false`. `stage` holds outputs in staging order; a later output for an entry replaces
+`entries` lists a pass's entries in one stable order, the store's. `remove` is atomic: it
+removes the entry and any output staged for it, takes its key out of the open assignment that
+leases it and returns whether the store held the entry. The order of the other entries does not
+change. `claim` is atomic: it leases every entry the assignment names, opens the assignment and
+counts the claim, or changes nothing and returns `false`. `claims` is that count, which never
+falls. `stage` holds outputs in staging order; a later output for an entry replaces
 the earlier in its place. `end` is atomic: it closes the assignment, completes its staged
 entries when `committed`, releases the rest and returns the assignment's entries as they then
 stand. A store's failure reaches the coordinator's caller as `work.store`.
 
 The application calls `assignment_ended` with `Outcome::Committed` when its durable commit of
-the run succeeds. A failed or cancelled run is `Outcome::Abandoned` and commits nothing.
+the run succeeds. That commit keeps an output only where the open assignment still names its
+entry, since the entry's subject may have been removed during the run. A failed or cancelled run
+is `Outcome::Abandoned` and commits nothing.
 
 `MemoryStore` keeps entries and open assignments in memory, in the order written.
 
@@ -167,11 +186,12 @@ returns the cases that failed, each with what it found.
 | Case | Proves |
 |---|---|
 | `entries` | An entry reads back as written; a write replaces it in place; a pass lists its own entries in one order |
-| `claim` | A claim leases every entry it names or none; an entry is leased once; open assignments are listed in the order claimed |
+| `claim` | A claim leases every entry it names or none; an entry is leased once; open assignments are listed in the order claimed; granted claims are counted and refused ones are not |
 | `stage` | Outputs are held in staging order; a later output for an entry replaces the earlier in its place |
 | `commit` | A committed assignment completes its staged entries in staging order and releases the rest |
 | `abandon` | An abandoned assignment completes nothing; a released entry is waiting, stale with the output it holds, or failed at its pass's attempts |
 | `closed` | An ended assignment is not listed and takes no further operation |
+| `remove` | A removed entry goes with its staged output and its place in the assignment that leased it; the other entries keep their order; an entry written again under the key is not the assignment's |
 
 ## Boundary
 
@@ -191,6 +211,10 @@ On `MemoryStore` with a `ManualClock`:
 | Threshold and idle | A measure one over the bound is due and one at it holds; advancing the clock past idle makes the scope due; a run before that arms the timer afresh |
 | Staleness | A changed recipe marks done entries stale and keeps their outputs; they are assigned after waiting entries of the same priority |
 | Reduce | A scope is due only when every member is done in the input pass and is stale after a member's output changes |
+| Removal | A removed subject has no entry in any map pass and is not counted; a later recipe change never assigns it; removing a subject without an entry changes nothing |
+| Removal under a lease | The assignment stays open for its other entries; an output staged for the subject is not done, and staging another is `work.not_assigned`; an output being staged is held before the removal |
+| Return | A subject reported after its removal is waiting, with no output and no attempts; its next assignment has a new identity, and the run that held it before cannot stage for it or end its lease |
+| Removal and reduce | A scope is stale once a member is removed, under the digest of the members left; a scope without members leaves each reduce pass over it and its idle timer never elapses |
 | Pause | A paused coordinator yields nothing and loses nothing; resuming continues |
 | Commit | An abandoned run's staged outputs are not done; a committed run's are done in order |
 | Conformance | The suite passes on `MemoryStore`; a store that breaks a clause fails with the case named |

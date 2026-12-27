@@ -7,7 +7,7 @@ use crate::{
     policy::{Decision, Evidence, Measures, Observation, Standing, Trigger},
     record::{
         Assignment, AssignmentId, Counts, Digest, Ending, Entry, EntryKey, EntryState, PassName,
-        ScopeId, Staged, Subject, Unit,
+        ScopeId, Staged, Subject, SubjectId, Unit,
     },
     store::Store,
 };
@@ -16,6 +16,7 @@ use battersea_model::Clock;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::Duration,
 };
 use tokio::{sync::Notify, time::Instant};
 
@@ -68,7 +69,7 @@ pub struct Coordinator<S: Store> {
     passes: Vec<Pass>,
     held: Mutex<Held>,
     changed: Notify,
-    /// Serialises the operations that read entries and then write them.
+    /// Serialises the operations that read the store and then write it.
     gate: tokio::sync::Mutex<()>,
 }
 struct Held {
@@ -201,6 +202,31 @@ impl<S: Store> Coordinator<S> {
         Ok(evaluations)
     }
 
+    /// Tells the coordinator that `subject` of `scope` has gone. Its entry is removed from
+    /// every map pass, whatever its state, with any output staged for it; an assignment that
+    /// leases the entry stays open without it. Each reduce pass over one of those passes
+    /// evaluates the scope without the subject, and a scope left without members is removed
+    /// from the reduce pass in turn. The result is the keys removed, whose outputs the caller
+    /// may delete.
+    pub async fn subject_removed(
+        &self,
+        scope: &ScopeId,
+        subject: &SubjectId,
+    ) -> Result<Vec<EntryKey>, Error> {
+        let _gate = self.gate.lock().await;
+        let mut removed = vec![];
+        for pass in &self.passes {
+            if matches!(pass.shape, Shape::Map { .. }) {
+                let key = EntryKey::subject(pass.name.clone(), scope.clone(), subject.clone());
+                if self.store.remove(&key).await.map_err(Error::store)? {
+                    removed.push(key);
+                    removed.extend(self.reduce(&pass.name, scope).await?);
+                }
+            }
+        }
+        Ok(removed)
+    }
+
     /// Tells the coordinator that a run on `scope` ended, with what the caller measured for
     /// the reduce pass `pass`. The pass evaluates the scope with [`Trigger::AfterRun`], and
     /// the scope's idle timer is armed afresh where the pass's policy has an idle duration.
@@ -212,17 +238,8 @@ impl<S: Store> Coordinator<S> {
     ) -> Result<Evidence, Error> {
         let _gate = self.gate.lock().await;
         let pass = self.reduce_pass(pass)?;
-        let timer = (pass.name.clone(), scope.clone());
-        match pass.due.as_ref().and_then(|policy| policy.idle()) {
-            Some(idle) => {
-                let deadline = self.clock.instant() + idle;
-                self.held().deadlines.insert(timer, deadline);
-            }
-            None => {
-                self.held().deadlines.remove(&timer);
-            }
-        }
-        self.changed.notify_waiters();
+        let idle = pass.due.as_ref().and_then(|policy| policy.idle());
+        self.arm(pass, scope, idle);
         let key = EntryKey::scope(pass.name.clone(), scope.clone());
         self.evaluate(pass, key, Trigger::AfterRun, observation)
             .await
@@ -385,9 +402,10 @@ impl<S: Store> Coordinator<S> {
                 .take(batch)
                 .map(|candidate| candidate.key.clone())
                 .collect();
+            let claims = self.store.claims().await.map_err(Error::store)?;
             let now = self.now();
             let assignment = Assignment {
-                id: assignment_id(entry),
+                id: assignment_id(&entry.key, claims + 1),
                 pass: pass.name.clone(),
                 scope: scope.clone(),
                 entries: keys,
@@ -419,6 +437,7 @@ impl<S: Store> Coordinator<S> {
     /// Stages `staged` against the open assignment `id`. The output is done once the
     /// assignment ends committed.
     pub async fn stage(&self, id: &AssignmentId, staged: Staged) -> Result<(), Error> {
+        let _gate = self.gate.lock().await;
         let assignment = self.assignment(id).await?;
         if !assignment.entries.contains(&staged.key) {
             return Err(Error::refused(
@@ -495,61 +514,70 @@ impl<S: Store> Coordinator<S> {
                     .map_err(Error::store)?;
             }
         }
-        if committed {
-            for reduce in &self.passes {
-                if reduce.shape
-                    == (Shape::Reduce {
-                        input: Some(pass.name.clone()),
-                    })
-                {
-                    self.reduce(reduce, &pass.name, &assignment.scope).await?;
-                }
-            }
+        // The scope has members, so only a reduce pass with a due policy may change. An
+        // assignment whose every entry was removed leaves its scope as it was.
+        let reducing = self.reductions(&pass.name);
+        if committed && !entries.is_empty() && reducing.iter().any(|pass| pass.due.is_some()) {
+            self.reduce(&pass.name, &assignment.scope).await?;
         }
         Ok(entries)
     }
 
-    /// Evaluates `scope` under the reduce pass `pass` once every entry of `input` in the
-    /// scope is done, with the digest of their outputs as its content.
-    async fn reduce(&self, pass: &Pass, input: &PassName, scope: &ScopeId) -> Result<(), Error> {
-        let Some(policy) = &pass.due else {
-            return Ok(());
+    /// The reduce passes over `input`.
+    fn reductions(&self, input: &PassName) -> Vec<&Pass> {
+        let shape = Shape::Reduce {
+            input: Some(input.clone()),
         };
-        let members: Vec<Entry> = self
-            .store
-            .entries(input)
-            .await
-            .map_err(Error::store)?
-            .into_iter()
-            .filter(|entry| &entry.key.scope == scope)
-            .collect();
-        let mut outputs = BTreeMap::new();
-        for member in &members {
-            match (&member.state, &member.done) {
-                (EntryState::Done, Some(done)) => {
-                    outputs.insert(&member.key.unit, done.output.as_str());
+        self.passes
+            .iter()
+            .filter(|pass| pass.shape == shape)
+            .collect()
+    }
+
+    /// Evaluates `scope` under each reduce pass over `input` once every member is done, with
+    /// the digest of their outputs as its content. A scope without members is removed from
+    /// those passes, and from the passes over them in turn, whether or not each holds an entry
+    /// for it; the result is the keys removed.
+    async fn reduce(&self, input: &PassName, scope: &ScopeId) -> Result<Vec<EntryKey>, Error> {
+        let mut removed = vec![];
+        let mut inputs = vec![input.clone()];
+        while let Some(input) = inputs.pop() {
+            let passes = self.reductions(&input);
+            if passes.is_empty() {
+                continue;
+            }
+            let mut members = self.store.entries(&input).await.map_err(Error::store)?;
+            members.retain(|member| &member.key.scope == scope);
+            for pass in passes {
+                let key = EntryKey::scope(pass.name.clone(), scope.clone());
+                if members.is_empty() {
+                    self.arm(pass, scope, None);
+                    if self.store.remove(&key).await.map_err(Error::store)? {
+                        removed.push(key);
+                    }
+                    inputs.push(pass.name.clone());
+                } else if let Some(digest) = outputs(&members) {
+                    self.evaluate(pass, key, Trigger::Changed, &Observation::of(digest))
+                        .await?;
                 }
-                _ => return Ok(()),
             }
         }
-        let digest = Digest::of(outputs.iter().flat_map(|(unit, output)| {
-            let unit = match unit {
-                Unit::Scope => "",
-                Unit::Subject(subject) => subject.as_str(),
-            };
-            [unit, output]
-        }));
-        let key = EntryKey::scope(pass.name.clone(), scope.clone());
-        let existing = self.store.entry(&key).await.map_err(Error::store)?;
-        let recipe = self.held().recipes[&pass.name].clone();
-        let observation = Observation::of(digest);
-        let standing = Standing {
-            done: existing.as_ref().and_then(|entry| entry.done.as_ref()),
-            recipe: &recipe,
-        };
-        let evidence = policy.evaluate(Trigger::Changed, &observation, &standing);
-        self.apply(existing, key, observation.digest, &evidence)
-            .await
+        Ok(removed)
+    }
+
+    /// Arms the idle timer of `scope` in `pass` to elapse after `idle`, or disarms it.
+    fn arm(&self, pass: &Pass, scope: &ScopeId, idle: Option<Duration>) {
+        let timer = (pass.name.clone(), scope.clone());
+        match idle {
+            Some(idle) => {
+                let deadline = self.clock.instant() + idle;
+                self.held().deadlines.insert(timer, deadline);
+            }
+            None => {
+                self.held().deadlines.remove(&timer);
+            }
+        }
+        self.changed.notify_waiters();
     }
 
     /// Releases every assignment past its expiry and names them.
@@ -643,6 +671,25 @@ impl<S: Store> Coordinator<S> {
     }
 }
 
+/// The digest of the outputs of `members`, or none while a member is not done.
+fn outputs(members: &[Entry]) -> Option<Digest> {
+    let mut outputs = BTreeMap::new();
+    for member in members {
+        let done = member
+            .done
+            .as_ref()
+            .filter(|_| member.state == EntryState::Done)?;
+        outputs.insert(&member.key.unit, done.output.as_str());
+    }
+    Some(Digest::of(outputs.iter().flat_map(|(unit, output)| {
+        let unit = match unit {
+            Unit::Scope => "",
+            Unit::Subject(subject) => subject.as_str(),
+        };
+        [unit, output]
+    })))
+}
+
 /// The evidence of an entry made stale by a changed recipe or content digest.
 fn changed() -> Evidence {
     Evidence {
@@ -653,11 +700,10 @@ fn changed() -> Evidence {
     }
 }
 
-/// The identity of the next assignment that claims `entry` first: its key and the claim's
-/// number.
-fn assignment_id(entry: &Entry) -> AssignmentId {
-    let EntryKey { pass, scope, unit } = &entry.key;
-    let claim = entry.claims + 1;
+/// The identity of the assignment that claims the entry under `key` first: the key and the
+/// claim's number in the store.
+fn assignment_id(key: &EntryKey, claim: u64) -> AssignmentId {
+    let EntryKey { pass, scope, unit } = key;
     AssignmentId(match unit {
         Unit::Scope => format!("{pass}/{scope}#{claim}"),
         Unit::Subject(subject) => format!("{pass}/{scope}/{subject}#{claim}"),

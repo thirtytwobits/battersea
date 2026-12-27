@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- `battersea_work::Store` gains two operations. `remove` removes an entry with its staged output
+  and its place in the assignment that leases it, and `claims` is the number of claims the store
+  has granted. The conformance suite's `remove` and `claim` cases check them.
+- An assignment is numbered by the store's count of claims, and `Entry::claims` is removed. A
+  store that keeps entries from an earlier version starts its count at or above the greatest
+  `claims` they held, so that no identity is issued twice.
+
+### Added
+
+- `Coordinator::subject_removed` tells the work coordinator that a subject has gone. Its entries
+  are removed from every map pass, the passes that reduce its scope are evaluated without it, and
+  the keys removed are returned. See [the work contract](contracts/work.md).
+
 ## 0.36.0
 
 ### Breaking

@@ -885,9 +885,12 @@ const STAGE: &str = r#"    node "vectors" "TestVectors" {"instance_name": "Vecto
 async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_nothing() {
     let host = host();
     let kit = fresh(&host);
-    hold(&host, &kit, &[("a", "a")]).await;
+    hold(&host, &kit, &[("a", "a"), ("b", "b")]).await;
     let work = host.coordinator().clone();
     let leased = work.next().await.unwrap().unwrap();
+    assert_eq!(leased.entries.len(), 2);
+    let removed = work.subject_removed(&SCOPE.into(), &"b".into()).await;
+    assert_eq!(removed.unwrap(), [pass::entry(&SCOPE.into(), &"b".into())]);
     let embedding = |subject: Option<&str>| json!({"subject": subject, "vector": [0.0, 1.0, 0.0, 0.0], "extension": null});
     let cases = [
         // No assignment.
@@ -898,7 +901,13 @@ async fn the_output_refuses_a_vector_its_assignment_does_not_lease_and_stages_no
             vec![embedding(Some("a"))],
             codes::UNKNOWN_ASSIGNMENT,
         ),
-        // A leased subject, then one the assignment does not lease.
+        // A leased subject, then one the assignment never leased.
+        (
+            Some(leased.id.to_string()),
+            vec![embedding(Some("a")), embedding(Some("c"))],
+            codes::UNKNOWN_ASSIGNMENT,
+        ),
+        // A leased subject, then one removed since the assignment leased it.
         (
             Some(leased.id.to_string()),
             vec![embedding(Some("a")), embedding(Some("b"))],
