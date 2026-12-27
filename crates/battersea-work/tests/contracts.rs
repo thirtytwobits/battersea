@@ -8,7 +8,14 @@ use battersea_work::{
     Store, Subject, Threshold, Trigger,
 };
 use futures_util::FutureExt;
-use std::{pin::pin, sync::Arc, time::Duration};
+use std::{
+    pin::pin,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
 use support::{Alteration, Altered};
 use tokio::sync::Notify;
 
@@ -83,7 +90,7 @@ async fn next<S: Store>(coordinator: &Coordinator<S>) -> Assignment {
 }
 
 /// Stages `output` for every entry of `assignment` and ends it committed.
-async fn finish(coordinator: &Coordinator<MemoryStore>, assignment: &Assignment, output: &str) {
+async fn finish<S: Store>(coordinator: &Coordinator<S>, assignment: &Assignment, output: &str) {
     for key in &assignment.entries {
         coordinator
             .stage(&assignment.id, staged(key, output))
@@ -936,4 +943,47 @@ async fn a_scope_whose_last_member_went_under_a_lease_is_not_due_when_the_run_co
         .await
         .unwrap();
     assert_eq!(next(&coordinator).await.entries, [scope]);
+}
+
+#[tokio::test]
+async fn a_scope_leaves_a_reduction_whose_input_holds_no_entry_for_it() {
+    // The pass between has no due policy, so the scope never enters it.
+    let clock = clock();
+    let digest = Pass::reduce("digest", recipe("digest")).over("index");
+    let outline = Pass::reduce("outline", recipe("outline"))
+        .over("digest")
+        .due(Idle::after(Duration::from_secs(60)));
+    let coordinator = coordinator(&clock, vec![index(), digest, outline]);
+    report(&coordinator, &["a"]).await;
+    finish_all(&coordinator).await;
+    let scope = EntryKey::scope("outline", "scope");
+    coordinator.make_due(scope.clone(), None).await.unwrap();
+    coordinator
+        .run_ended(&scope.pass, &scope.scope, &Observation::default())
+        .await
+        .unwrap();
+
+    assert_eq!(remove(&coordinator, "a").await, [indexed("a"), scope]);
+    assert_eq!(coordinator.next().await.unwrap(), None);
+    clock.advance(Duration::from_secs(60));
+    assert!(coordinator.idle_elapsed().now_or_never().is_none());
+}
+
+#[tokio::test]
+async fn a_commit_lists_a_pass_only_for_a_reduction_it_may_make_due() {
+    let undue = Pass::reduce("undue", recipe("undue")).over("index");
+    for (passes, expected) in [
+        (vec![index()], 0),
+        (vec![index(), undue.clone()], 0),
+        (vec![index(), undue, digest()], 1),
+    ] {
+        let listings = Arc::new(AtomicU64::new(0));
+        let store = Altered::new(Alteration::CountedEntries(listings.clone()));
+        let coordinator = Coordinator::new(store, clock(), passes).unwrap();
+        report(&coordinator, &["a"]).await;
+        let assignment = next(&coordinator).await;
+        let before = listings.load(Ordering::Relaxed);
+        finish(&coordinator, &assignment, "output").await;
+        assert_eq!(listings.load(Ordering::Relaxed) - before, expected);
+    }
 }

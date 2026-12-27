@@ -514,31 +514,48 @@ impl<S: Store> Coordinator<S> {
                     .map_err(Error::store)?;
             }
         }
-        // An assignment whose every entry was removed leaves its scope as it was.
-        if committed && !entries.is_empty() {
+        // The scope has members, so only a reduce pass with a due policy may change. An
+        // assignment whose every entry was removed leaves its scope as it was.
+        let reducing = self.reductions(&pass.name);
+        if committed && !entries.is_empty() && reducing.iter().any(|pass| pass.due.is_some()) {
             self.reduce(&pass.name, &assignment.scope).await?;
         }
         Ok(entries)
     }
 
+    /// The reduce passes over `input`.
+    fn reductions(&self, input: &PassName) -> Vec<&Pass> {
+        let shape = Shape::Reduce {
+            input: Some(input.clone()),
+        };
+        self.passes
+            .iter()
+            .filter(|pass| pass.shape == shape)
+            .collect()
+    }
+
     /// Evaluates `scope` under each reduce pass over `input` once every member is done, with
     /// the digest of their outputs as its content. A scope without members is removed from
-    /// those passes, and from the passes over them in turn; the result is the keys removed.
+    /// those passes, and from the passes over them in turn, whether or not each holds an entry
+    /// for it; the result is the keys removed.
     async fn reduce(&self, input: &PassName, scope: &ScopeId) -> Result<Vec<EntryKey>, Error> {
         let mut removed = vec![];
         let mut inputs = vec![input.clone()];
         while let Some(input) = inputs.pop() {
+            let passes = self.reductions(&input);
+            if passes.is_empty() {
+                continue;
+            }
             let mut members = self.store.entries(&input).await.map_err(Error::store)?;
             members.retain(|member| &member.key.scope == scope);
-            let shape = Shape::Reduce { input: Some(input) };
-            for pass in self.passes.iter().filter(|pass| pass.shape == shape) {
+            for pass in passes {
                 let key = EntryKey::scope(pass.name.clone(), scope.clone());
                 if members.is_empty() {
                     self.arm(pass, scope, None);
                     if self.store.remove(&key).await.map_err(Error::store)? {
                         removed.push(key);
-                        inputs.push(pass.name.clone());
                     }
+                    inputs.push(pass.name.clone());
                 } else if let Some(digest) = outputs(&members) {
                     self.evaluate(pass, key, Trigger::Changed, &Observation::of(digest))
                         .await?;

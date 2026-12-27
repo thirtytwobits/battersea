@@ -134,8 +134,9 @@ application deletes the outputs it keeps for those keys. An open assignment that
 entry stays open and no longer names it; an assignment left without entries changes nothing when
 it ends. Each reduce pass that names one of those map passes as its input is evaluated for the
 scope, as after a committed run. A scope left without members is instead removed from that
-reduce pass, with its idle timer, and from the passes that reduce it in turn. Removing a subject
-that has no entry changes nothing. A subject reported after its removal is new.
+reduce pass, with its idle timer, and from the passes that reduce it in turn, whether or not
+each held an entry for the scope. Removing a subject that has no entry changes nothing. A
+subject reported after its removal is new.
 
 `pause()` stops `next()` yielding and loses nothing; `resume()` continues. `counts()` reports
 each pass's entries by state.

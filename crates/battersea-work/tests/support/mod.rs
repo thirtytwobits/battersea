@@ -7,7 +7,10 @@ use battersea_work::{
     Assigned, Assignment, AssignmentId, Ending, Entry, EntryKey, EntryState, MemoryStore, PassName,
     Staged, Store,
 };
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc, Mutex,
+};
 use tokio::sync::Notify;
 
 pub struct Altered {
@@ -29,6 +32,8 @@ pub enum Alteration {
     HeldLease,
     /// Staging waits for the signal before it holds the output.
     PausedStage(Arc<Notify>),
+    /// Each listing of a pass's entries is counted.
+    CountedEntries(Arc<AtomicU64>),
 }
 impl Altered {
     pub fn new(alteration: Alteration) -> Self {
@@ -46,6 +51,9 @@ impl Store for Altered {
         self.store.entry(key).await
     }
     async fn entries(&self, pass: &PassName) -> Result<Vec<Entry>, Failure> {
+        if let Alteration::CountedEntries(listings) = &self.alteration {
+            listings.fetch_add(1, Ordering::Relaxed);
+        }
         self.store.entries(pass).await
     }
     async fn write(&self, entry: Entry) -> Result<(), Failure> {
