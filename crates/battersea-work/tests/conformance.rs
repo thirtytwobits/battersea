@@ -18,9 +18,10 @@ async fn a_store_that_breaks_a_clause_fails_with_its_case_named() {
     for (alteration, expected) in [
         (Alteration::PartialClaim, "claim"),
         (Alteration::UncountedClaim, "claim"),
-        (Alteration::UnorderedCommit, "commit"),
-        (Alteration::HeldRelease, "abandon"),
+        (Alteration::PartialEnding, "end"),
+        (Alteration::HeldAssignment, "closed"),
         (Alteration::HeldLease, "remove"),
+        (Alteration::PartialRemoval, "remove"),
     ] {
         let failures = run(|| async { Altered::new(alteration.clone()) }).await;
         let cases: Vec<_> = failures.iter().map(|failure| failure.case).collect();

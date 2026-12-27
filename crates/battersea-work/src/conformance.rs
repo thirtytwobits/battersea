@@ -4,8 +4,7 @@
 use crate::{
     policy::Evidence,
     record::{
-        Assignment, AssignmentId, Cost, Digest, Ending, Entry, EntryKey, EntryState, PassName,
-        Staged,
+        Assignment, AssignmentId, Cost, Digest, Entry, EntryKey, EntryState, PassName, Staged,
     },
     store::Store,
 };
@@ -24,9 +23,7 @@ impl std::fmt::Display for CaseFailure {
 }
 
 /// The suite's cases, in the order [`run`] plays them.
-pub const CASES: &[&str] = &[
-    "entries", "claim", "stage", "commit", "abandon", "closed", "remove",
-];
+pub const CASES: &[&str] = &["entries", "claim", "stage", "end", "closed", "remove"];
 
 const PASS: &str = "conformance";
 const SCOPE: &str = "scope";
@@ -60,14 +57,6 @@ fn staged(subject: &str, output: &str) -> Staged {
         },
     }
 }
-fn ending(committed: bool) -> Ending {
-    Ending {
-        committed,
-        at: AT,
-        max_attempts: None,
-    }
-}
-
 macro_rules! check {
     ($condition:expr, $($message:tt)+) => {
         if !$condition {
@@ -90,8 +79,7 @@ where
             "entries" => entries(&store).await,
             "claim" => claim(&store).await,
             "stage" => stage(&store).await,
-            "commit" => commit(&store).await,
-            "abandon" => abandon(&store).await,
+            "end" => end(&store).await,
             "closed" => closed(&store).await,
             _ => remove(&store).await,
         };
@@ -270,115 +258,42 @@ async fn stage<S: Store>(store: &S) -> Result<(), String> {
     Ok(())
 }
 
-/// A committed assignment completes its staged entries in staging order and releases the
-/// rest.
-async fn commit<S: Store>(store: &S) -> Result<(), String> {
-    seed(store, &["a", "b", "c"]).await?;
-    let open = assignment("open", &["a", "b", "c"]);
-    store.claim(&open).await.map_err(text)?;
-    for output in [staged("b", "output b"), staged("a", "output a")] {
-        store.stage(&open.id, output).await.map_err(text)?;
+/// An ending writes every entry it is given, whether or not the assignment leased it, and leaves
+/// the rest of the store as it was.
+async fn end<S: Store>(store: &S) -> Result<(), String> {
+    seed(store, &["b", "a", "c"]).await?;
+    let open = assignment("open", &["a", "b"]);
+    let other = assignment("other", &["c"]);
+    for (assignment, output) in [(&open, staged("a", "output a")), (&other, staged("c", "c"))] {
+        store.claim(assignment).await.map_err(text)?;
+        store.stage(&assignment.id, output).await.map_err(text)?;
     }
-    let ended = store.end(&open.id, ending(true)).await.map_err(text)?;
-    let order: Vec<_> = ended
-        .iter()
-        .map(|entry| (entry.key.clone(), entry.state))
-        .collect();
-    check!(
-        order
-            == [
-                (key("b"), EntryState::Done),
-                (key("a"), EntryState::Done),
-                (key("c"), EntryState::Waiting)
-            ],
-        "a committed assignment ended as {order:?}"
-    );
-    let done = ended[0]
-        .done
-        .clone()
-        .ok_or("a completed entry holds no output")?;
-    check!(
-        done.output == Digest::of(["output b"])
-            && done.recipe == open.recipe
-            && done.digest == ended[0].digest
-            && done.at == AT
-            && done.cost == staged("b", "").cost
-            && ended[0].assigned.is_none()
-            && ended[0].attempts == 0,
-        "a completed entry is {:?}",
-        ended[0]
-    );
-    check!(
-        ended[2].assigned.is_none() && ended[2].attempts == 1,
-        "a released entry is {:?}",
-        ended[2]
-    );
+    let order = keys(store).await?;
+    let untouched = store.entry(&key("c")).await.map_err(text)?;
+
+    // One entry is completed and one released, and the store holds none under the last key.
+    let mut completed = due("a");
+    completed.complete(&staged("a", "output a"), &open.recipe, AT);
+    let mut elsewhere = due("a");
+    elsewhere.key.pass = PassName::from("another");
+    let ended = [completed, due("b"), elsewhere];
+    store.end(&open.id, ended.to_vec()).await.map_err(text)?;
     for entry in &ended {
+        let held = store.entry(&entry.key).await.map_err(text)?;
         check!(
-            store.entry(&entry.key).await.map_err(text)?.as_ref() == Some(entry),
-            "an ended entry was not written"
+            held.as_ref() == Some(entry),
+            "an ending given {entry:?} left {held:?}"
         );
     }
-    Ok(())
-}
-
-/// An abandoned assignment completes nothing, and a released entry is waiting, stale with
-/// the output it holds, or failed at its pass's attempts.
-async fn abandon<S: Store>(store: &S) -> Result<(), String> {
-    seed(store, &["a", "b"]).await?;
-    let first = assignment("first", &["a"]);
-    store.claim(&first).await.map_err(text)?;
-    store
-        .stage(&first.id, staged("a", "kept"))
-        .await
-        .map_err(text)?;
-    store.end(&first.id, ending(true)).await.map_err(text)?;
-    let mut stale = store
-        .entry(&key("a"))
-        .await
-        .map_err(text)?
-        .ok_or("a done entry is gone")?;
-    stale.make_due(Evidence::direct(), AT);
-    store.write(stale).await.map_err(text)?;
-
-    let second = assignment("second", &["a", "b"]);
     check!(
-        store.claim(&second).await.map_err(text)?,
-        "a claim of a stale entry was refused"
-    );
-    store
-        .stage(&second.id, staged("a", "abandoned"))
-        .await
-        .map_err(text)?;
-    let ended = store.end(&second.id, ending(false)).await.map_err(text)?;
-    let order: Vec<_> = ended
-        .iter()
-        .map(|entry| (entry.key.clone(), entry.state))
-        .collect();
-    check!(
-        order
-            == [
-                (key("a"), EntryState::Stale),
-                (key("b"), EntryState::Waiting)
-            ],
-        "an abandoned assignment ended as {order:?}"
+        keys(store).await? == order,
+        "an ending changed the store's order"
     );
     check!(
-        ended[0].done.as_ref().map(|done| &done.output) == Some(&Digest::of(["kept"])),
-        "an abandoned assignment replaced the output a stale entry held"
-    );
-
-    let third = assignment("third", &["b"]);
-    store.claim(&third).await.map_err(text)?;
-    let limit = Ending {
-        max_attempts: Some(2),
-        ..ending(false)
-    };
-    let ended = store.end(&third.id, limit).await.map_err(text)?;
-    check!(
-        ended.len() == 1 && ended[0].state == EntryState::Failed && ended[0].attempts == 2,
-        "an entry released at its pass's attempts is {:?}",
-        ended.first()
+        store.entry(&key("c")).await.map_err(text)? == untouched
+            && store.assignments().await.map_err(text)? == [other.clone()]
+            && store.staged(&other.id).await.map_err(text)? == [staged("c", "c")],
+        "an ending reached another assignment"
     );
     Ok(())
 }
@@ -388,7 +303,7 @@ async fn closed<S: Store>(store: &S) -> Result<(), String> {
     seed(store, &["a"]).await?;
     let open = assignment("open", &["a"]);
     store.claim(&open).await.map_err(text)?;
-    store.end(&open.id, ending(false)).await.map_err(text)?;
+    store.end(&open.id, vec![due("a")]).await.map_err(text)?;
     check!(
         store.assignment(&open.id).await.map_err(text)?.is_none()
             && store.assignments().await.map_err(text)?.is_empty(),
@@ -403,8 +318,10 @@ async fn closed<S: Store>(store: &S) -> Result<(), String> {
             store.staged(&id).await.is_err(),
             "{id}, which is not open, lists staged outputs"
         );
+        let mut late = due("a");
+        late.state = EntryState::Failed;
         check!(
-            store.end(&id, ending(true)).await.is_err(),
+            store.end(&id, vec![late]).await.is_err(),
             "{id}, which is not open, ended"
         );
     }
@@ -415,11 +332,12 @@ async fn closed<S: Store>(store: &S) -> Result<(), String> {
     Ok(())
 }
 
-/// A removed entry goes with its lease and its staged output, and the rest of the store stays
-/// as it was.
+/// Removed entries go with their leases and their staged outputs, and the rest of the store
+/// stays as it was.
 async fn remove<S: Store>(store: &S) -> Result<(), String> {
+    let absent = store.remove(&[key("a")]).await.map_err(text)?;
     check!(
-        !store.remove(&key("a")).await.map_err(text)?,
+        absent.is_empty(),
         "an entry was removed from an empty store"
     );
     seed(store, &["b", "a", "c", "d"]).await?;
@@ -433,19 +351,24 @@ async fn remove<S: Store>(store: &S) -> Result<(), String> {
     }
     let granted = store.claims().await.map_err(text)?;
     let mut order = keys(store).await?;
-    order.retain(|held| held != &key("a"));
+    order.retain(|held| ![key("a"), key("c")].contains(held));
 
+    // One entry is leased and one is not, and the store holds none under the key between them.
+    let gone = [key("c"), key("absent"), key("a")];
+    let removed = store.remove(&gone).await.map_err(text)?;
     check!(
-        store.remove(&key("a")).await.map_err(text)?,
-        "a leased entry was not removed"
+        removed == [key("c"), key("a")],
+        "removing {gone:?} removed {removed:?}"
     );
-    check!(
-        store.entry(&key("a")).await.map_err(text)?.is_none(),
-        "a removed entry reads back"
-    );
+    for key in &gone {
+        check!(
+            store.entry(key).await.map_err(text)?.is_none(),
+            "a removed entry reads back"
+        );
+    }
     check!(
         keys(store).await? == order,
-        "removing an entry changed the order of the others"
+        "a removal changed the order of the other entries"
     );
     check!(
         store.entry(&elsewhere.key).await.map_err(text)? == Some(elsewhere),
@@ -460,21 +383,14 @@ async fn remove<S: Store>(store: &S) -> Result<(), String> {
         store.staged(&open.id).await.map_err(text)? == [staged("b", "output b")],
         "a removal kept the entry's staged output or discarded another's"
     );
-    check!(
-        !store.remove(&key("a")).await.map_err(text)?,
-        "an entry was removed twice"
-    );
+    let again = store.remove(&gone).await.map_err(text)?;
+    check!(again.is_empty(), "{again:?} were removed twice");
 
     // An entry written again under the key is not the assignment's.
     store.write(due("a")).await.map_err(text)?;
-    let ended = store.end(&open.id, ending(true)).await.map_err(text)?;
     check!(
-        ended.len() == 1 && ended[0].key == key("b") && ended[0].state == EntryState::Done,
-        "an assignment whose entry was removed ended as {ended:?}"
-    );
-    check!(
-        store.entry(&key("a")).await.map_err(text)? == Some(due("a")),
-        "an assignment ended an entry written after its own was removed"
+        store.assignment(&open.id).await.map_err(text)? == Some(assignment("open", &["b"])),
+        "an assignment leases an entry written after its own was removed"
     );
     check!(
         store.claims().await.map_err(text)? == granted,

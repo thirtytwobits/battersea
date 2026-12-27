@@ -21,8 +21,8 @@ pub use policy::{
     Trigger,
 };
 pub use record::{
-    Assigned, Assignment, AssignmentId, Cost, Counts, Digest, Done, Ending, Entry, EntryKey,
-    EntryState, PassName, ScopeId, Staged, Subject, SubjectId, Unit,
+    Assigned, Assignment, AssignmentId, Cost, Counts, Digest, Done, Entry, EntryKey, EntryState,
+    PassName, ScopeId, Staged, Subject, SubjectId, Unit,
 };
 pub use store::Store;
 

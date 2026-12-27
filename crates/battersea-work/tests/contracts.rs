@@ -4,8 +4,8 @@ mod support;
 use battersea_model::ManualClock;
 use battersea_work::{
     codes, Any, Assignment, Bounds, Coordinator, Cost, Counts, Decision, Digest, Entry, EntryKey,
-    EntryState, Idle, MemoryStore, Observation, OnChange, Outcome, Pass, PassName, ScopeId, Staged,
-    Store, Subject, Threshold, Trigger,
+    EntryState, Error, Idle, MemoryStore, Observation, OnChange, Outcome, Pass, PassName, ScopeId,
+    Staged, Store, Subject, Threshold, Trigger,
 };
 use futures_util::FutureExt;
 use std::{
@@ -81,6 +81,10 @@ async fn remove<S: Store>(coordinator: &Coordinator<S>, id: &str) -> Vec<EntryKe
         .unwrap()
 }
 
+async fn remove_scope<S: Store>(coordinator: &Coordinator<S>, scope: &str) -> Vec<EntryKey> {
+    coordinator.scope_removed(&scope.into()).await.unwrap()
+}
+
 async fn entry(coordinator: &Coordinator<MemoryStore>, key: &EntryKey) -> Entry {
     coordinator.store().entry(key).await.unwrap().unwrap()
 }
@@ -104,7 +108,7 @@ async fn finish<S: Store>(coordinator: &Coordinator<S>, assignment: &Assignment,
 }
 
 /// Finishes every assignment the coordinator yields until none is due.
-async fn finish_all(coordinator: &Coordinator<MemoryStore>) {
+async fn finish_all<S: Store>(coordinator: &Coordinator<S>) {
     while let Some(assignment) = coordinator.next().await.unwrap() {
         finish(coordinator, &assignment, "output").await;
     }
@@ -304,6 +308,44 @@ async fn content_that_changes_under_a_lease_makes_the_committed_entry_stale() {
         committed.done.unwrap().digest,
         Some(Digest::of(["content"]))
     );
+}
+
+#[tokio::test]
+async fn an_abandoned_run_returns_a_stale_entry_with_the_output_it_held() {
+    let coordinator = coordinator(&clock(), vec![index()]);
+    report(&coordinator, &["a"]).await;
+    finish(&coordinator, &next(&coordinator).await, "kept").await;
+    coordinator.make_due(indexed("a"), None).await.unwrap();
+    let assignment = next(&coordinator).await;
+    coordinator
+        .stage(&assignment.id, staged(&indexed("a"), "abandoned"))
+        .await
+        .unwrap();
+    coordinator
+        .assignment_ended(&assignment.id, Outcome::Abandoned)
+        .await
+        .unwrap();
+    let released = entry(&coordinator, &indexed("a")).await;
+    assert_eq!(
+        (released.state, released.attempts, released.assigned),
+        (EntryState::Stale, 1, None)
+    );
+    assert_eq!(released.done.unwrap().output, Digest::of(["kept"]));
+}
+
+#[tokio::test]
+async fn a_recipe_that_changes_under_a_lease_makes_the_committed_entry_stale() {
+    let coordinator = coordinator(&clock(), vec![index()]);
+    report(&coordinator, &["a"]).await;
+    let assignment = next(&coordinator).await;
+    coordinator
+        .recipe_changed(&"index".into(), recipe("index v2"))
+        .await
+        .unwrap();
+    finish(&coordinator, &assignment, "output").await;
+    let committed = entry(&coordinator, &indexed("a")).await;
+    assert_eq!(committed.state, EntryState::Stale);
+    assert_eq!(committed.done.unwrap().recipe, recipe("index"));
 }
 
 fn compact() -> Pass {
@@ -834,22 +876,29 @@ async fn a_subject_reported_again_is_new_work_that_an_earlier_run_cannot_reach()
 }
 
 #[tokio::test]
-async fn a_subject_is_removed_after_the_output_being_staged_for_it() {
-    let resume = Arc::new(Notify::new());
-    let store = Altered::new(Alteration::PausedStage(resume.clone()));
-    let coordinator = Coordinator::new(store, clock(), vec![index()]).unwrap();
-    report(&coordinator, &["a"]).await;
-    let assignment = next(&coordinator).await;
+async fn a_subject_or_its_scope_is_removed_after_the_output_being_staged_for_it() {
+    for whole_scope in [false, true] {
+        let resume = Arc::new(Notify::new());
+        let store = Altered::new(Alteration::PausedStage(resume.clone()));
+        let coordinator = Coordinator::new(store, clock(), vec![index()]).unwrap();
+        report(&coordinator, &["a"]).await;
+        let assignment = next(&coordinator).await;
 
-    let mut staging = pin!(coordinator.stage(&assignment.id, staged(&indexed("a"), "output")));
-    assert!(staging.as_mut().now_or_never().is_none());
-    let mut removing = pin!(remove(&coordinator, "a"));
-    assert!(removing.as_mut().now_or_never().is_none());
-    resume.notify_one();
-    staging.await.unwrap();
-    assert_eq!(removing.await, [indexed("a")]);
-    let held = coordinator.store().staged(&assignment.id).await.unwrap();
-    assert_eq!(held, []);
+        let mut staging = pin!(coordinator.stage(&assignment.id, staged(&indexed("a"), "output")));
+        assert!(staging.as_mut().now_or_never().is_none());
+        let mut removing = pin!(async {
+            match whole_scope {
+                true => remove_scope(&coordinator, "scope").await,
+                false => remove(&coordinator, "a").await,
+            }
+        });
+        assert!(removing.as_mut().now_or_never().is_none());
+        resume.notify_one();
+        staging.await.unwrap();
+        assert_eq!(removing.await, [indexed("a")]);
+        let held = coordinator.store().staged(&assignment.id).await.unwrap();
+        assert_eq!(held, []);
+    }
 }
 
 #[tokio::test]
@@ -986,4 +1035,292 @@ async fn a_commit_lists_a_pass_only_for_a_reduction_it_may_make_due() {
         finish(&coordinator, &assignment, "output").await;
         assert_eq!(listings.load(Ordering::Relaxed) - before, expected);
     }
+}
+
+#[tokio::test]
+async fn a_removed_scope_goes_from_every_pass_and_is_never_assigned_again() {
+    let coordinator = coordinator(&clock(), vec![index(), digest(), compact()]);
+    let compacted = PassName::from("compact");
+    let over = Observation::default().measure("turns", 4);
+    report(&coordinator, &["a", "b"]).await;
+    coordinator
+        .subject_changed(&subject("other", "a", "a"))
+        .await
+        .unwrap();
+    for scope in ["scope", "other"] {
+        coordinator
+            .run_ended(&compacted, &scope.into(), &over)
+            .await
+            .unwrap();
+    }
+    finish_all(&coordinator).await;
+    // One member is waiting and every other entry is done.
+    report(&coordinator, &["c"]).await;
+
+    assert_eq!(
+        remove_scope(&coordinator, "scope").await,
+        [
+            indexed("a"),
+            indexed("b"),
+            indexed("c"),
+            EntryKey::scope("digest", "scope"),
+            EntryKey::scope("compact", "scope")
+        ]
+    );
+    let counts = coordinator.counts().await.unwrap();
+    let done = Counts {
+        done: 1,
+        ..Counts::default()
+    };
+    assert_eq!(counts.len(), 3);
+    assert!(counts.values().all(|held| *held == done));
+
+    // A scope without an entry changes nothing.
+    for absent in ["scope", "never reported"] {
+        assert_eq!(remove_scope(&coordinator, absent).await, []);
+    }
+    assert_eq!(coordinator.counts().await.unwrap(), counts);
+
+    for pass in ["index", "digest", "compact"] {
+        coordinator
+            .recipe_changed(&pass.into(), recipe("changed"))
+            .await
+            .unwrap();
+    }
+    let mut assigned = vec![];
+    while let Some(assignment) = coordinator.next().await.unwrap() {
+        finish(&coordinator, &assignment, "output").await;
+        assigned.extend(assignment.entries);
+    }
+    assert_eq!(
+        assigned,
+        [
+            EntryKey::subject("index", "other", "a"),
+            EntryKey::scope("digest", "other"),
+            EntryKey::scope("compact", "other")
+        ]
+    );
+}
+
+#[tokio::test]
+async fn removing_a_leased_scope_leaves_its_assignments_open_without_entries() {
+    let coordinator = coordinator(&clock(), vec![index().batch(2), digest(), compact()]);
+    let compacted = EntryKey::scope("compact", "scope");
+    report(&coordinator, &["a", "b"]).await;
+    coordinator.make_due(compacted.clone(), None).await.unwrap();
+    let assignments = [next(&coordinator).await, next(&coordinator).await];
+    assert_eq!(assignments[0].entries, [indexed("a"), indexed("b")]);
+    assert_eq!(assignments[1].entries, std::slice::from_ref(&compacted));
+    for assignment in &assignments {
+        for key in &assignment.entries {
+            coordinator
+                .stage(&assignment.id, staged(key, "output"))
+                .await
+                .unwrap();
+        }
+    }
+
+    assert_eq!(
+        remove_scope(&coordinator, "scope").await,
+        [indexed("a"), indexed("b"), compacted.clone()]
+    );
+    // The scope is reported again while the runs that held it are open.
+    coordinator.make_due(compacted.clone(), None).await.unwrap();
+    for assignment in &assignments {
+        let open = coordinator.assignment(&assignment.id).await.unwrap();
+        assert_eq!(open.entries, []);
+        let refused = coordinator
+            .stage(&assignment.id, staged(&assignment.entries[0], "output"))
+            .await
+            .unwrap_err();
+        assert_eq!(refused.code, codes::NOT_ASSIGNED);
+        let ended = coordinator
+            .assignment_ended(&assignment.id, Outcome::Committed)
+            .await
+            .unwrap();
+        assert_eq!(ended, []);
+    }
+
+    let again = entry(&coordinator, &compacted).await;
+    assert_eq!(
+        (again.state, again.done, again.attempts),
+        (EntryState::Waiting, None, 0)
+    );
+    let later = next(&coordinator).await;
+    assert_eq!(later.entries, [compacted]);
+    assert_ne!(later.id, assignments[1].id);
+    assert_eq!(coordinator.next().await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn the_idle_timers_of_a_removed_scope_never_elapse() {
+    let clock = clock();
+    let digest = digest().due(Idle::after(Duration::from_secs(60)));
+    let coordinator = coordinator(&clock, vec![index(), digest, compact()]);
+    let one_turn = Observation::default().measure("turns", 1);
+    let arm = async |pass: &str, scope: &str| {
+        let held = coordinator
+            .run_ended(&pass.into(), &scope.into(), &one_turn)
+            .await
+            .unwrap();
+        assert_eq!(held.decision, Decision::Hold);
+    };
+    for pass in ["digest", "compact"] {
+        arm(pass, "scope").await;
+    }
+    clock.advance(Duration::from_secs(1));
+    arm("compact", "other").await;
+    let mut elapsed = pin!(coordinator.idle_elapsed());
+    assert!(elapsed.as_mut().now_or_never().is_none());
+
+    // The policies held, so the scope has armed timers and no entry.
+    assert_eq!(remove_scope(&coordinator, "scope").await, []);
+    clock.advance(Duration::from_secs(59));
+    assert!(elapsed.as_mut().now_or_never().is_none());
+    clock.advance(Duration::from_secs(1));
+    assert_eq!(
+        elapsed.as_mut().now_or_never(),
+        Some(("compact".into(), "other".into()))
+    );
+    assert!(coordinator.idle_elapsed().now_or_never().is_none());
+}
+
+/// Plays `operation` uninterrupted, then with each call it makes of the store failing in turn,
+/// every time on a new coordinator of `passes` that `prepare` readied. `kept` compares the
+/// entries before a failure with those after it, and repeating the operation gives the result
+/// and the entries that the uninterrupted one gave.
+async fn completes_when_repeated<P, T: std::fmt::Debug + PartialEq>(
+    passes: &[Pass],
+    prepare: impl AsyncFn(&Coordinator<Altered>) -> P,
+    operation: impl AsyncFn(&Coordinator<Altered>, &P) -> Result<T, Error>,
+    kept: impl Fn(&[Entry], &[Entry]) -> bool,
+) {
+    let entries = async |coordinator: &Coordinator<Altered>| {
+        let mut entries = vec![];
+        for pass in passes {
+            entries.extend(coordinator.store().entries(&pass.name).await.unwrap());
+        }
+        entries
+    };
+    let mut uninterrupted = None;
+    for failing in 0.. {
+        let remaining = Arc::new(AtomicU64::new(0));
+        let store = Altered::new(Alteration::FailedCall(remaining.clone()));
+        let coordinator = Coordinator::new(store, clock(), passes.to_vec()).unwrap();
+        let prepared = prepare(&coordinator).await;
+        let before = entries(&coordinator).await;
+
+        remaining.store(failing, Ordering::Relaxed);
+        let outcome = operation(&coordinator, &prepared).await;
+        let Some(expected) = &uninterrupted else {
+            uninterrupted = Some((outcome.unwrap(), entries(&coordinator).await));
+            continue;
+        };
+        let Err(failed) = outcome else {
+            assert!(failing > 1);
+            break;
+        };
+        assert_eq!(failed.code, codes::STORE);
+        let after = entries(&coordinator).await;
+        assert!(kept(&before, &after), "{before:?} became {after:?}");
+        let repeated = operation(&coordinator, &prepared).await.unwrap();
+        assert_eq!(&(repeated, entries(&coordinator).await), expected);
+    }
+}
+
+#[tokio::test]
+async fn a_removal_the_store_failed_removes_nothing_and_is_completed_by_repeating_it() {
+    let outline = Pass::reduce("outline", recipe("outline"))
+        .over("digest")
+        .due(OnChange);
+    let refine = Pass::map("refine", recipe("refine")).due(OnChange);
+    let passes = [index(), digest(), outline, refine];
+    for (whole_scope, ids) in [
+        (false, &["a"][..]),
+        (false, &["a", "b"]),
+        (true, &["a", "b"]),
+    ] {
+        completes_when_repeated(
+            &passes,
+            async |coordinator| {
+                report(coordinator, ids).await;
+                finish_all(coordinator).await;
+            },
+            async |coordinator, ()| {
+                let (scope, subject) = ("scope".into(), "a".into());
+                match whole_scope {
+                    true => coordinator.scope_removed(&scope).await,
+                    false => coordinator.subject_removed(&scope, &subject).await,
+                }
+            },
+            // The reductions that stay may be due already.
+            |before, after| {
+                let keys = |entries: &[Entry]| -> Vec<EntryKey> {
+                    entries.iter().map(|entry| entry.key.clone()).collect()
+                };
+                keys(before) == keys(after)
+            },
+        )
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn an_ending_the_store_failed_changes_nothing_and_is_completed_by_repeating_it() {
+    let passes = [index().batch(3), digest()];
+    for outcome in [Outcome::Committed, Outcome::Abandoned] {
+        for changed_under_the_lease in [None, Some("recipe"), Some("content")] {
+            completes_when_repeated(
+                &passes,
+                async |coordinator| {
+                    report(coordinator, &["a", "b"]).await;
+                    let assignment = next(coordinator).await;
+                    for key in &assignment.entries {
+                        coordinator
+                            .stage(&assignment.id, staged(key, "output"))
+                            .await
+                            .unwrap();
+                    }
+                    match changed_under_the_lease {
+                        Some("recipe") => coordinator
+                            .recipe_changed(&"index".into(), recipe("index v2"))
+                            .await
+                            .unwrap(),
+                        Some(content) => {
+                            coordinator
+                                .subject_changed(&subject("scope", "a", content))
+                                .await
+                                .unwrap();
+                        }
+                        None => {}
+                    }
+                    assignment.id
+                },
+                async |coordinator, id| coordinator.assignment_ended(id, outcome).await,
+                |before, after| before == after,
+            )
+            .await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_removal_the_store_failed_leaves_the_idle_timer_armed() {
+    let clock = clock();
+    let remaining = Arc::new(AtomicU64::new(0));
+    let store = Altered::new(Alteration::FailedCall(remaining.clone()));
+    let coordinator = Coordinator::new(store, clock.clone(), vec![compact()]).unwrap();
+    let (compacted, scope) = (PassName::from("compact"), ScopeId::from("scope"));
+    coordinator
+        .run_ended(&compacted, &scope, &Observation::default())
+        .await
+        .unwrap();
+    remaining.store(1, Ordering::Relaxed);
+    let failed = coordinator.scope_removed(&scope).await.unwrap_err();
+    assert_eq!(failed.code, codes::STORE);
+    clock.advance(Duration::from_secs(60));
+    assert_eq!(
+        coordinator.idle_elapsed().now_or_never(),
+        Some((compacted, scope))
+    );
 }

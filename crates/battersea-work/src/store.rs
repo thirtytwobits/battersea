@@ -1,7 +1,7 @@
 //! Copyright (c) Scott A Dixon
 //!
 //! The store: what an application implements over its own storage.
-use crate::record::{Assignment, AssignmentId, Ending, Entry, EntryKey, PassName, Staged};
+use crate::record::{Assignment, AssignmentId, Entry, EntryKey, PassName, Staged};
 use async_trait::async_trait;
 use battersea_failure::Failure;
 
@@ -16,11 +16,11 @@ pub trait Store: Send + Sync {
     async fn entries(&self, pass: &PassName) -> Result<Vec<Entry>, Failure>;
     /// Writes `entry` under its key, replacing the entry there.
     async fn write(&self, entry: Entry) -> Result<(), Failure>;
-    /// Removes the entry under `key` in one atomic step, with any output staged for it, and
-    /// takes the key out of the open assignment that leases it. The assignment stays open,
-    /// and the order of the other entries does not change. Returns whether the store held the
-    /// entry.
-    async fn remove(&self, key: &EntryKey) -> Result<bool, Failure>;
+    /// Removes the entries under `keys` in one atomic step, with any output staged for them,
+    /// and takes the keys out of the open assignments that lease them. The assignments stay
+    /// open, and the order of the other entries does not change. Returns the keys the store
+    /// held an entry under, in the order given.
+    async fn remove(&self, keys: &[EntryKey]) -> Result<Vec<EntryKey>, Failure>;
 
     /// Claims every entry `assignment` names with [`Entry::claim`] and holds the assignment
     /// open, in one atomic step that counts the claim. Where an entry is absent or neither
@@ -38,12 +38,10 @@ pub trait Store: Send + Sync {
     async fn stage(&self, id: &AssignmentId, staged: Staged) -> Result<(), Failure>;
     /// The outputs staged against the open assignment `id`, in staging order.
     async fn staged(&self, id: &AssignmentId) -> Result<Vec<Staged>, Failure>;
-    /// Closes the open assignment `id` in one atomic step and returns its entries as they then
-    /// stand, the completed entries first in staging order. Where `ending.committed`, each
-    /// entry with a staged output is completed with [`Entry::complete`] under the
-    /// assignment's recipe at `ending.at`. Every other entry is released with
-    /// [`Entry::release`] under `ending.max_attempts`. The staged outputs are discarded.
-    async fn end(&self, id: &AssignmentId, ending: Ending) -> Result<Vec<Entry>, Failure>;
+    /// Closes the open assignment `id`, discards its staged outputs and writes each of `entries`
+    /// under its key, in one atomic step. `entries` are the assignment's entries as its ending
+    /// leaves them, with the entries of other passes that the ending changes.
+    async fn end(&self, id: &AssignmentId, entries: Vec<Entry>) -> Result<(), Failure>;
 }
 
 /// The failure of an operation on an assignment the store does not hold open.

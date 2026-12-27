@@ -2,7 +2,7 @@
 //!
 //! A store in memory, for tests and for hosts without storage.
 use crate::{
-    record::{Assignment, AssignmentId, Ending, Entry, EntryKey, PassName, Staged},
+    record::{Assignment, AssignmentId, Entry, EntryKey, PassName, Staged},
     store::{not_open, Store},
 };
 use async_trait::async_trait;
@@ -23,6 +23,12 @@ struct Held {
 impl Held {
     fn entry_mut(&mut self, key: &EntryKey) -> Option<&mut Entry> {
         self.entries.iter_mut().find(|entry| &entry.key == key)
+    }
+    fn write(&mut self, entry: Entry) {
+        match self.entry_mut(&entry.key) {
+            Some(existing) => *existing = entry,
+            None => self.entries.push(entry),
+        }
     }
 }
 impl MemoryStore {
@@ -46,24 +52,21 @@ impl Store for MemoryStore {
             .collect())
     }
     async fn write(&self, entry: Entry) -> Result<(), Failure> {
-        let mut held = self.held();
-        match held.entry_mut(&entry.key) {
-            Some(existing) => *existing = entry,
-            None => held.entries.push(entry),
-        }
+        self.held().write(entry);
         Ok(())
     }
-    async fn remove(&self, key: &EntryKey) -> Result<bool, Failure> {
+    async fn remove(&self, keys: &[EntryKey]) -> Result<Vec<EntryKey>, Failure> {
         let mut held = self.held();
-        let Some(position) = held.entries.iter().position(|entry| &entry.key == key) else {
-            return Ok(false);
-        };
-        held.entries.remove(position);
+        let mut removed = keys.to_vec();
+        removed.retain(|key| held.entry_mut(key).is_some());
+        held.entries.retain(|entry| !removed.contains(&entry.key));
         for (assignment, outputs) in &mut held.open {
-            assignment.entries.retain(|leased| leased != key);
-            outputs.retain(|output| &output.key != key);
+            assignment
+                .entries
+                .retain(|leased| !removed.contains(leased));
+            outputs.retain(|output| !removed.contains(&output.key));
         }
-        Ok(true)
+        Ok(removed)
     }
     async fn claim(&self, assignment: &Assignment) -> Result<bool, Failure> {
         let mut held = self.held();
@@ -78,9 +81,7 @@ impl Store for MemoryStore {
             claimed.push(entry);
         }
         for entry in claimed {
-            if let Some(existing) = held.entry_mut(&entry.key) {
-                *existing = entry;
-            }
+            held.write(entry);
         }
         held.open.push((assignment.clone(), vec![]));
         held.claims += 1;
@@ -126,32 +127,17 @@ impl Store for MemoryStore {
             .map(|(_, outputs)| outputs.clone())
             .ok_or_else(|| not_open(id))
     }
-    async fn end(&self, id: &AssignmentId, ending: Ending) -> Result<Vec<Entry>, Failure> {
+    async fn end(&self, id: &AssignmentId, entries: Vec<Entry>) -> Result<(), Failure> {
         let mut held = self.held();
         let position = held
             .open
             .iter()
             .position(|(assignment, _)| &assignment.id == id)
             .ok_or_else(|| not_open(id))?;
-        let (assignment, outputs) = held.open.remove(position);
-        let mut ended = vec![];
-        if ending.committed {
-            for output in &outputs {
-                if let Some(entry) = held.entry_mut(&output.key) {
-                    entry.complete(output, &assignment.recipe, ending.at);
-                    ended.push(entry.clone());
-                }
-            }
+        held.open.remove(position);
+        for entry in entries {
+            held.write(entry);
         }
-        for key in &assignment.entries {
-            if ending.committed && outputs.iter().any(|output| &output.key == key) {
-                continue;
-            }
-            if let Some(entry) = held.entry_mut(key) {
-                entry.release(ending.max_attempts);
-                ended.push(entry.clone());
-            }
-        }
-        Ok(ended)
+        Ok(())
     }
 }
