@@ -6,8 +6,8 @@ use crate::{
     pass::{Pass, Shape},
     policy::{Decision, Evidence, Measures, Observation, Standing, Trigger},
     record::{
-        Assignment, AssignmentId, Counts, Digest, Ending, Entry, EntryKey, EntryState, PassName,
-        ScopeId, Staged, Subject, SubjectId, Unit,
+        Assignment, AssignmentId, Counts, Digest, Entry, EntryKey, EntryState, PassName, ScopeId,
+        Staged, Subject, SubjectId, Unit,
     },
     store::Store,
 };
@@ -207,24 +207,62 @@ impl<S: Store> Coordinator<S> {
     /// leases the entry stays open without it. Each reduce pass over one of those passes
     /// evaluates the scope without the subject, and a scope left without members is removed
     /// from the reduce pass in turn. The result is the keys removed, whose outputs the caller
-    /// may delete.
+    /// may delete. Where the store fails, nothing is removed and the call may be repeated.
     pub async fn subject_removed(
         &self,
         scope: &ScopeId,
         subject: &SubjectId,
     ) -> Result<Vec<EntryKey>, Error> {
         let _gate = self.gate.lock().await;
-        let mut removed = vec![];
+        let mut keys = vec![];
         for pass in &self.passes {
-            if matches!(pass.shape, Shape::Map { .. }) {
-                let key = EntryKey::subject(pass.name.clone(), scope.clone(), subject.clone());
-                if self.store.remove(&key).await.map_err(Error::store)? {
-                    removed.push(key);
-                    removed.extend(self.reduce(&pass.name, scope).await?);
+            if !matches!(pass.shape, Shape::Map { .. }) {
+                continue;
+            }
+            let key = EntryKey::subject(pass.name.clone(), scope.clone(), subject.clone());
+            let held = self.store.entry(&key).await.map_err(Error::store)?;
+            if held.is_none() {
+                continue;
+            }
+            keys.push(key.clone());
+            let reducing = self.reductions(&pass.name);
+            if reducing.is_empty() {
+                continue;
+            }
+            let mut members = self.members(&pass.name, scope).await?;
+            members.retain(|member| member.key != key);
+            if members.is_empty() {
+                keys.extend(self.reduced(&pass.name, scope));
+            } else {
+                // The subject still has its entry, so a call repeated after a failure
+                // evaluates the reductions again.
+                let due = self.reduce(&reducing, scope, &members).await?;
+                self.write(due).await?;
+            }
+        }
+        self.remove(&keys).await
+    }
+
+    /// Tells the coordinator that `scope` has gone. Every entry of the scope is removed from
+    /// every pass, whatever its state, with any output staged for it, and the scope's idle
+    /// timers are disarmed; an assignment that leases the entries stays open without them. The
+    /// result is the keys removed, whose outputs the caller may delete. Where the store fails,
+    /// nothing is removed and the call may be repeated.
+    pub async fn scope_removed(&self, scope: &ScopeId) -> Result<Vec<EntryKey>, Error> {
+        let _gate = self.gate.lock().await;
+        let mut keys = vec![];
+        for pass in &self.passes {
+            match pass.shape {
+                Shape::Map { .. } => {
+                    let members = self.members(&pass.name, scope).await?;
+                    keys.extend(members.into_iter().map(|member| member.key));
+                }
+                Shape::Reduce { .. } => {
+                    keys.push(EntryKey::scope(pass.name.clone(), scope.clone()));
                 }
             }
         }
-        Ok(removed)
+        self.remove(&keys).await
     }
 
     /// Tells the coordinator that a run on `scope` ended, with what the caller measured for
@@ -239,7 +277,7 @@ impl<S: Store> Coordinator<S> {
         let _gate = self.gate.lock().await;
         let pass = self.reduce_pass(pass)?;
         let idle = pass.due.as_ref().and_then(|policy| policy.idle());
-        self.arm(pass, scope, idle);
+        self.arm(&pass.name, scope, idle);
         let key = EntryKey::scope(pass.name.clone(), scope.clone());
         self.evaluate(pass, key, Trigger::AfterRun, observation)
             .await
@@ -301,7 +339,8 @@ impl<S: Store> Coordinator<S> {
             );
         }
         let existing = self.store.entry(&key).await.map_err(Error::store)?;
-        self.apply(existing, key, digest, &Evidence::direct()).await
+        self.write(self.apply(existing, key, digest, &Evidence::direct()))
+            .await
     }
 
     /// Tells the coordinator that `pass` is under `recipe`. Each entry done under another
@@ -453,7 +492,8 @@ impl<S: Store> Coordinator<S> {
     /// are done in staging order and its other entries are released; abandoned, every entry
     /// is released and the staged outputs are discarded. A released entry is waiting, stale
     /// where it holds an output, or failed once its pass's attempts are spent. The result is
-    /// the assignment's entries as they then stand.
+    /// the assignment's entries as they then stand. Where the store fails, the assignment stays
+    /// open, nothing changes and the call may be repeated.
     pub async fn assignment_ended(
         &self,
         id: &AssignmentId,
@@ -466,60 +506,55 @@ impl<S: Store> Coordinator<S> {
             .await
     }
 
+    /// Works out the entries `assignment` leaves, completed in staging order and then released,
+    /// with those of the reductions its commit changes, and writes them as it closes.
     async fn end(
         &self,
         assignment: &Assignment,
         pass: &Pass,
         committed: bool,
     ) -> Result<Vec<Entry>, Error> {
-        let ending = Ending {
-            committed,
-            at: self.now(),
-            max_attempts: pass.max_attempts,
+        let (id, scope) = (&assignment.id, &assignment.scope);
+        let staged = match committed {
+            true => self.store.staged(id).await.map_err(Error::store)?,
+            false => vec![],
         };
-        let mut entries = self
-            .store
-            .end(&assignment.id, ending)
-            .await
-            .map_err(Error::store)?;
-        // An entry's recipe or content may have changed while it was leased.
+        let at = self.now();
         let recipe = self.held().recipes[&pass.name].clone();
-        for entry in &mut entries {
-            let Some(done) = entry
-                .done
-                .clone()
-                .filter(|_| entry.state == EntryState::Done)
-            else {
-                continue;
-            };
-            let outdated = done.recipe != recipe
-                || (done.digest != entry.digest
-                    && pass.due.as_ref().is_some_and(|policy| {
-                        let observation = Observation {
-                            digest: entry.digest.clone(),
-                            ..Observation::default()
-                        };
-                        let standing = Standing {
-                            done: Some(&done),
-                            recipe: &recipe,
-                        };
-                        policy
-                            .evaluate(Trigger::Changed, &observation, &standing)
-                            .is_due()
-                    }));
-            if outdated && entry.make_due(changed(), self.now()) {
-                self.store
-                    .write(entry.clone())
-                    .await
-                    .map_err(Error::store)?;
-            }
+        let mut entries = vec![];
+        for output in &staged {
+            let held = self.store.entry(&output.key).await.map_err(Error::store)?;
+            entries.extend(held.map(|mut entry| {
+                entry.complete(output, &assignment.recipe, at);
+                if outdated(&entry, pass, &recipe) {
+                    entry.make_due(changed(), at);
+                }
+                entry
+            }));
         }
-        // The scope has members, so only a reduce pass with a due policy may change. An
-        // assignment whose every entry was removed leaves its scope as it was.
+        for key in &assignment.entries {
+            if staged.iter().any(|output| &output.key == key) {
+                continue;
+            }
+            let held = self.store.entry(key).await.map_err(Error::store)?;
+            entries.extend(held.map(|mut entry| {
+                entry.release(pass.max_attempts);
+                entry
+            }));
+        }
+        let mut written = entries.clone();
+        // An assignment whose every entry was removed leaves its scope as it was.
         let reducing = self.reductions(&pass.name);
         if committed && !entries.is_empty() && reducing.iter().any(|pass| pass.due.is_some()) {
-            self.reduce(&pass.name, &assignment.scope).await?;
+            let mut members = self.members(&pass.name, scope).await?;
+            for member in &mut members {
+                if let Some(ended) = entries.iter().find(|ended| ended.key == member.key) {
+                    member.clone_from(ended);
+                }
+            }
+            written.extend(self.reduce(&reducing, scope, &members).await?);
         }
+        self.store.end(id, written).await.map_err(Error::store)?;
         Ok(entries)
     }
 
@@ -534,40 +569,61 @@ impl<S: Store> Coordinator<S> {
             .collect()
     }
 
-    /// Evaluates `scope` under each reduce pass over `input` once every member is done, with
-    /// the digest of their outputs as its content. A scope without members is removed from
-    /// those passes, and from the passes over them in turn, whether or not each holds an entry
-    /// for it; the result is the keys removed.
-    async fn reduce(&self, input: &PassName, scope: &ScopeId) -> Result<Vec<EntryKey>, Error> {
-        let mut removed = vec![];
-        let mut inputs = vec![input.clone()];
-        while let Some(input) = inputs.pop() {
-            let passes = self.reductions(&input);
-            if passes.is_empty() {
-                continue;
-            }
-            let mut members = self.store.entries(&input).await.map_err(Error::store)?;
-            members.retain(|member| &member.key.scope == scope);
-            for pass in passes {
+    /// The keys of `scope` in the reduce passes over `input` and in the passes over them in
+    /// turn.
+    fn reduced(&self, input: &PassName, scope: &ScopeId) -> Vec<EntryKey> {
+        let mut keys = vec![];
+        let mut passes = self.reductions(input);
+        while let Some(pass) = passes.pop() {
+            keys.push(EntryKey::scope(pass.name.clone(), scope.clone()));
+            passes.extend(self.reductions(&pass.name));
+        }
+        keys
+    }
+
+    /// Evaluates `scope` under each of the reduce passes `reducing` once every one of `members`
+    /// is done, with the digest of their outputs as its content. The result is the entries this
+    /// changes, for the caller to write.
+    async fn reduce(
+        &self,
+        reducing: &[&Pass],
+        scope: &ScopeId,
+        members: &[Entry],
+    ) -> Result<Vec<Entry>, Error> {
+        let mut entries = vec![];
+        if let Some(digest) = outputs(members) {
+            let observation = Observation::of(digest);
+            for pass in reducing {
                 let key = EntryKey::scope(pass.name.clone(), scope.clone());
-                if members.is_empty() {
-                    self.arm(pass, scope, None);
-                    if self.store.remove(&key).await.map_err(Error::store)? {
-                        removed.push(key);
-                    }
-                    inputs.push(pass.name.clone());
-                } else if let Some(digest) = outputs(&members) {
-                    self.evaluate(pass, key, Trigger::Changed, &Observation::of(digest))
-                        .await?;
-                }
+                let (_, entry) = self
+                    .evaluated(pass, key, Trigger::Changed, &observation)
+                    .await?;
+                entries.extend(entry);
             }
+        }
+        Ok(entries)
+    }
+
+    /// The entries of `scope` in `pass`.
+    async fn members(&self, pass: &PassName, scope: &ScopeId) -> Result<Vec<Entry>, Error> {
+        let mut members = self.store.entries(pass).await.map_err(Error::store)?;
+        members.retain(|member| &member.key.scope == scope);
+        Ok(members)
+    }
+
+    /// Removes the entries under `keys` in one step, then disarms the idle timer of each scope
+    /// among `keys`, whether or not it held an entry. The result is the keys removed.
+    async fn remove(&self, keys: &[EntryKey]) -> Result<Vec<EntryKey>, Error> {
+        let removed = self.store.remove(keys).await.map_err(Error::store)?;
+        for key in keys.iter().filter(|key| key.unit == Unit::Scope) {
+            self.arm(&key.pass, &key.scope, None);
         }
         Ok(removed)
     }
 
     /// Arms the idle timer of `scope` in `pass` to elapse after `idle`, or disarms it.
-    fn arm(&self, pass: &Pass, scope: &ScopeId, idle: Option<Duration>) {
-        let timer = (pass.name.clone(), scope.clone());
+    fn arm(&self, pass: &PassName, scope: &ScopeId, idle: Option<Duration>) {
+        let timer = (pass.clone(), scope.clone());
         match idle {
             Some(idle) => {
                 let deadline = self.clock.instant() + idle;
@@ -612,7 +668,7 @@ impl<S: Store> Coordinator<S> {
         Ok(counts)
     }
 
-    /// Evaluates the unit under `key` with its pass's policy and applies the evidence.
+    /// Evaluates the unit under `key` with its pass's policy and writes the entry this changes.
     async fn evaluate(
         &self,
         pass: &Pass,
@@ -620,13 +676,28 @@ impl<S: Store> Coordinator<S> {
         trigger: Trigger,
         observation: &Observation,
     ) -> Result<Evidence, Error> {
+        let (evidence, entry) = self.evaluated(pass, key, trigger, observation).await?;
+        self.write(entry).await?;
+        Ok(evidence)
+    }
+
+    /// Evaluates the unit under `key` with its pass's policy. The result is the evidence, and
+    /// the unit's entry where the evidence changes it.
+    async fn evaluated(
+        &self,
+        pass: &Pass,
+        key: EntryKey,
+        trigger: Trigger,
+        observation: &Observation,
+    ) -> Result<(Evidence, Option<Entry>), Error> {
         let Some(policy) = &pass.due else {
-            return Ok(Evidence {
+            let evidence = Evidence {
                 trigger,
                 decision: Decision::Hold,
                 measured: observation.measures.clone(),
                 bounds: Measures::new(),
-            });
+            };
+            return Ok((evidence, None));
         };
         let existing = self.store.entry(&key).await.map_err(Error::store)?;
         let recipe = self.held().recipes[&pass.name].clone();
@@ -635,40 +706,64 @@ impl<S: Store> Coordinator<S> {
             recipe: &recipe,
         };
         let evidence = policy.evaluate(trigger, observation, &standing);
-        self.apply(existing, key, observation.digest.clone(), &evidence)
-            .await?;
-        Ok(evidence)
+        let entry = self.apply(existing, key, observation.digest.clone(), &evidence);
+        Ok((evidence, entry))
     }
 
-    /// Records `digest` on the entry under `key` and makes it due where `evidence` says so,
-    /// creating the entry when it first becomes due.
-    async fn apply(
+    /// The entry under `key` with `digest` recorded, and due where `evidence` says so. An entry
+    /// is created when it first becomes due; the result is none where nothing changes.
+    fn apply(
         &self,
         existing: Option<Entry>,
         key: EntryKey,
         digest: Option<Digest>,
         evidence: &Evidence,
-    ) -> Result<(), Error> {
-        let entry = match existing {
-            None if evidence.is_due() => Entry::due(key, digest, evidence.clone(), self.now()),
-            None => return Ok(()),
-            Some(mut entry) => {
-                let mut changed = false;
-                if digest.is_some() && entry.digest != digest {
-                    entry.digest = digest;
-                    changed = true;
-                }
-                if evidence.is_due() {
-                    changed |= entry.make_due(evidence.clone(), self.now());
-                }
-                if !changed {
-                    return Ok(());
-                }
-                entry
-            }
+    ) -> Option<Entry> {
+        let Some(mut entry) = existing else {
+            return evidence
+                .is_due()
+                .then(|| Entry::due(key, digest, evidence.clone(), self.now()));
         };
-        self.store.write(entry).await.map_err(Error::store)
+        let mut changed = false;
+        if digest.is_some() && entry.digest != digest {
+            entry.digest = digest;
+            changed = true;
+        }
+        if evidence.is_due() {
+            changed |= entry.make_due(evidence.clone(), self.now());
+        }
+        changed.then_some(entry)
     }
+
+    async fn write(&self, entries: impl IntoIterator<Item = Entry>) -> Result<(), Error> {
+        for entry in entries {
+            self.store.write(entry).await.map_err(Error::store)?;
+        }
+        Ok(())
+    }
+}
+
+/// Whether `entry`, completed by a run, is due again since the recipe of `pass` or the entry's
+/// content changed while the run held it.
+fn outdated(entry: &Entry, pass: &Pass, recipe: &Digest) -> bool {
+    let Some(done) = &entry.done else {
+        return false;
+    };
+    done.recipe != *recipe
+        || (done.digest != entry.digest
+            && pass.due.as_ref().is_some_and(|policy| {
+                let observation = Observation {
+                    digest: entry.digest.clone(),
+                    ..Observation::default()
+                };
+                let standing = Standing {
+                    done: Some(done),
+                    recipe,
+                };
+                policy
+                    .evaluate(Trigger::Changed, &observation, &standing)
+                    .is_due()
+            }))
 }
 
 /// The digest of the outputs of `members`, or none while a member is not done.

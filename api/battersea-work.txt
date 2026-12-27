@@ -133,6 +133,7 @@ pub fn battersea_work::coordinator::Coordinator<S>::recipe(&self, &battersea_wor
 pub async fn battersea_work::coordinator::Coordinator<S>::recipe_changed(&self, &battersea_work::record::PassName, battersea_work::record::Digest) -> core::result::Result<(), battersea_work::coordinator::Error>
 pub fn battersea_work::coordinator::Coordinator<S>::resume(&self)
 pub async fn battersea_work::coordinator::Coordinator<S>::run_ended(&self, &battersea_work::record::PassName, &battersea_work::record::ScopeId, &battersea_work::policy::Observation) -> core::result::Result<battersea_work::policy::Evidence, battersea_work::coordinator::Error>
+pub async fn battersea_work::coordinator::Coordinator<S>::scope_removed(&self, &battersea_work::record::ScopeId) -> core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_work::coordinator::Error>
 pub async fn battersea_work::coordinator::Coordinator<S>::stage(&self, &battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::result::Result<(), battersea_work::coordinator::Error>
 pub fn battersea_work::coordinator::Coordinator<S>::store(&self) -> &S
 pub async fn battersea_work::coordinator::Coordinator<S>::subject_changed(&self, &battersea_work::record::Subject) -> core::result::Result<alloc::vec::Vec<(battersea_work::record::PassName, battersea_work::policy::Evidence)>, battersea_work::coordinator::Error>
@@ -223,10 +224,10 @@ pub fn battersea_work::memory::MemoryStore::assignment<'life0, 'life1, 'async_tr
 pub fn battersea_work::memory::MemoryStore::assignments<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Assignment>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claim<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::Assignment) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claims<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Ending) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, alloc::vec::Vec<battersea_work::record::Entry>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entries<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::PassName) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entry<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<core::option::Option<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [battersea_work::record::EntryKey]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::staged<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Staged>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::write<'life0, 'async_trait>(&'life0 self, battersea_work::record::Entry) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
@@ -1553,69 +1554,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_work::record::Done where 
 impl<T> typenum::type_operators::Same for battersea_work::record::Done
 pub type battersea_work::record::Done::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_work::record::Done where T: ?core::marker::Sized
-pub struct battersea_work::record::Ending
-pub battersea_work::record::Ending::at: core::option::Option<u64>
-pub battersea_work::record::Ending::committed: bool
-pub battersea_work::record::Ending::max_attempts: core::option::Option<u32>
-impl core::clone::Clone for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::clone(&self) -> Self
-impl core::cmp::Eq for battersea_work::record::Ending
-impl core::cmp::PartialEq for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_work::record::Ending
-impl core::marker::StructuralPartialEq for battersea_work::record::Ending
-impl schemars::JsonSchema for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::inline_schema() -> bool
-pub fn battersea_work::record::Ending::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_work::record::Ending::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_work::record::Ending::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_work::record::Ending
-impl core::marker::Send for battersea_work::record::Ending
-impl core::marker::Sync for battersea_work::record::Ending
-impl core::marker::Unpin for battersea_work::record::Ending
-impl core::marker::UnsafeUnpin for battersea_work::record::Ending
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_work::record::Ending
-impl core::panic::unwind_safe::UnwindSafe for battersea_work::record::Ending
-impl<Q, K> equivalent::Equivalent<K> for battersea_work::record::Ending where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_work::record::Ending::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_work::record::Ending where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_work::record::Ending where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_work::record::Ending where U: core::convert::From<T>
-pub fn battersea_work::record::Ending::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_work::record::Ending where U: core::convert::Into<T>
-pub type battersea_work::record::Ending::Error = never
-pub fn battersea_work::record::Ending::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_work::record::Ending where U: core::convert::TryFrom<T>
-pub type battersea_work::record::Ending::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_work::record::Ending::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_work::record::Ending where T: core::clone::Clone
-pub type battersea_work::record::Ending::Owned = T
-pub fn battersea_work::record::Ending::clone_into(&self, &mut T)
-pub fn battersea_work::record::Ending::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_work::record::Ending where T: 'static + ?core::marker::Sized
-pub fn battersea_work::record::Ending::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_work::record::Ending where T: ?core::marker::Sized
-pub fn battersea_work::record::Ending::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_work::record::Ending where T: ?core::marker::Sized
-pub fn battersea_work::record::Ending::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_work::record::Ending where T: core::clone::Clone
-pub unsafe fn battersea_work::record::Ending::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_work::record::Ending where T: core::clone::Clone
-pub fn battersea_work::record::Ending::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_work::record::Ending where T: core::marker::Copy
-pub fn battersea_work::record::Ending::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_work::record::Ending where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_work::record::Ending
-pub type battersea_work::record::Ending::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_work::record::Ending where T: ?core::marker::Sized
 pub struct battersea_work::record::Entry
 pub battersea_work::record::Entry::assigned: core::option::Option<battersea_work::record::Assigned>
 pub battersea_work::record::Entry::attempts: u32
@@ -1627,10 +1565,8 @@ pub battersea_work::record::Entry::key: battersea_work::record::EntryKey
 pub battersea_work::record::Entry::state: battersea_work::record::EntryState
 impl battersea_work::record::Entry
 pub fn battersea_work::record::Entry::claim(&mut self, &battersea_work::record::AssignmentId, core::option::Option<u64>) -> bool
-pub fn battersea_work::record::Entry::complete(&mut self, &battersea_work::record::Staged, &battersea_work::record::Digest, core::option::Option<u64>)
 pub fn battersea_work::record::Entry::due(battersea_work::record::EntryKey, core::option::Option<battersea_work::record::Digest>, battersea_work::policy::Evidence, core::option::Option<u64>) -> Self
 pub fn battersea_work::record::Entry::make_due(&mut self, battersea_work::policy::Evidence, core::option::Option<u64>) -> bool
-pub fn battersea_work::record::Entry::release(&mut self, core::option::Option<u32>)
 impl core::clone::Clone for battersea_work::record::Entry
 pub fn battersea_work::record::Entry::clone(&self) -> Self
 impl core::cmp::Eq for battersea_work::record::Entry
@@ -2109,10 +2045,10 @@ pub fn battersea_work::store::Store::assignment<'life0, 'life1, 'async_trait>(&'
 pub fn battersea_work::store::Store::assignments<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Assignment>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_work::store::Store::claim<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::Assignment) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::store::Store::claims<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_work::store::Store::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Ending) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::store::Store::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, alloc::vec::Vec<battersea_work::record::Entry>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::store::Store::entries<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::PassName) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::store::Store::entry<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<core::option::Option<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_work::store::Store::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::store::Store::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [battersea_work::record::EntryKey]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::store::Store::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::store::Store::staged<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Staged>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::store::Store::write<'life0, 'async_trait>(&'life0 self, battersea_work::record::Entry) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
@@ -2121,10 +2057,10 @@ pub fn battersea_work::memory::MemoryStore::assignment<'life0, 'life1, 'async_tr
 pub fn battersea_work::memory::MemoryStore::assignments<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Assignment>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claim<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::Assignment) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claims<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Ending) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, alloc::vec::Vec<battersea_work::record::Entry>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entries<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::PassName) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entry<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<core::option::Option<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [battersea_work::record::EntryKey]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::staged<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Staged>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::write<'life0, 'async_trait>(&'life0 self, battersea_work::record::Entry) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
@@ -2809,6 +2745,7 @@ pub fn battersea_work::coordinator::Coordinator<S>::recipe(&self, &battersea_wor
 pub async fn battersea_work::coordinator::Coordinator<S>::recipe_changed(&self, &battersea_work::record::PassName, battersea_work::record::Digest) -> core::result::Result<(), battersea_work::coordinator::Error>
 pub fn battersea_work::coordinator::Coordinator<S>::resume(&self)
 pub async fn battersea_work::coordinator::Coordinator<S>::run_ended(&self, &battersea_work::record::PassName, &battersea_work::record::ScopeId, &battersea_work::policy::Observation) -> core::result::Result<battersea_work::policy::Evidence, battersea_work::coordinator::Error>
+pub async fn battersea_work::coordinator::Coordinator<S>::scope_removed(&self, &battersea_work::record::ScopeId) -> core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_work::coordinator::Error>
 pub async fn battersea_work::coordinator::Coordinator<S>::stage(&self, &battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::result::Result<(), battersea_work::coordinator::Error>
 pub fn battersea_work::coordinator::Coordinator<S>::store(&self) -> &S
 pub async fn battersea_work::coordinator::Coordinator<S>::subject_changed(&self, &battersea_work::record::Subject) -> core::result::Result<alloc::vec::Vec<(battersea_work::record::PassName, battersea_work::policy::Evidence)>, battersea_work::coordinator::Error>
@@ -3113,69 +3050,6 @@ impl<T> serde_core::de::DeserializeOwned for battersea_work::record::Done where 
 impl<T> typenum::type_operators::Same for battersea_work::record::Done
 pub type battersea_work::record::Done::Output = T
 impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_work::record::Done where T: ?core::marker::Sized
-pub struct battersea_work::Ending
-pub battersea_work::Ending::at: core::option::Option<u64>
-pub battersea_work::Ending::committed: bool
-pub battersea_work::Ending::max_attempts: core::option::Option<u32>
-impl core::clone::Clone for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::clone(&self) -> Self
-impl core::cmp::Eq for battersea_work::record::Ending
-impl core::cmp::PartialEq for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::eq(&self, &Self) -> bool
-impl core::fmt::Debug for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for battersea_work::record::Ending
-impl core::marker::StructuralPartialEq for battersea_work::record::Ending
-impl schemars::JsonSchema for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::inline_schema() -> bool
-pub fn battersea_work::record::Ending::json_schema(&mut schemars::generate::SchemaGenerator) -> schemars::schema::Schema
-pub fn battersea_work::record::Ending::schema_id() -> alloc::borrow::Cow<'static, str>
-pub fn battersea_work::record::Ending::schema_name() -> alloc::borrow::Cow<'static, str>
-impl serde_core::ser::Serialize for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
-impl<'de> serde_core::de::Deserialize<'de> for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
-impl core::marker::Freeze for battersea_work::record::Ending
-impl core::marker::Send for battersea_work::record::Ending
-impl core::marker::Sync for battersea_work::record::Ending
-impl core::marker::Unpin for battersea_work::record::Ending
-impl core::marker::UnsafeUnpin for battersea_work::record::Ending
-impl core::panic::unwind_safe::RefUnwindSafe for battersea_work::record::Ending
-impl core::panic::unwind_safe::UnwindSafe for battersea_work::record::Ending
-impl<Q, K> equivalent::Equivalent<K> for battersea_work::record::Ending where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn battersea_work::record::Ending::equivalent(&self, &K) -> bool
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Initialized, zerocopy::pointer::invariant::Initialized> for battersea_work::record::Ending where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<ST, DT> zerocopy::pointer::invariant::CastableFrom<ST, zerocopy::pointer::invariant::Uninit, zerocopy::pointer::invariant::Uninit> for battersea_work::record::Ending where ST: ?core::marker::Sized, DT: ?core::marker::Sized
-impl<T, U> core::convert::Into<U> for battersea_work::record::Ending where U: core::convert::From<T>
-pub fn battersea_work::record::Ending::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for battersea_work::record::Ending where U: core::convert::Into<T>
-pub type battersea_work::record::Ending::Error = never
-pub fn battersea_work::record::Ending::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for battersea_work::record::Ending where U: core::convert::TryFrom<T>
-pub type battersea_work::record::Ending::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn battersea_work::record::Ending::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for battersea_work::record::Ending where T: core::clone::Clone
-pub type battersea_work::record::Ending::Owned = T
-pub fn battersea_work::record::Ending::clone_into(&self, &mut T)
-pub fn battersea_work::record::Ending::to_owned(&self) -> T
-impl<T> core::any::Any for battersea_work::record::Ending where T: 'static + ?core::marker::Sized
-pub fn battersea_work::record::Ending::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for battersea_work::record::Ending where T: ?core::marker::Sized
-pub fn battersea_work::record::Ending::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for battersea_work::record::Ending where T: ?core::marker::Sized
-pub fn battersea_work::record::Ending::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for battersea_work::record::Ending where T: core::clone::Clone
-pub unsafe fn battersea_work::record::Ending::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for battersea_work::record::Ending
-pub fn battersea_work::record::Ending::from(T) -> T
-impl<T> dyn_clone::DynClone for battersea_work::record::Ending where T: core::clone::Clone
-pub fn battersea_work::record::Ending::__clone_box(&self, dyn_clone::sealed::Private) -> *mut ()
-impl<T> outref::AsOut<T> for battersea_work::record::Ending where T: core::marker::Copy
-pub fn battersea_work::record::Ending::as_out(&mut self) -> outref::Out<'_, T>
-impl<T> serde_core::de::DeserializeOwned for battersea_work::record::Ending where T: for<'de> serde_core::de::Deserialize<'de>
-impl<T> typenum::type_operators::Same for battersea_work::record::Ending
-pub type battersea_work::record::Ending::Output = T
-impl<T> zerocopy::pointer::invariant::Read<zerocopy::pointer::invariant::Exclusive, zerocopy::pointer::invariant::BecauseExclusive> for battersea_work::record::Ending where T: ?core::marker::Sized
 pub struct battersea_work::Entry
 pub battersea_work::Entry::assigned: core::option::Option<battersea_work::record::Assigned>
 pub battersea_work::Entry::attempts: u32
@@ -3187,10 +3061,8 @@ pub battersea_work::Entry::key: battersea_work::record::EntryKey
 pub battersea_work::Entry::state: battersea_work::record::EntryState
 impl battersea_work::record::Entry
 pub fn battersea_work::record::Entry::claim(&mut self, &battersea_work::record::AssignmentId, core::option::Option<u64>) -> bool
-pub fn battersea_work::record::Entry::complete(&mut self, &battersea_work::record::Staged, &battersea_work::record::Digest, core::option::Option<u64>)
 pub fn battersea_work::record::Entry::due(battersea_work::record::EntryKey, core::option::Option<battersea_work::record::Digest>, battersea_work::policy::Evidence, core::option::Option<u64>) -> Self
 pub fn battersea_work::record::Entry::make_due(&mut self, battersea_work::policy::Evidence, core::option::Option<u64>) -> bool
-pub fn battersea_work::record::Entry::release(&mut self, core::option::Option<u32>)
 impl core::clone::Clone for battersea_work::record::Entry
 pub fn battersea_work::record::Entry::clone(&self) -> Self
 impl core::cmp::Eq for battersea_work::record::Entry
@@ -3494,10 +3366,10 @@ pub fn battersea_work::memory::MemoryStore::assignment<'life0, 'life1, 'async_tr
 pub fn battersea_work::memory::MemoryStore::assignments<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Assignment>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claim<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::Assignment) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claims<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Ending) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, alloc::vec::Vec<battersea_work::record::Entry>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entries<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::PassName) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entry<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<core::option::Option<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [battersea_work::record::EntryKey]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::staged<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Staged>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::write<'life0, 'async_trait>(&'life0 self, battersea_work::record::Entry) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
@@ -4169,10 +4041,10 @@ pub fn battersea_work::Store::assignment<'life0, 'life1, 'async_trait>(&'life0 s
 pub fn battersea_work::Store::assignments<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Assignment>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_work::Store::claim<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::Assignment) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::Store::claims<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_work::Store::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Ending) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::Store::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, alloc::vec::Vec<battersea_work::record::Entry>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::Store::entries<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::PassName) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::Store::entry<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<core::option::Option<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_work::Store::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::Store::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [battersea_work::record::EntryKey]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::Store::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::Store::staged<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Staged>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::Store::write<'life0, 'async_trait>(&'life0 self, battersea_work::record::Entry) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
@@ -4181,10 +4053,10 @@ pub fn battersea_work::memory::MemoryStore::assignment<'life0, 'life1, 'async_tr
 pub fn battersea_work::memory::MemoryStore::assignments<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Assignment>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claim<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::Assignment) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::claims<'life0, 'async_trait>(&'life0 self) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<u64, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait
-pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Ending) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::end<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, alloc::vec::Vec<battersea_work::record::Entry>) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entries<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::PassName) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::entry<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<core::option::Option<battersea_work::record::Entry>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
-pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::EntryKey) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<bool, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
+pub fn battersea_work::memory::MemoryStore::remove<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 [battersea_work::record::EntryKey]) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::EntryKey>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::stage<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId, battersea_work::record::Staged) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::staged<'life0, 'life1, 'async_trait>(&'life0 self, &'life1 battersea_work::record::AssignmentId) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<alloc::vec::Vec<battersea_work::record::Staged>, battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait, 'life1: 'async_trait
 pub fn battersea_work::memory::MemoryStore::write<'life0, 'async_trait>(&'life0 self, battersea_work::record::Entry) -> core::pin::Pin<alloc::boxed::Box<(dyn core::future::future::Future<Output = core::result::Result<(), battersea_failure::Failure>> + core::marker::Send + 'async_trait)>> where Self: 'async_trait, 'life0: 'async_trait

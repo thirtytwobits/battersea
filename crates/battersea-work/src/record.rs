@@ -247,7 +247,7 @@ impl Entry {
     }
     /// Makes an assigned entry done with `staged`, under `recipe` and the content digest it
     /// was claimed with.
-    pub fn complete(&mut self, staged: &Staged, recipe: &Digest, at: Option<u64>) {
+    pub(crate) fn complete(&mut self, staged: &Staged, recipe: &Digest, at: Option<u64>) {
         let claimed = self.assigned.take().and_then(|assigned| assigned.digest);
         self.done = Some(Done {
             digest: claimed,
@@ -261,7 +261,7 @@ impl Entry {
     }
     /// Returns an assigned entry from its lease: failed once its attempts reach
     /// `max_attempts`, stale where it holds an output, waiting otherwise.
-    pub fn release(&mut self, max_attempts: Option<u32>) {
+    pub(crate) fn release(&mut self, max_attempts: Option<u32>) {
         self.assigned = None;
         self.state = if max_attempts.is_some_and(|max| self.attempts >= max) {
             EntryState::Failed
@@ -298,18 +298,6 @@ pub struct Staged {
     pub output: Digest,
     #[serde(default)]
     pub cost: Cost,
-}
-
-/// How an assignment ends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Ending {
-    /// Whether the run's durable commit succeeded.
-    pub committed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at: Option<u64>,
-    /// The pass's limit on attempts.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_attempts: Option<u32>,
 }
 
 /// A pass's entries by state.

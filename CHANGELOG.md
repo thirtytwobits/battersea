@@ -4,18 +4,33 @@
 
 ### Breaking
 
-- `battersea_work::Store` gains two operations. `remove` removes an entry with its staged output
-  and its place in the assignment that leases it, and `claims` is the number of claims the store
-  has granted. The conformance suite's `remove` and `claim` cases check them.
+- `battersea_work::Store` gains two operations. `remove` removes entries in one atomic step, each
+  with its staged output and its place in the assignment that leases it, and returns the keys that
+  held one. `claims` is the number of claims the store has granted. The conformance suite's
+  `remove` and `claim` cases check them.
 - An assignment is numbered by the store's count of claims, and `Entry::claims` is removed. A
   store that keeps entries from an earlier version starts its count at or above the greatest
   `claims` they held, so that no identity is issued twice.
+- `battersea_work::Store::end` takes the entries to write as the assignment closes and returns
+  nothing. The coordinator completes and releases entries, so `Ending`, `Entry::complete` and
+  `Entry::release` are no longer public. The conformance suite's `end` case replaces `commit` and
+  `abandon`.
 
 ### Added
 
 - `Coordinator::subject_removed` tells the work coordinator that a subject has gone. Its entries
   are removed from every map pass, the passes that reduce its scope are evaluated without it, and
   the keys removed are returned. See [the work contract](contracts/work.md).
+- `Coordinator::scope_removed` tells the work coordinator that a whole scope has gone. Its entries
+  are removed from every pass, including a reduce pass without an input, its idle timers are
+  disarmed and the keys removed are returned.
+- Where the store fails, `subject_removed` and `scope_removed` remove nothing and may be repeated.
+
+### Fixed
+
+- `Coordinator::assignment_ended` changes nothing where the store fails, and may be repeated. A
+  failure after the assignment closed left a reduction that was never due, or an entry done under
+  a recipe or content that had changed, and repeating the call was `work.unknown_assignment`.
 
 ## 0.36.0
 
