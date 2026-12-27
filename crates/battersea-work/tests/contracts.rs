@@ -1,4 +1,6 @@
 //! The clauses of `contracts/work.md`, on the in-memory store and a manual clock.
+mod support;
+
 use battersea_model::ManualClock;
 use battersea_work::{
     codes, Any, Assignment, Bounds, Coordinator, Cost, Counts, Decision, Digest, Entry, EntryKey,
@@ -6,7 +8,9 @@ use battersea_work::{
     Store, Subject, Threshold, Trigger,
 };
 use futures_util::FutureExt;
-use std::{sync::Arc, time::Duration};
+use std::{pin::pin, sync::Arc, time::Duration};
+use support::{Alteration, Altered};
+use tokio::sync::Notify;
 
 const EPOCH_MS: u64 = 1_700_000_000_000;
 
@@ -34,28 +38,69 @@ fn index() -> Pass {
     Pass::map("index", recipe("index")).due(OnChange)
 }
 
+/// The entry of the subject `id` of `scope` in the pass [`index`].
+fn indexed(id: &str) -> EntryKey {
+    EntryKey::subject("index", "scope", id)
+}
+
+fn digest() -> Pass {
+    Pass::reduce("digest", recipe("digest"))
+        .over("index")
+        .due(OnChange)
+}
+
+fn staged(key: &EntryKey, output: &str) -> Staged {
+    Staged {
+        key: key.clone(),
+        output: Digest::of([output]),
+        cost: Cost::default(),
+    }
+}
+
+/// Reports each of `ids` as a subject of `scope` whose content is its identifier.
+async fn report<S: Store>(coordinator: &Coordinator<S>, ids: &[&str]) {
+    for id in ids {
+        coordinator
+            .subject_changed(&subject("scope", id, id))
+            .await
+            .unwrap();
+    }
+}
+
+async fn remove<S: Store>(coordinator: &Coordinator<S>, id: &str) -> Vec<EntryKey> {
+    coordinator
+        .subject_removed(&"scope".into(), &id.into())
+        .await
+        .unwrap()
+}
+
 async fn entry(coordinator: &Coordinator<MemoryStore>, key: &EntryKey) -> Entry {
     coordinator.store().entry(key).await.unwrap().unwrap()
 }
 
-async fn next(coordinator: &Coordinator<MemoryStore>) -> Assignment {
+async fn next<S: Store>(coordinator: &Coordinator<S>) -> Assignment {
     coordinator.next().await.unwrap().expect("an assignment")
 }
 
 /// Stages `output` for every entry of `assignment` and ends it committed.
 async fn finish(coordinator: &Coordinator<MemoryStore>, assignment: &Assignment, output: &str) {
     for key in &assignment.entries {
-        let staged = Staged {
-            key: key.clone(),
-            output: Digest::of([output]),
-            cost: Cost::default(),
-        };
-        coordinator.stage(&assignment.id, staged).await.unwrap();
+        coordinator
+            .stage(&assignment.id, staged(key, output))
+            .await
+            .unwrap();
     }
     coordinator
         .assignment_ended(&assignment.id, Outcome::Committed)
         .await
         .unwrap();
+}
+
+/// Finishes every assignment the coordinator yields until none is due.
+async fn finish_all(coordinator: &Coordinator<MemoryStore>) {
+    while let Some(assignment) = coordinator.next().await.unwrap() {
+        finish(coordinator, &assignment, "output").await;
+    }
 }
 
 #[tokio::test]
@@ -390,10 +435,10 @@ async fn a_changed_recipe_makes_done_entries_stale_keeps_their_outputs_and_assig
     assert_eq!(
         order,
         [
-            "index/scope/c#1",
-            "other/scope/c#1",
-            "index/scope/a#2",
-            "index/scope/b#2"
+            "index/scope/c#5",
+            "other/scope/c#6",
+            "index/scope/a#7",
+            "index/scope/b#8"
         ]
     );
 }
@@ -414,10 +459,7 @@ async fn a_pass_of_greater_priority_is_assigned_first() {
 
 #[tokio::test]
 async fn a_scope_is_reduced_once_every_member_is_done_and_is_stale_after_an_output_changes() {
-    let digest = Pass::reduce("digest", recipe("digest"))
-        .over("index")
-        .due(OnChange);
-    let coordinator = coordinator(&clock(), vec![index(), digest]);
+    let coordinator = coordinator(&clock(), vec![index(), digest()]);
     let reduced = EntryKey::scope("digest", "scope");
     for id in ["a", "b"] {
         coordinator
@@ -587,18 +629,13 @@ async fn an_output_is_staged_only_for_an_entry_its_open_assignment_leases() {
             .unwrap();
     }
     let assignment = next(&coordinator).await;
-    let staged = |id: &str| Staged {
-        key: EntryKey::subject("index", "scope", id),
-        output: Digest::of(["output"]),
-        cost: Cost::default(),
-    };
     let elsewhere = coordinator
-        .stage(&assignment.id, staged("b"))
+        .stage(&assignment.id, staged(&indexed("b"), "output"))
         .await
         .unwrap_err();
     assert_eq!(elsewhere.code, codes::NOT_ASSIGNED);
     let unknown = coordinator
-        .stage(&"index/scope/a#9".into(), staged("a"))
+        .stage(&"index/scope/a#9".into(), staged(&indexed("a"), "output"))
         .await
         .unwrap_err();
     assert_eq!(unknown.code, codes::UNKNOWN_ASSIGNMENT);
@@ -657,4 +694,246 @@ fn a_coordinator_refuses_passes_that_cannot_be_assigned() {
         Some(codes::INVALID_PASS)
     );
     assert_eq!(refused(vec![index(), over("digest", "index")]), None);
+}
+
+#[tokio::test]
+async fn a_removed_subject_goes_from_every_map_pass_and_is_never_assigned_again() {
+    // The second pass has no due policy, and its attempts are spent on the subject.
+    let refine = Pass::map("refine", recipe("refine")).max_attempts(1);
+    let coordinator = coordinator(&clock(), vec![index(), refine]);
+    report(&coordinator, &["a", "b"]).await;
+    finish_all(&coordinator).await;
+    let refined = EntryKey::subject("refine", "scope", "b");
+    coordinator.make_due(refined.clone(), None).await.unwrap();
+    let failed = next(&coordinator).await;
+    coordinator
+        .assignment_ended(&failed.id, Outcome::Abandoned)
+        .await
+        .unwrap();
+    assert_eq!(
+        entry(&coordinator, &refined).await.state,
+        EntryState::Failed
+    );
+
+    assert_eq!(
+        remove(&coordinator, "b").await,
+        [indexed("b"), refined.clone()]
+    );
+    for key in [indexed("b"), refined] {
+        assert_eq!(coordinator.store().entry(&key).await.unwrap(), None);
+    }
+    let counts = coordinator.counts().await.unwrap();
+    let done = Counts {
+        done: 1,
+        ..Counts::default()
+    };
+    assert_eq!(counts[&PassName::from("index")], done);
+    assert_eq!(counts[&PassName::from("refine")], Counts::default());
+
+    // A subject without an entry changes nothing.
+    for absent in ["b", "never reported"] {
+        assert_eq!(remove(&coordinator, absent).await, []);
+    }
+    assert_eq!(coordinator.counts().await.unwrap(), counts);
+
+    coordinator
+        .recipe_changed(&"index".into(), recipe("index v2"))
+        .await
+        .unwrap();
+    let again = next(&coordinator).await;
+    assert_eq!(again.entries, [indexed("a")]);
+    finish(&coordinator, &again, "output").await;
+    assert_eq!(coordinator.next().await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn removing_a_leased_subject_leaves_its_assignment_open_for_the_others() {
+    let coordinator = coordinator(&clock(), vec![index().batch(2)]);
+    report(&coordinator, &["a", "b"]).await;
+    let assignment = next(&coordinator).await;
+    for key in &assignment.entries {
+        coordinator
+            .stage(&assignment.id, staged(key, "output"))
+            .await
+            .unwrap();
+    }
+
+    assert_eq!(remove(&coordinator, "b").await, [indexed("b")]);
+    let open = coordinator.assignment(&assignment.id).await.unwrap();
+    assert_eq!(open.entries, [indexed("a")]);
+    let refused = coordinator
+        .stage(&assignment.id, staged(&indexed("b"), "output"))
+        .await
+        .unwrap_err();
+    assert_eq!(refused.code, codes::NOT_ASSIGNED);
+
+    let ended = coordinator
+        .assignment_ended(&assignment.id, Outcome::Committed)
+        .await
+        .unwrap();
+    let ended: Vec<_> = ended
+        .iter()
+        .map(|entry| (&entry.key, entry.state))
+        .collect();
+    assert_eq!(ended, [(&indexed("a"), EntryState::Done)]);
+    assert_eq!(
+        coordinator.store().entry(&indexed("b")).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn a_subject_reported_again_is_new_work_that_an_earlier_run_cannot_reach() {
+    let coordinator = coordinator(&clock(), vec![index().batch(2)]);
+    report(&coordinator, &["a", "b"]).await;
+    finish_all(&coordinator).await;
+    coordinator
+        .recipe_changed(&"index".into(), recipe("index v2"))
+        .await
+        .unwrap();
+    // An open assignment leases both, and each holds an output and an attempt.
+    let earlier = next(&coordinator).await;
+    assert_eq!(earlier.entries, [indexed("a"), indexed("b")]);
+
+    // The assignment is named from the first of them.
+    remove(&coordinator, "a").await;
+    report(&coordinator, &["a"]).await;
+    let again = entry(&coordinator, &indexed("a")).await;
+    assert_eq!(
+        (again.state, again.done, again.attempts),
+        (EntryState::Waiting, None, 0)
+    );
+    let later = next(&coordinator).await;
+    assert_eq!(later.entries, [indexed("a")]);
+    assert_ne!(later.id, earlier.id);
+
+    let refused = coordinator
+        .stage(&earlier.id, staged(&indexed("a"), "earlier"))
+        .await
+        .unwrap_err();
+    assert_eq!(refused.code, codes::NOT_ASSIGNED);
+    finish(
+        &coordinator,
+        &coordinator.assignment(&earlier.id).await.unwrap(),
+        "earlier",
+    )
+    .await;
+    let leased = entry(&coordinator, &indexed("a")).await;
+    assert_eq!(leased.state, EntryState::Assigned);
+    assert_eq!(leased.assigned.unwrap().assignment, later.id);
+    finish(&coordinator, &later, "later").await;
+    let done = entry(&coordinator, &indexed("a")).await.done.unwrap();
+    assert_eq!(done.output, Digest::of(["later"]));
+}
+
+#[tokio::test]
+async fn a_subject_is_removed_after_the_output_being_staged_for_it() {
+    let resume = Arc::new(Notify::new());
+    let store = Altered::new(Alteration::PausedStage(resume.clone()));
+    let coordinator = Coordinator::new(store, clock(), vec![index()]).unwrap();
+    report(&coordinator, &["a"]).await;
+    let assignment = next(&coordinator).await;
+
+    let mut staging = pin!(coordinator.stage(&assignment.id, staged(&indexed("a"), "output")));
+    assert!(staging.as_mut().now_or_never().is_none());
+    let mut removing = pin!(remove(&coordinator, "a"));
+    assert!(removing.as_mut().now_or_never().is_none());
+    resume.notify_one();
+    staging.await.unwrap();
+    assert_eq!(removing.await, [indexed("a")]);
+    let held = coordinator.store().staged(&assignment.id).await.unwrap();
+    assert_eq!(held, []);
+}
+
+#[tokio::test]
+async fn a_reduction_is_due_without_a_removed_member() {
+    let reduced = EntryKey::scope("digest", "scope");
+    let without = coordinator(&clock(), vec![index(), digest()]);
+    report(&without, &["a"]).await;
+    finish_all(&without).await;
+    let expected = entry(&without, &reduced).await.digest;
+
+    let coordinator = coordinator(&clock(), vec![index(), digest()]);
+    report(&coordinator, &["a", "b"]).await;
+    finish_all(&coordinator).await;
+    let done = entry(&coordinator, &reduced).await;
+    assert_eq!(done.state, EntryState::Done);
+    assert_ne!(done.digest, expected);
+    assert_eq!(remove(&coordinator, "b").await, [indexed("b")]);
+    let stale = entry(&coordinator, &reduced).await;
+    assert_eq!((stale.state, stale.digest), (EntryState::Stale, expected));
+    let reduction = next(&coordinator).await;
+    assert_eq!(reduction.entries, std::slice::from_ref(&reduced));
+    finish(&coordinator, &reduction, "reduced").await;
+
+    // A member that is not done holds the scope back until it is removed.
+    report(&coordinator, &["c", "d"]).await;
+    finish(&coordinator, &next(&coordinator).await, "output c").await;
+    assert_eq!(entry(&coordinator, &reduced).await.state, EntryState::Done);
+    remove(&coordinator, "d").await;
+    assert_eq!(next(&coordinator).await.entries, [reduced]);
+}
+
+#[tokio::test]
+async fn a_scope_leaves_the_passes_that_reduce_it_with_its_last_member() {
+    let clock = clock();
+    let digest = Pass::reduce("digest", recipe("digest"))
+        .over("index")
+        .due(Any(vec![
+            Arc::new(OnChange),
+            Arc::new(Idle::after(Duration::from_secs(60))),
+        ]));
+    let outline = Pass::reduce("outline", recipe("outline"))
+        .over("digest")
+        .due(OnChange);
+    let coordinator = coordinator(&clock, vec![index(), digest, outline]);
+    report(&coordinator, &["a"]).await;
+    finish_all(&coordinator).await;
+    let (digest, scope) = (PassName::from("digest"), ScopeId::from("scope"));
+    coordinator
+        .run_ended(&digest, &scope, &Observation::default())
+        .await
+        .unwrap();
+    let mut elapsed = pin!(coordinator.idle_elapsed());
+    assert!(elapsed.as_mut().now_or_never().is_none());
+
+    assert_eq!(
+        remove(&coordinator, "a").await,
+        [
+            indexed("a"),
+            EntryKey::scope("digest", "scope"),
+            EntryKey::scope("outline", "scope")
+        ]
+    );
+    let counts = coordinator.counts().await.unwrap();
+    assert!(counts.values().all(|held| *held == Counts::default()));
+    assert_eq!(coordinator.next().await.unwrap(), None);
+    clock.advance(Duration::from_secs(60));
+    assert!(elapsed.as_mut().now_or_never().is_none());
+}
+
+#[tokio::test]
+async fn a_scope_whose_last_member_went_under_a_lease_is_not_due_when_the_run_commits() {
+    let coordinator = coordinator(&clock(), vec![index(), digest()]);
+    report(&coordinator, &["a"]).await;
+    let assignment = next(&coordinator).await;
+    remove(&coordinator, "a").await;
+    let ended = coordinator
+        .assignment_ended(&assignment.id, Outcome::Committed)
+        .await
+        .unwrap();
+    assert_eq!(ended, []);
+    assert_eq!(coordinator.next().await.unwrap(), None);
+
+    // Nor does the commit undo what the application made due since.
+    report(&coordinator, &["a"]).await;
+    let assignment = next(&coordinator).await;
+    remove(&coordinator, "a").await;
+    let scope = EntryKey::scope("digest", "scope");
+    coordinator.make_due(scope.clone(), None).await.unwrap();
+    coordinator
+        .assignment_ended(&assignment.id, Outcome::Committed)
+        .await
+        .unwrap();
+    assert_eq!(next(&coordinator).await.entries, [scope]);
 }

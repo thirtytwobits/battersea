@@ -142,7 +142,10 @@ when the subject's text changes, with at most `batch` entries in an assignment.
 `Coordinator::subject_changed`; its digest is the digest of the text. `recipe` is the
 application's digest of what decides a vector besides its text, such as the embedding model's
 identity and the [recipe digest](execution.md) of the embedding flow. A changed recipe makes
-every done entry stale.
+every done entry stale. The application reports a subject it deletes to
+[`Coordinator::subject_removed`](work.md#coordinator) and deletes the subject's vectors. A run
+that read the subject before its removal is refused at `EmbeddingOutput`; once the run is
+abandoned, the assignment's other subjects are due again.
 
 The application starts the embedding flow for an assignment with the assignment's identity as
 the activation's `assignment` value, on a run whose scope is the assignment's. It reports

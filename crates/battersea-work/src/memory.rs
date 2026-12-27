@@ -18,6 +18,7 @@ pub struct MemoryStore {
 struct Held {
     entries: Vec<Entry>,
     open: Vec<(Assignment, Vec<Staged>)>,
+    claims: u64,
 }
 impl Held {
     fn entry_mut(&mut self, key: &EntryKey) -> Option<&mut Entry> {
@@ -52,6 +53,18 @@ impl Store for MemoryStore {
         }
         Ok(())
     }
+    async fn remove(&self, key: &EntryKey) -> Result<bool, Failure> {
+        let mut held = self.held();
+        let Some(position) = held.entries.iter().position(|entry| &entry.key == key) else {
+            return Ok(false);
+        };
+        held.entries.remove(position);
+        for (assignment, outputs) in &mut held.open {
+            assignment.entries.retain(|leased| leased != key);
+            outputs.retain(|output| &output.key != key);
+        }
+        Ok(true)
+    }
     async fn claim(&self, assignment: &Assignment) -> Result<bool, Failure> {
         let mut held = self.held();
         let mut claimed = Vec::with_capacity(assignment.entries.len());
@@ -70,7 +83,11 @@ impl Store for MemoryStore {
             }
         }
         held.open.push((assignment.clone(), vec![]));
+        held.claims += 1;
         Ok(true)
+    }
+    async fn claims(&self) -> Result<u64, Failure> {
+        Ok(self.held().claims)
     }
     async fn assignment(&self, id: &AssignmentId) -> Result<Option<Assignment>, Failure> {
         Ok(self

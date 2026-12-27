@@ -42,11 +42,16 @@ mounts both on one host and implements their ports over files.
 2. Register the kit's token types with your extension schema, list its `MANIFEST` in
    `Catalog::from_manifests` beside the generic nodes and your own, and call its
    `register_handlers` on your `RegistryBuilder`.
-3. Run `conformance::run` against your host in a test, with the kit's `conformance` feature
+3. Report your data to the coordinator where a kit's pass maps over it: `subject_changed` when a
+   subject is new or its content changes, and `subject_removed` when your application deletes
+   it. Delete the outputs you keep under the keys `subject_removed` returns. An assignment
+   that leases the subject stays open for its others; the
+   [work contract](contracts/work.md#store) states what its run's durable commit keeps.
+4. Run `conformance::run` against your host in a test, with the kit's `conformance` feature
    enabled as a dev-dependency. The generic kit's suite is `battersea_nodes::conformance::run`;
    register its probe handlers beside the generic handlers in the test host, as
    `examples/custom-node` does.
-4. Pin `Kit::model_facing_text` in a snapshot test. To change a formatter block, list a manifest
+5. Pin `Kit::model_facing_text` in a snapshot test. To change a formatter block, list a manifest
    holding only `formatter_blocks` after the kit's.
 
 Kits with parameter renderers or controller widgets ship them as `@battersea/kit-NAME`; pass

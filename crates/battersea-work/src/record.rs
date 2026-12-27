@@ -187,9 +187,6 @@ pub struct Entry {
     /// The claims since the entry was last done.
     #[serde(default)]
     pub attempts: u32,
-    /// Every claim of the entry.
-    #[serde(default)]
-    pub claims: u64,
     /// Why the entry last became due.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<Evidence>,
@@ -207,7 +204,6 @@ impl Entry {
             digest,
             done: None,
             attempts: 0,
-            claims: 0,
             evidence: Some(evidence),
             due_at: at,
             assigned: None,
@@ -242,7 +238,6 @@ impl Entry {
         }
         self.state = EntryState::Assigned;
         self.attempts += 1;
-        self.claims += 1;
         self.assigned = Some(Assigned {
             assignment: assignment.clone(),
             at,
