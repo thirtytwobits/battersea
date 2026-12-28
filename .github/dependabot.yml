@@ -9,6 +9,11 @@ updates:
       update-types:
       - minor
       - patch
+  ignore:
+  # The version of tokenizers matches the one model2vec-rs requires.
+  - dependency-name: tokenizers
+    versions:
+    - '>=0.22'
 - package-ecosystem: github-actions
   directory: /
   schedule:
